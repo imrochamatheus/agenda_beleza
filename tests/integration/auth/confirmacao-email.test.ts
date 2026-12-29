@@ -128,7 +128,7 @@ describe('CA-5: validade de 24 h e reenvio pelo link expirado', () => {
     expect(tokens[1]).toMatchObject({ usado_em: null, invalidado_em: null });
     const recebidos = await emails(g.email);
     expect(recebidos).toHaveLength(1);
-    expect(recebidos[0].assunto).toBe('Confirme seu e-mail no Agenda Beleza');
+    expect(recebidos[0].assunto).toBe('Confirme seu e-mail no Plim');
     const novo = tokenDoCorpo(recebidos[0].corpo);
     expect(hashDoToken(novo)).toBe(tokens[1].token_hash);
     expect(await confirmarEmail(novo, deps(new Date(agora.getTime() + 1000)).d)).toBe('confirmado');

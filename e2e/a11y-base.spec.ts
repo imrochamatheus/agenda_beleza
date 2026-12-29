@@ -26,7 +26,7 @@ test('CA-18: a vitrine responde 200 com noindex quando a variável está ligada'
   const resposta = await abrirVitrine(page);
   expect(resposta.status()).toBe(200);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-  await expect(page).toHaveTitle('Vitrine de componentes · Agenda Beleza');
+  await expect(page).toHaveTitle('Vitrine de componentes · Plim');
 });
 
 test('CA-19: títulos com a fonte serifada e parágrafos com a sem serifa (carregadas)', async ({ page }) => {

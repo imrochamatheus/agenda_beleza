@@ -162,7 +162,7 @@ describe('validarEnv', () => {
       DATABASE_URL: URL_VALIDA,
       EMAIL_ADAPTER: 'real',
       SMTP_HOST: 'smtp.exemplo.com',
-      EMAIL_FROM: 'Agenda Beleza <nao-responda@exemplo.com>',
+      EMAIL_FROM: 'Plim <nao-responda@exemplo.com>',
       SMTP_PORT: '',
       SMTP_SECURE: '',
     });
@@ -173,7 +173,7 @@ describe('validarEnv', () => {
         porta: 587,
         seguro: false,
         autenticacao: null,
-        remetente: 'Agenda Beleza <nao-responda@exemplo.com>',
+        remetente: 'Plim <nao-responda@exemplo.com>',
       },
     });
     expect(env.integracoes.turnstile).toEqual({ modo: 'simulado' });

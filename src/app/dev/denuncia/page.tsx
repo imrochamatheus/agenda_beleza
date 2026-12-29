@@ -6,6 +6,7 @@ import { PARAMETRO_DENUNCIA, VALOR_DENUNCIA_RECEBIDA } from '@/config/denuncia';
 import { vitrineHabilitada } from '@/server/env';
 import { widgetHumano } from '@/server/protecao/widget';
 import { SecaoAvaliacoes } from '@/app/(publico)/[slug]/_componentes/SecaoAvaliacoes';
+import { siteConfig } from '@/lib/site';
 import type { AvaliacoesPublicas } from '@/server/avaliacoes/tipos';
 
 import { demonstrarDenunciaAcao } from './acoes';
@@ -15,7 +16,7 @@ import { demonstrarDenunciaAcao } from './acoes';
 // na requisição.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Denúncia (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Denúncia (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

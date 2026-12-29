@@ -223,10 +223,10 @@ describe('criarEmailReal contra o stub SMTP (CA-11)', () => {
   });
 
   it('CA-11: EMAIL_FROM com nome usa só o endereço no envelope e mantém o nome no cabeçalho', async () => {
-    porta = criarEmailReal({ ...opcoes(stub), remetente: 'Agenda Beleza <nao-responda@agenda.test>' });
+    porta = criarEmailReal({ ...opcoes(stub), remetente: 'Plim Agenda <nao-responda@agenda.test>' });
     await porta.enviar(MENSAGEM);
     expect(stub.mensagens[0].mailFrom).toBe(REMETENTE);
-    expect(stub.mensagens[0].dados).toMatch(/^From: Agenda Beleza <nao-responda@agenda\.test>$/m);
+    expect(stub.mensagens[0].dados).toMatch(/^From: Plim Agenda <nao-responda@agenda\.test>$/m);
   });
 
   it('envia o html como alternativa quando informado (D-8)', async () => {

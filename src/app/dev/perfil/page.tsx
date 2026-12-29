@@ -5,6 +5,7 @@ import { FormularioPerfil } from '@/app/painel/configuracoes/perfil/FormularioPe
 import estilos from '@/app/painel/configuracoes/perfil/Perfil.module.css';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import { VALORES_PERFIL_VAZIOS } from '@/server/salao/perfil-tipos';
 import { valoresDoPerfil } from '@/server/salao/perfil-validacao';
@@ -18,7 +19,7 @@ import { NOME_DEMONSTRACAO, PERFIL_DEMONSTRACAO } from './demonstracao';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Perfil público (demonstração) · Agenda Beleza',
+  title: `Perfil público (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

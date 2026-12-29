@@ -85,7 +85,7 @@ describe('ConteudoDaAssinatura por estado', () => {
   it('CA-1: em_teste mostra "Período de teste até dd/mm/aaaa" no fuso do salão e o valor mensal', () => {
     desenhar('em_teste');
     expect(screen.getByRole('heading', { level: 2, name: 'Período de teste até 20/06/2027' })).toBeTruthy();
-    expect(screen.getAllByText(/R\$\s79,00\/mês/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/R\$\s39,99\/mês/).length).toBeGreaterThan(0);
     expect(document.querySelector('dd strong')?.textContent).toBe('20/06/2027');
     expect(screen.getByText('Situação: Em período de teste')).toBeTruthy();
   });

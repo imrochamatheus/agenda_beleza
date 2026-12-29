@@ -15,6 +15,7 @@ import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_TERMOS, VIGENCIA_TERMOS } fro
  */
 const HASHES_POR_VERSAO: Record<string, string> = {
   '2026-11-21-provisorio': 'cc355434d3fdeaf007111c69e513cb766c7d45d4bf5b04f13394e20cbce97a0a',
+  '2026-12-29-provisorio': 'ea18b08c36b6444d67805945610e50349cbcb2f430c59625abe6bb15c8d44ecc',
 };
 
 function canonico(v: unknown): unknown {

@@ -26,6 +26,19 @@
   font-size: var(--texto-sm);
 }
 
+.marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-6);
+}
+
+.marcaDoInicio {
+  --altura-da-palavra: 4.25rem;
+
+  color: var(--cor-inicio-principal);
+}
+
 /* Link "Alterar" do roteiro: alvo mínimo de 44 px. */
 .acao {
   display: inline-flex;

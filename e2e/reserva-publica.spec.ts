@@ -117,13 +117,13 @@ test.describe('CA-12: reserva completa só com o teclado (375×812)', () => {
       expect.stringMatching(/^10:00.*10:40 .*Hidratação .*com Bia/),
       expect.stringMatching(/^15:00.*15:45 .*Manicure .*com Carla/),
     ]);
-    await expect(page.getByRole('region', { name: 'Sua reserva' }).getByText('R$ 205,00')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Plim, marcado!' }).getByText('R$ 205,00')).toBeVisible();
     await verificar(page, 'confirmação');
   });
 
   for (const [vista, titulo] of [
     ['reescolha', 'Escolha outro horário para Hidratação'],
-    ['confirmada', 'Sua reserva'],
+    ['confirmada', 'Plim, marcado!'],
     ['conflito', 'Hidratação'],
   ] as const) {
     test(`vista ${vista}: axe sem violações e sem rolagem horizontal`, async ({ page }) => {

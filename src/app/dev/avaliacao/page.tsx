@@ -5,6 +5,7 @@ import { PublicLayout } from '@/components/layout/PublicLayout';
 import { vitrineHabilitada } from '@/server/env';
 import { widgetHumano } from '@/server/protecao/widget';
 import { FormularioAvaliacao } from '@/app/(publico)/[slug]/avaliar/[token]/FormularioAvaliacao';
+import { siteConfig } from '@/lib/site';
 
 import { demonstrarAvaliacaoAcao } from './acoes';
 
@@ -13,7 +14,7 @@ import { demonstrarAvaliacaoAcao } from './acoes';
 // VITRINE_COMPONENTES=true (exceto em next dev), lido na requisição.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Avaliação (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Avaliação (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

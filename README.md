@@ -1,4 +1,4 @@
-# Agenda Beleza
+# Plim
 
 SaaS multi-salão de agendamento para salões de beleza. A especificação da v1 está em [`PLAN.md`](PLAN.md).
 
@@ -292,7 +292,7 @@ Os e-mails usam o domínio reservado `.example`; nenhum telefone ou pessoa é re
 - **Link:** vale **1 hora** e é de **uso único** (o banco guarda só o SHA-256 do token). Um novo pedido invalida os links anteriores. Link usado, vencido, substituído, malformado ou de quem deixou de poder recuperar mostra uma única mensagem: "Este link de redefinição é inválido, expirou ou já foi usado. Peça um novo link.". A página envia `Referrer-Policy: strict-origin` (cabeçalho HTTP em `next.config.ts`), para o token não vazar no `Referer`.
 - **Ao redefinir:** **todas as sessões** do usuário são encerradas (inclusive a do navegador em uso); um login com a senha antiga em andamento no mesmo instante não gera sessão válida. O link também **confirma o e-mail** de um gestor ainda não confirmado (invalidando os links de confirmação pendentes) e zera as falhas de login da janela atual, então quem se bloqueou com 10 tentativas entra logo com a nova senha.
 - **Limite:** **3 pedidos por e-mail a cada 15 minutos** (janela fixa em UTC, tabela `rate_limit_janela`, chave `recuperacao-senha:` + SHA-256 do e-mail, independente do login e do reenvio de confirmação), contando também e-mails inexistentes. O 4º recebe "Muitas solicitações. Aguarde alguns minutos e tente de novo.".
-- **Ler o link no modo simulado** (`EMAIL_ADAPTER=simulado`): o mesmo comando do cadastro (`select corpo from email_log …`); o assunto é "Redefinição de senha no Agenda Beleza". O e-mail aparece em `email_log` logo depois da resposta da tela (não antes dela).
+- **Ler o link no modo simulado** (`EMAIL_ADAPTER=simulado`): o mesmo comando do cadastro (`select corpo from email_log …`); o assunto é "Redefinição de senha no Plim". O e-mail aparece em `email_log` logo depois da resposta da tela (não antes dela).
 - **Produção:** `APP_URL` monta o link (como no cadastro). Nenhuma variável nem credencial nova.
 
 ## Profissionais
@@ -311,7 +311,7 @@ Entrega da D-039 (E1.4). Migração `20261125000000_convite_pendente_unico` (ín
 
 - **Enviar:** em `/painel/profissionais/<id>` (seção "Acesso ao painel", só o **gestor**), "Enviar convite" ou "Reenviar convite" para o e-mail do perfil (sem e-mail, profissional inativo ou com acesso: a tela explica e não oferece o botão). A lista mostra "Sem acesso (convite pendente)" ou "(convite expirado)". O convite vale **7 dias**, é de uso único e **reenviar invalida o anterior**; no máximo **3 envios por profissional a cada 15 minutos** (janela fixa em UTC, `rate_limit_janela`, chave `convite:` + SHA-256 do id). O e-mail só é recusado ("já está em uso") se já existir usuário com ele, em qualquer salão, com a mesma mensagem para todos. Trocar o e-mail do perfil invalida os convites pendentes; desativar o profissional também. Se o envio do e-mail falhar, o convite existe e a tela avisa para usar "Reenviar".
 - **Aceitar:** o link `APP_URL/convite/<token>` abre `/convite/<token>` (sem JavaScript também). O `GET` só **verifica** (não consome nem grava) e mostra "Ativar o seu acesso"; ao definir a senha (8 a 1024 caracteres), o servidor cria o usuário `profissional` do salão do convite com e-mail confirmado e o vincula ao perfil, tudo numa transação. **Não há login automático**: a tela mostra "Senha definida" com o link para `/entrar`. Link inválido, expirado, usado ou substituído: uma única mensagem. O aceite vale mesmo com o salão suspenso. O token (32 bytes) só existe no link; o banco guarda o SHA-256. A rota envia `Referrer-Policy: strict-origin`, `Cache-Control: no-store` e `X-Robots-Tag: noindex`.
-- **Ler o link no modo simulado** (`EMAIL_ADAPTER=simulado`): `select corpo from email_log where assunto = 'Seu convite para o Agenda Beleza' order by criado_em desc limit 1;` (o link usa `APP_URL`).
+- **Ler o link no modo simulado** (`EMAIL_ADAPTER=simulado`): `select corpo from email_log where assunto = 'Seu convite para o Plim' order by criado_em desc limit 1;` (o link usa `APP_URL`).
 - **Produção:** nenhuma variável nem credencial nova (`APP_URL` e o e-mail transacional já documentados).
 - **Testes:** `npx vitest run --project integration tests/integration/convites`; estabilidade: `for i in $(seq 10); do npx vitest run --project integration tests/integration/convites/concorrencia.test.ts || break; done`; fuso: `for tz in UTC America/Sao_Paulo; do TZ=$tz npx vitest run src/server/auth/convite.test.ts tests/integration/convites || break; done`; E2E sem banco (`/dev/convite`, `/convite/<token malformado>`): `npx playwright test e2e/convite.spec.ts e2e/convite-sem-js.spec.ts`.
 
@@ -554,7 +554,7 @@ Cada serviço externo fica atrás de uma **porta** (`src/server/integrations/<se
 - **Modos ativos no log:** a app imprime `check-env: ambiente válido (adaptadores: armazenamento=simulado, email=simulado, mp=simulado, turnstile=simulado, whatsapp=simulado)`, e o worker emite o evento JSON `worker.adaptadores` antes do primeiro heartbeat (`docker compose logs app worker`).
 - **Build:** o `next build` não valida o ambiente e não precisa de `.env`. O registro só lê as variáveis no primeiro uso, em runtime.
 - **Lint (RN-16):** fora de `src/server/integrations/**` e dos testes, a regra `no-restricted-imports` proíbe importar os SDKs dos provedores (`nodemailer`, `mercadopago`, `@cloudflare/*`, …) e os arquivos `real`/`simulado` dos adaptadores. A única exceção é `src/app/dev/**`, que pode usar o MP simulado. A regra `no-restricted-syntax` também proíbe escrever as URLs dos provedores (`challenges.cloudflare.com`, `api.mercadopago.com`, `graph.facebook.com`) fora das integrações.
-- **Valores do plano:** o preço (R$ 79,00 por mês, `PRECO_MENSAL_CENTAVOS = 7900`) e o teste grátis (`DIAS_TESTE = 30`) ficam só em `src/config/plano.ts`.
+- **Valores do plano:** o preço (R$ 39,99 por mês, `PRECO_MENSAL_CENTAVOS = 3999`) e o teste grátis (`DIAS_TESTE = 30`) ficam só em `src/config/plano.ts`. A promoção de inauguração (`PROMOCAO`) também está lá, mas por enquanto só aparece na página inicial: a cobrança ainda usa o preço normal.
 
 ### Adaptadores simulados
 
@@ -574,7 +574,7 @@ Com outro usuário ou outra base no `.env`, troque `-U agenda -d agenda_beleza` 
 
 **Mercado Pago simulado.**
 - `criarAssinatura` grava uma assinatura `pendente` em `sim_mp_assinatura`, com o valor do plano, e devolve a `urlCheckout` `${APP_URL}/dev/mp-checkout?assinatura=<id>`.
-- **Checkout simulado** (`/dev/mp-checkout?assinatura=<id>`): a página mostra "Assinatura Agenda Beleza", o valor (R$ 79,00 por mês), os 30 dias grátis e os botões "Autorizar assinatura" e "Desistir". Ela não pede nenhum dado de cartão, funciona só pelo teclado e tem `noindex`. As duas decisões redirecionam (303) para a `urlRetorno` **gravada** na criação da assinatura, com o parâmetro `preapproval_id=<id>`, como o Mercado Pago faz. Nenhum endereço vindo do formulário é usado. "Autorizar" passa a assinatura para `autorizada`, com a próxima cobrança em 30 dias. Uma assinatura que não está pendente não muda.
+- **Checkout simulado** (`/dev/mp-checkout?assinatura=<id>`): a página mostra "Assinatura Plim", o valor (R$ 39,99 por mês), os 30 dias grátis e os botões "Autorizar assinatura" e "Desistir". Ela não pede nenhum dado de cartão, funciona só pelo teclado e tem `noindex`. As duas decisões redirecionam (303) para a `urlRetorno` **gravada** na criação da assinatura, com o parâmetro `preapproval_id=<id>`, como o Mercado Pago faz. Nenhum endereço vindo do formulário é usado. "Autorizar" passa a assinatura para `autorizada`, com a próxima cobrança em 30 dias. Uma assinatura que não está pendente não muda.
 - A rota `/dev/mp-checkout` (e o `POST` em `/dev/mp-checkout/decisao`) **só existe com `MP_ADAPTER=simulado`**: com outro valor, responde 404 sem consultar o banco. Um ID inexistente ou inválido também dá 404.
 - **Disparos dos eventos do provedor:** são funções de controle do adaptador, usadas pelos testes (não há tela para isso). Cada disparo devolve a notificação de webhook no formato do MP (`x-request-id` e `x-signature` com HMAC-SHA256), que `validarWebhook` aceita. O segredo do simulado é `segredo-do-webhook-simulado`, público e sem valor fora daqui.
 
@@ -756,7 +756,7 @@ O gestor abre **Assinatura** no menu (`/painel/assinatura`) e toca em "Assinar" 
 
 ## Assinatura no painel (E6.5, D-042)
 
-`/painel/assinatura` (só o gestor, em **qualquer** estado: a capacidade `assinatura` vale até suspensa e encerrada) é um "extrato de conta" em coluna única: a frase do estado, a data decisiva, o plano (R$ 79,00/mês, de `src/config/plano.ts`), as ações e os últimos 12 pagamentos (data, valor e Aprovado/Recusado, sem ids). Datas só por `formatarData` no fuso do salão; o estado exibido é o efetivo (`decidirEstadoEfetivo`, o mesmo da política operacional) e vem de uma única leitura (`lerTelaAssinatura`).
+`/painel/assinatura` (só o gestor, em **qualquer** estado: a capacidade `assinatura` vale até suspensa e encerrada) é um "extrato de conta" em coluna única: a frase do estado, a data decisiva, o plano (R$ 39,99/mês, de `src/config/plano.ts`), as ações e os últimos 12 pagamentos (data, valor e Aprovado/Recusado, sem ids). Datas só por `formatarData` no fuso do salão; o estado exibido é o efetivo (`decidirEstadoEfetivo`, o mesmo da política operacional) e vem de uma única leitura (`lerTelaAssinatura`).
 
 | Estado | Ação principal | Cancelar |
 |---|---|---|
@@ -833,7 +833,7 @@ Tokens em `:root`, com nomes em pt-BR. **Só o `globals.css` tem literais de cor
 | Tipografia | `--fonte-titulo`, `--fonte-corpo`, `--texto-sm` … `--texto-3xl`, `--altura-linha` |
 | Espaço e forma | `--espaco-1` … `--espaco-16` (base 0,25 rem), `--raio`, `--raio-grande`, `--largura-conteudo`, `--largura-lateral`, `--alvo-minimo` (44 px) |
 
-- Contraste WCAG AA de todos os pares conferido por teste (texto ≥ 4,5:1; bordas de controle e foco ≥ 3:1). Nenhum token tem matiz em [290°, 360°) com saturação ≥ 20% (sem rosa genérico).
+- Contraste WCAG AA de todos os pares conferido por teste (texto ≥ 4,5:1; bordas de controle e foco ≥ 3:1). Nenhum token do tema interno (todos menos `--cor-inicio-*`) tem matiz em [290°, 360°) com saturação ≥ 20% (sem rosa genérico).
 - **Ponto de quebra único:** `@media (min-width: 48rem)` (768 px), mobile-first. Nenhuma outra media query de largura é aceita.
 - Foco visível por `:focus-visible` (contorno de 3 px). Nunca use `outline: none`/`0`. `prefers-reduced-motion: reduce` desliga transições.
 
@@ -843,8 +843,9 @@ Tokens em `:root`, com nomes em pt-BR. **Só o `globals.css` tem literais de cor
 |---|---|---|---|---|
 | Títulos | Fraunces (variável) | `fraunces-latin-opsz-normal.woff2` | `@fontsource-variable/fraunces@5.3.0` | `7234ed86…e0d783` |
 | Corpo e controles | Source Sans 3 (variável) | `source-sans-3-latin-wght-normal.woff2` | `@fontsource-variable/source-sans-3@5.3.1` | `19143dca…60c7d5` |
+| Página inicial `/`, inteira | Outfit (variável) | `outfit-latin-wght-normal.woff2` | `@fontsource-variable/outfit@6.0.0` | `9e30df84…998ccc` |
 
-As duas têm licença SIL OFL 1.1 (`OFL-Fraunces.txt` e `OFL-SourceSans3.txt`, ao lado dos arquivos). Elas são carregadas por `next/font/local` (`src/app/fontes.ts`), então o build não acessa servidor de fontes. Os pacotes **não** ficam instalados. Para atualizar, extraia os arquivos numa pasta temporária vazia e confira o sha256, que `src/app/fontes.test.ts` verifica:
+As três têm licença SIL OFL 1.1 (`OFL-Fraunces.txt`, `OFL-SourceSans3.txt` e `OFL-Outfit.txt`, ao lado dos arquivos). Elas são carregadas por `next/font/local` (`src/app/fontes.ts`; a Outfit, em `src/app/(inicio)/fonte.ts`, para as telas internas não a baixarem), então o build não acessa servidor de fontes. Os pacotes **não** ficam instalados. Para atualizar, extraia os arquivos numa pasta temporária vazia e confira o sha256, que `src/app/fontes.test.ts` e `src/app/(inicio)/fonte.test.ts` verificam:
 
 ```bash
 npm pack @fontsource-variable/fraunces@5.3.0 @fontsource-variable/source-sans-3@5.3.1
@@ -853,6 +854,28 @@ tar -xzf fontsource-variable-fraunces-5.3.0.tgz -C fraunces      # package/files
 tar -xzf fontsource-variable-source-sans-3-5.3.1.tgz -C sourcesans  # package/files/source-sans-3-latin-wght-normal.woff2 + package/LICENSE
 sha256sum fraunces/package/files/fraunces-latin-opsz-normal.woff2 sourcesans/package/files/source-sans-3-latin-wght-normal.woff2
 ```
+
+### Página inicial (`src/app/(inicio)/`)
+
+A `/` tem paleta e fonte próprias; as telas internas continuam no tema acima. Cada parte da marca muda em um só lugar:
+
+| O que trocar | Onde |
+|---|---|
+| Nome | `siteConfig.name`, em `src/lib/site.ts`; vale para o produto todo (telas, e-mails, autenticador, Mercado Pago, Termos) |
+| Título da aba da `/` | `siteConfig.nomeCompleto`, em `src/lib/site.ts` |
+| Frase que abre toda confirmação de horário | `siteConfig.confirmacao`, em `src/lib/site.ts` (página inicial e confirmação da reserva), e o texto do modelo `confirmacao` em `docs/whatsapp-templates.md` |
+| Título principal e descrição | `siteConfig.inicio`, em `src/lib/site.ts` |
+| Cores | tokens `--cor-inicio-*`, em `src/app/globals.css` (nome por papel; `sobre-*` é o texto do fundo de mesmo nome) |
+| Fonte | `src/app/(inicio)/fonte.ts` e o arquivo em `src/app/_fontes/` |
+| Palavra desenhada e letra p com estrela | `src/lib/marca.ts` (só a geometria); `PalavraDaMarca`, em `src/components/layout/`, desenha a palavra na `/` e nos cabeçalhos internos |
+| Ícones da aba e do celular | gerados: `npm run icones` (abaixo) |
+| Mascote das dúvidas | `src/app/(inicio)/plim-atendendo.svg` |
+
+Trocar o nome também exige rever a concordância ("o", "no", "do"), publicar nova versão dos Termos (`src/config/termos.ts`) e redesenhar a palavra e os ícones.
+
+**Ícones:** `src/app/icon.svg`, `favicon.ico` (16 e 32 px) e `apple-icon.png` (180 px) não são editados à mão. Depois de mudar `src/lib/marca.ts` ou as cores `--cor-inicio-{principal,sobre-principal,destaque}`, rode `npm run icones` (usa o Chromium do Playwright: `npx playwright install chromium`) e versione os três arquivos. `src/lib/marca.test.ts` falha se `icon.svg` não bater com a fonte.
+
+Os contrastes da paleta atual e de uma alternativa são conferidos em `src/app/globals.test.ts`. Preço, promoção e dias de teste vêm de `src/config/plano.ts`.
 
 ### Formatação (`src/lib/format.ts`)
 
@@ -930,7 +953,7 @@ Credenciais: um provedor de e-mail transacional com acesso SMTP e um remetente v
 | `SMTP_SECURE` | não | `true` (TLS implícito, normalmente na 465) ou `false` (padrão: STARTTLS) |
 | `SMTP_USER` | em par | usuário SMTP; informe junto com `SMTP_PASSWORD` (os dois ou nenhum) |
 | `SMTP_PASSWORD` | em par | senha ou chave SMTP (**credencial**) |
-| `EMAIL_FROM` | sim | remetente: `email@dominio` ou `Nome <email@dominio>` |
+| `EMAIL_FROM` | sim | remetente: `email@dominio` ou `Nome <email@dominio>`. O nome não vem do código: use o do produto (`Plim <…>`) |
 
 - Com usuário e senha e `SMTP_SECURE=false`, a conexão **exige** STARTTLS (`requireTLS`): um servidor que não oferece TLS é recusado, e a senha nunca é enviada em texto claro.
 - Os tempos-limite de conexão, saudação, socket e DNS são de 10 s cada. Erros de envio não carregam a senha nem a resposta do servidor.
@@ -976,7 +999,7 @@ Adaptador real da D-046, sobre `fetch` (sem SDK), em `src/server/integrations/me
 
 Passos:
 1. Crie uma aplicação no painel do Mercado Pago ("Suas integrações") e copie o access token e o segredo de assinatura dos webhooks.
-2. Crie o plano de assinatura: R$ 79,00, `frequency` 1, `frequency_type` `months`, `currency_id` `BRL` e `free_trial` de 30 dias (`frequency` 30, `frequency_type` `days`). O código não envia preço nem teste: vêm do plano.
+2. Crie o plano de assinatura: R$ 39,99, `frequency` 1, `frequency_type` `months`, `currency_id` `BRL` e `free_trial` de 30 dias (`frequency` 30, `frequency_type` `days`). O código não envia preço nem teste: vêm do plano.
 3. Publique a app em HTTPS e cadastre `<APP_URL>/api/webhooks/mercadopago` como URL de notificações. Notificações de assinatura (`subscription_preapproval`, `subscription_authorized_payment`) são definidas na criação da assinatura; o adaptador envia `notification_url` com essa URL. O proxy reverso deve repassar `x-request-id` e `x-signature`.
 4. O webhook só é aceito com assinatura válida e `ts` dentro de 5 minutos (`ts` em segundos ou milissegundos).
 5. Nenhum dado de cartão passa pela aplicação: o pagador informa o cartão no checkout do Mercado Pago (`init_point`).

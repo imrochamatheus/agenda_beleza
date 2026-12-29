@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 
 import { NAVEGACAO_ADMIN } from '@/config/navegacao';
 import type { ItemNavegacao } from '@/config/navegacao';
-import { siteConfig } from '@/lib/site';
 
 import { Estrutura } from './Estrutura';
 import estilos from './Layout.module.css';
 import { MenuNavegacao } from './MenuNavegacao';
+import { PalavraDaMarca } from './PalavraDaMarca';
 
 export type AdminLayoutProps = {
   caminhoAtual?: string;
@@ -35,7 +35,7 @@ export function AdminLayout({
       variante="painel"
       marca={
         <>
-          <span className={estilos.nomeMarca}>{siteConfig.name}</span>
+          <PalavraDaMarca />
           <span className={estilos.nomeSalao}>{rotuloArea}</span>
         </>
       }

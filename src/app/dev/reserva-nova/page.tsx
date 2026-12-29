@@ -7,6 +7,7 @@ import { valoresIniciais } from '@/app/painel/agenda/nova/pre-preenchimento';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
 import { formatarDuracao, formatarMoeda } from '@/lib/format';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import { partesLocais } from '@/server/tempo/fuso';
 
@@ -21,7 +22,7 @@ import { estadoDaVista } from './vistas';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Nova reserva (demonstração) · Agenda Beleza',
+  title: `Nova reserva (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

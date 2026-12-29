@@ -338,23 +338,31 @@ describe('plano (R-2; D-050 R-5/Q4/Q7): índice de reserva_item, sem varrer o hi
       profissionais.push(rows[0].id);
     }
     // 6.000 itens de 30 min por profissional, a cada 7 h (~4,8 anos), um por reserva, sem sobreposição.
+    // Em duas etapas, com ANALYZE entre elas: se o autovacuum tiver medido `reserva` quase vazia, a checagem da
+    // chave estrangeira de cada item varre o salão inteiro e a carga passa de 7 s para mais de 3 min.
     await c.query(
-      `WITH d AS (
-         SELECT gen_random_uuid() AS id, p, g, x.t,
-                (CASE WHEN g % 10 = 0 THEN 'cancelado' ELSE 'concluido' END)::status_reserva AS st
-           FROM unnest($3::uuid[]) AS p
-           CROSS JOIN generate_series(0, 5999) AS g
-           CROSS JOIN LATERAL (SELECT '2024-01-01T00:00:00Z'::timestamptz + g * interval '7 hours' AS t) AS x
-       ), r AS (
-         INSERT INTO reserva (id, salao_id, cliente_id, inicio, fim, status, origem, cancelada_em)
-         SELECT id, $1::uuid, ($2::uuid[])[1 + g % 2000], t, t + interval '30 minutes', st, 'equipe',
-                CASE WHEN st = 'cancelado' THEN t END
-           FROM d
-       )
-       INSERT INTO reserva_item (salao_id, reserva_id, servico_id, profissional_id, ordem, preco_centavos, duracao_min,
+      `CREATE TEMP TABLE carga_agenda AS
+       SELECT gen_random_uuid() AS id, p, g, x.t,
+              (CASE WHEN g % 10 = 0 THEN 'cancelado' ELSE 'concluido' END)::status_reserva AS st
+         FROM unnest($1::uuid[]) AS p
+         CROSS JOIN generate_series(0, 5999) AS g
+         CROSS JOIN LATERAL (SELECT '2024-01-01T00:00:00Z'::timestamptz + g * interval '7 hours' AS t) AS x`,
+      [profissionais],
+    );
+    await c.query(
+      `INSERT INTO reserva (id, salao_id, cliente_id, inicio, fim, status, origem, cancelada_em)
+       SELECT id, $1::uuid, ($2::uuid[])[1 + g % 2000], t, t + interval '30 minutes', st, 'equipe',
+              CASE WHEN st = 'cancelado' THEN t END
+         FROM carga_agenda`,
+      [salaoId, clientes],
+    );
+    await c.query('ANALYZE reserva');
+    await c.query(
+      `INSERT INTO reserva_item (salao_id, reserva_id, servico_id, profissional_id, ordem, preco_centavos, duracao_min,
                                  inicio, fim, ocupado_ate, status)
-       SELECT $1::uuid, id, $4::uuid, p, 0, 5000, 30, t, t + interval '30 minutes', t + interval '30 minutes', st FROM d`,
-      [salaoId, clientes, profissionais, s.servicos.ativos[0]],
+       SELECT $1::uuid, id, $2::uuid, p, 0, 5000, 30, t, t + interval '30 minutes', t + interval '30 minutes', st
+         FROM carga_agenda`,
+      [salaoId, s.servicos.ativos[0]],
     );
     // D-043: uma confirmação por reserva (1 em 10 falhou); o EXISTS da grade usa o índice de `mensagem`.
     await c.query(

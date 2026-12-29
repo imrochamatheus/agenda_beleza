@@ -106,6 +106,14 @@ describe('carregarPassoComLimite (CA-8, CA-14)', () => {
 });
 
 describe('página com query limitada (CA-14)', () => {
+  // A página lê o relógio do processo: ele precisa ser o do cenário, ou DIA vira passado.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: AGORA });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   async function html(slug: string, params: ParametrosBrutos): Promise<string> {
     const el = await PaginaPublicaDoSalao({ params: Promise.resolve({ slug }), searchParams: Promise.resolve(params) });
     return renderToStaticMarkup(el);

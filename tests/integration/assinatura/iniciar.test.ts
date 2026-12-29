@@ -31,7 +31,7 @@ describe('iniciarAssinatura', () => {
     expect(a.testeFimEm).toBeNull();
     expect(a.provedorAssinaturaId).toBe(sim.id);
     expect(sim.urlRetorno).toBe('http://localhost:3000/painel/assinatura/retorno');
-    expect(sim.valorCentavos).toBe(7900);
+    expect(sim.valorCentavos).toBe(3999);
     if (r.resultado === 'iniciada') expect(r.urlCheckout).toBe(`${APP_URL}/dev/mp-checkout?assinatura=${sim.id}`);
     expect(await transicoes(a.id)).toHaveLength(0);
   });

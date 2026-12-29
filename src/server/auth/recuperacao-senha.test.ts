@@ -93,7 +93,7 @@ describe('token, link, e-mail e chave', () => {
     const m = montarEmailRecuperacao({ para: 'ana@exemplo.com', nome: '<b>Ana</b>', link: 'https://x/redefinir-senha?token=abc' });
     expect(m.para).toBe('ana@exemplo.com');
     expect(m.assunto).toBe(ASSUNTO_RECUPERACAO);
-    expect(ASSUNTO_RECUPERACAO).toBe('Redefinição de senha no Agenda Beleza');
+    expect(ASSUNTO_RECUPERACAO).toBe('Redefinição de senha no Plim');
     expect(m.texto).toContain('Olá, <b>Ana</b>!');
     expect(m.texto).toContain('https://x/redefinir-senha?token=abc');
     expect(m.texto).toContain('1 hora');

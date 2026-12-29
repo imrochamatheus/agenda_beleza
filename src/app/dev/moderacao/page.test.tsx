@@ -14,7 +14,7 @@ describe('página /dev/moderacao', () => {
   it('force-dynamic; metadados noindex só com a vitrine ligada', () => {
     expect(dynamic).toBe('force-dynamic');
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
-    expect(generateMetadata()).toEqual({ title: 'Moderação (demonstração) · Agenda Beleza', robots: { index: false, follow: false } });
+    expect(generateMetadata()).toEqual({ title: 'Moderação (demonstração) · Plim', robots: { index: false, follow: false } });
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('VITRINE_COMPONENTES', 'false');
     expect(generateMetadata()).toEqual({});

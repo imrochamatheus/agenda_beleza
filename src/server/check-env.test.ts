@@ -32,7 +32,7 @@ const EMAIL_REAL_OK = {
   SMTP_USER: 'usuario-smtp',
   SMTP_PASSWORD: 'senha-smtp-super-secreta',
   SMTP_SECURE: 'false',
-  EMAIL_FROM: 'Agenda Beleza <nao-responda@exemplo.com>',
+  EMAIL_FROM: 'Plim <nao-responda@exemplo.com>',
 };
 const TURNSTILE_REAL_OK = {
   TURNSTILE_ADAPTER: 'real',

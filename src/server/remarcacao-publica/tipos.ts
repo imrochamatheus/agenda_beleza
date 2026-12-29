@@ -2,6 +2,7 @@
 // runtime de servidor. A visão sai do GET e também da ação (DD-4) e nunca leva preço, duração nem dado de quem
 // marcou (RN-7).
 import { ANTECEDENCIA_REMARCACAO_HORAS, LIMITE_REMARCACOES_POR_DIA } from '@/config/remarcacao';
+import { siteConfig } from '@/lib/site';
 import type { FaixaDaSemana, ProfissionalComHorarios } from '@/server/reserva-publica/tipos';
 
 /** Por que a visita só pode ser consultada, na ordem em que as causas são testadas. */
@@ -76,8 +77,7 @@ export type TelaDe<T extends VisaoRemarcacao['tela']> = Extract<VisaoRemarcacao,
 /** Campos do POST; os itens são `i<k>` (id do item) e `h<k>` (`<profissionalId>_<isoUTC>`). */
 export const CAMPOS_REMARCACAO = { slug: 'slug', token: 'token', revisao: 'revisao' } as const;
 
-// Trocar por `siteConfig.confirmacao` quando o PR 115 entrar.
-export const TEXTO_CONFIRMACAO = 'Plim, marcado!';
+export const TEXTO_CONFIRMACAO = siteConfig.confirmacao;
 
 /** Textos da tela. Recebem nomes, datas e horas já formatados por `src/lib/format.ts`. */
 export const TEXTOS_REMARCACAO = {

@@ -7,6 +7,7 @@ import { TelaDeMensagens } from '@/app/admin/mensagens/_componentes/TelaDeMensag
 import type { ConfirmacaoDeReenvio } from '@/app/admin/mensagens/_componentes/TelaDeMensagens';
 import { TelaDeAssinatura } from '@/app/admin/saloes/[id]/assinatura/_componentes/TelaDeAssinatura';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import type { ListaAuditoria } from '@/server/admin/auditoria-tipos';
 import { lerFiltrosAuditoria, intervaloDoPeriodo } from '@/server/admin/auditoria-validacao';
 import { lerCodigoDeReenvio } from '@/server/admin/mensagens-tipos';
@@ -24,7 +25,7 @@ import { assinaturaDeDemonstracao, AUDITORIA_DEMONSTRACAO, MENSAGENS_DEMONSTRACA
 // VITRINE_COMPONENTES=true (exceto em next dev), lido na requisição.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Mensagens do admin (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Mensagens do admin (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { TelaRemarcar } from '@/app/(publico)/[slug]/remarcar/[token]/TelaRemarcar';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import type { ParametrosBrutos } from '@/server/reserva-publica/passos';
 
@@ -16,7 +17,7 @@ import { comNomesLongos, visaoDaVitrine } from './demonstracao';
 // tomado-sem-horario, mudou, falha, semana-vazia). 404 sem VITRINE_COMPONENTES=true (exceto em next dev).
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Remarcar (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Remarcar (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

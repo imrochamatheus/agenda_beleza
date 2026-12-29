@@ -15,8 +15,8 @@ describe('src/server/remarcacao-publica', () => {
     expect(ler(arquivo)).not.toMatch(/^['"]use server['"]/m);
   });
 
-  it('tipos.ts só importa a configuração em runtime (client-safe)', () => {
-    expect(ler('tipos.ts').match(/^import (?!type).*$/gm)).toEqual([expect.stringContaining("'@/config/remarcacao'")]);
+  it('tipos.ts só importa configuração em runtime (client-safe)', () => {
+    expect(ler('tipos.ts').match(/^import (?!type).*$/gm)).toEqual([expect.stringContaining("'@/config/remarcacao'"), expect.stringContaining("'@/lib/site'")]);
   });
 
   it('os textos seguem os limites da configuração e não usam travessão', () => {

@@ -249,7 +249,7 @@ describe('selecionarEmail', () => {
     porta: 587,
     seguro: false,
     autenticacao: { usuario: 'agenda', senha: 'senha-smtp' },
-    remetente: 'Agenda Beleza <nao-responda@exemplo.com.br>',
+    remetente: 'Plim <nao-responda@exemplo.com.br>',
   };
 
   it('"real" entrega ao criarEmailReal exatamente a ConfigSmtp, sem exigirTls (padrão de produção)', () => {
@@ -268,7 +268,7 @@ describe('selecionarEmail', () => {
       SMTP_HOST: 'smtp.exemplo.com.br',
       SMTP_USER: 'agenda',
       SMTP_PASSWORD: 'senha-smtp',
-      EMAIL_FROM: 'Agenda Beleza <nao-responda@exemplo.com.br>',
+      EMAIL_FROM: 'Plim <nao-responda@exemplo.com.br>',
     });
 
     expect(r.modos.email).toBe('real');

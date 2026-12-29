@@ -21,7 +21,11 @@ function conferirEstrutura(container: HTMLElement) {
   const main = screen.getByRole('main');
   expect(main.id).toBe(ID_CONTEUDO);
   expect(main.getAttribute('tabindex')).toBe('-1');
-  expect(within(screen.getByRole('banner')).getByText('Agenda Beleza')).toBeTruthy();
+  // CA-9: a marca desenhada, com um único nome acessível.
+  const marca = within(screen.getByRole('banner')).getByRole('img', { name: 'Plim' });
+  expect(marca.tagName).toBe('svg');
+  expect(marca.querySelector('title')).toBeNull();
+  expect(screen.queryByText('Plim')).toBeNull();
   for (const nav of screen.getAllByRole('navigation', { hidden: true })) {
     expect(nav.getAttribute('aria-label')).toBeTruthy();
   }
@@ -38,7 +42,7 @@ describe('PublicLayout (CA-17, RN-12)', () => {
       </PublicLayout>,
     );
     conferirEstrutura(container);
-    expect(screen.getByRole('link', { name: 'Agenda Beleza' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Plim' }).getAttribute('href')).toBe('/');
     const acesso = screen.getByRole('navigation', { name: 'Acesso' });
     expect(within(acesso).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Entrar', '/entrar'],

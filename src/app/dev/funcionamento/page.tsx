@@ -6,6 +6,7 @@ import { FormularioFuncionamento } from '@/app/painel/configuracoes/funcionament
 import estilos from '@/app/painel/configuracoes/funcionamento/Funcionamento.module.css';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import type { Funcionamento } from '@/server/salao/funcionamento-tipos';
 
@@ -19,7 +20,7 @@ import { FUNCIONAMENTO_DEMONSTRACAO, FUNCIONAMENTO_FECHADO, NOME_DEMONSTRACAO } 
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Horário de funcionamento (demonstração) · Agenda Beleza',
+  title: `Horário de funcionamento (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

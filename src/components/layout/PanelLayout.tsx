@@ -2,13 +2,13 @@ import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 
 import { itensDoPainel } from '@/config/navegacao';
-import { siteConfig } from '@/lib/site';
 import type { PapelDeSalao } from '@/server/tenant/context';
 
 import { AvisoDoPlano } from '@/app/painel/_aviso/AvisoDoPlano';
 import { Estrutura } from './Estrutura';
 import estilos from './Layout.module.css';
 import { MenuNavegacao } from './MenuNavegacao';
+import { PalavraDaMarca } from './PalavraDaMarca';
 
 export type PanelLayoutProps = {
   /** Vem da sessão no servidor (E1.2). Fora do tipo → nenhum item (falha fechada). */
@@ -36,7 +36,7 @@ export function PanelLayout({ papel, nomeSalao, caminhoAtual, areaUsuario, aviso
       variante="painel"
       marca={
         <>
-          <span className={estilos.nomeMarca}>{siteConfig.name}</span>
+          <PalavraDaMarca />
           <span className={estilos.nomeSalao}>{nomeSalao}</span>
         </>
       }

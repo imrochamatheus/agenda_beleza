@@ -97,6 +97,7 @@ describe('FormularioDados (CA-7, CA-8, CA-10)', () => {
     const { container } = render(
       <FormularioDados acao={vi.fn()} ocultos={OCULTOS} humano={HUMANO} base="/bela" estadoInicial={base({ status: 'confirmada', resumo })} />,
     );
+    expect(screen.getByRole('heading', { level: 2, name: 'Plim, marcado!' })).toBeTruthy();
     expect(screen.getByText('Reserva confirmada!')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3, name: 'Terça-feira, 01/12/2026' })).toBeTruthy();
     const lista = screen.getByRole('list', { name: 'Seu dia' });
@@ -125,6 +126,7 @@ describe('FormularioDados (CA-7, CA-8, CA-10)', () => {
     const { container } = render(
       <FormularioDados acao={vi.fn()} ocultos={OCULTOS} humano={HUMANO} base="/bela" estadoInicial={base({ status: 'confirmada', resumo, repetida: true })} />,
     );
+    expect(screen.getByRole('heading', { level: 2, name: 'Plim, marcado!' })).toBeTruthy();
     expect(screen.getByText('Esta reserva já estava confirmada.')).toBeTruthy();
     expect(container.textContent).toContain('1 serviço');
     expect(container.textContent).not.toContain('chegue alguns minutos');

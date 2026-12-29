@@ -91,7 +91,7 @@ describe('/convite/[token]', () => {
 
   it('CA-15: link válido mostra o formulário com o token só no campo oculto; GET não grava', async () => {
     const p = await novoProfissionalSemAcesso(c, a.salaoId);
-    const { token } = await emitirConvite(ctxDoGestor(a), p.id);
+    const { token } = await emitirConvite(ctxDoGestor(a), p.id, new Date());
     const antes = await convitesDe(c, p.id);
     const html = await pagina(token);
     expect(html).toContain('<h1>Ativar o seu acesso</h1>');
@@ -103,7 +103,7 @@ describe('/convite/[token]', () => {
 
   it('CA-3: inexistente, malformado e já usado mostram a mesma recusa, sem formulário nem token', async () => {
     const p = await novoProfissionalSemAcesso(c, a.salaoId);
-    const { token } = await emitirConvite(ctxDoGestor(a), p.id);
+    const { token } = await emitirConvite(ctxDoGestor(a), p.id, new Date());
     await aceitarConviteAcao(ESTADO_INICIAL_CONVITE, formulario({ token, senha: SENHA }));
     for (const t of [gerarToken(), 'curto', token]) {
       const html = await pagina(t);
@@ -118,7 +118,7 @@ describe('/convite/[token]', () => {
 describe('aceitarConviteAcao', () => {
   it('mapeia sucesso, senha curta (formulário) e recusa; campos extras e arquivos são ignorados', async () => {
     const p = await novoProfissionalSemAcesso(c, a.salaoId);
-    const { token } = await emitirConvite(ctxDoGestor(a), p.id);
+    const { token } = await emitirConvite(ctxDoGestor(a), p.id, new Date());
     expect(await aceitarConviteAcao(ESTADO_INICIAL_CONVITE, formulario({ token, senha: '123' }))).toEqual({
       status: 'formulario',
       mensagem: null,
