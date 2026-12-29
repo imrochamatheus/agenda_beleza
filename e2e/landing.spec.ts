@@ -58,7 +58,7 @@ for (const viewport of LARGURAS) {
     expect(problemas).toEqual([]);
 
     // Textos da equipe com largura de leitura: em 768 px esta coluna já chegou a partir palavras ao meio.
-    const textos = page.getByRole('region', { name: /^A equipe inteira/ }).locator('li p');
+    const textos = page.getByRole('region', { name: 'Você diz quem faz o quê' }).locator('li p');
     await expect(textos).toHaveCount(3);
     const larguras = await textos.evaluateAll((ps) => ps.map((p) => p.getBoundingClientRect().width));
     expect(Math.min(...larguras)).toBeGreaterThanOrEqual(200);
@@ -179,7 +179,7 @@ test('R2-CA-3: dúvidas abrem por Enter e por Espaço e ficam abertas juntas', a
   await expect(page.getByText('Você e quem marca usam o navegador', { exact: false })).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
-  await expect(page.getByText('informa nome e celular e aceita os termos', { exact: false })).toBeVisible();
+  await expect(page.getByText('deixa os dados de contato e pronto', { exact: false })).toBeVisible();
   await expect(page.locator('#duvidas details[open]')).toHaveCount(2);
 });
 

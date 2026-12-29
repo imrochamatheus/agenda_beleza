@@ -8,7 +8,7 @@ test.use({ javaScriptEnabled: false });
 test('conteúdo visível, dúvidas por clique e teclado, links funcionando', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: siteConfig.inicio.titulo })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(9);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(8);
   for (const titulo of await page.getByRole('heading', { level: 2 }).all()) await expect(titulo).toBeVisible();
   await expect(page.getByRole('img', { name: /^Exemplo d/ })).toHaveCount(2);
   await expect(page.getByRole('link', { name: siteConfig.name, exact: true })).toHaveCount(2);
@@ -22,7 +22,7 @@ test('conteúdo visível, dúvidas por clique e teclado, links funcionando', asy
 
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(duvidas.getByText('informa nome e celular', { exact: false })).toBeVisible();
+  await expect(duvidas.getByText('deixa os dados de contato', { exact: false })).toBeVisible();
 
   await page.getByRole('link', { name: 'Dúvidas', exact: true }).click();
   await expect(page).toHaveURL(/#duvidas$/);

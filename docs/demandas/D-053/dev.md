@@ -71,3 +71,21 @@ Não rodados: suíte completa de integração, cobertura e E2E completo (tester)
 - **WhatsApp:** a frase nova só chega à cliente depois de atualizar o texto do modelo na Meta. Um modelo já aprovado continua funcionando, porque as variáveis não mudaram.
 - **`EMAIL_FROM`** de um ambiente real precisa ser trocado à mão.
 - **Imagem Docker:** não construída aqui.
+
+---
+
+# Terceira parte: textos e promoção (`revisao-4.md`), 29/12/2026
+
+Sem commit. `PROMOCAO` e `promocaoVigente` em `src/config/plano.ts`; textos novos, uma seção a menos e `revalidate = 3600` em `src/app/(inicio)/`; testes, README, `CLAUDE.md` e capturas atualizados.
+
+| Verificação | Resultado |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | passaram; `/` pré-renderizada, renova a cada 1 h |
+| `npx vitest run --project unit` | 3.701 passaram |
+| `documentacao.test.ts` (integração) | 17 passaram |
+| E2E `smoke`, `landing`, `landing-sem-js`, `marca` | 35 passaram |
+| E2E `smoke`, `landing`, `landing-sem-js` com o build feito em 02/03/2027 simulado | 21 passaram |
+| Servidor com o build da promoção e o relógio em 02/03/2027 | a 1ª visita ainda vê a promoção; as seguintes, o preço normal |
+
+- **Risco:** a renovação do Next acontece na visita. Depois da virada, a promoção pode aparecer por até 1 h e ainda para a primeira visita seguinte.
+- **Não rodados:** suíte completa de integração, cobertura e E2E completo.

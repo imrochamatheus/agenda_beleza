@@ -103,13 +103,13 @@ async function digestDe(p: Promise<unknown>): Promise<string | undefined> {
 }
 
 describe('CA-19: página /dev/mp-checkout', () => {
-  it('CA-19: assinatura pendente → mostra "R$ 79,00", "30 dias grátis" e a ação de autorizar, sem pedir cartão', async () => {
+  it('CA-19: assinatura pendente → mostra "R$ 39,99", "30 dias grátis" e a ação de autorizar, sem pedir cartão', async () => {
     const id = await pendente();
 
     const html = await renderizar({ assinatura: id });
 
     // Intl pt-BR separa "R$" do valor com espaço não separável (U+00A0).
-    expect(html).toContain('R$ 79,00');
+    expect(html).toContain('R$ 39,99');
     expect(html).toContain(`${DIAS_TESTE} dias grátis`);
     expect(html).toContain('Assinatura Plim');
     expect(html).toContain('Ambiente simulado: nenhum dado de cartão é pedido.');

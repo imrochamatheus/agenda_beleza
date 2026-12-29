@@ -205,7 +205,7 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 |---|---|---|---|---|---|
 | `MP_ACCESS_TOKEN` | app e worker | access token (credencial) | vazio | `MP_ADAPTER=real` | `check-env` não o nomeia |
 | `MP_WEBHOOK_SECRET` | app | segredo HMAC das notificações (credencial) | vazio | `MP_ADAPTER=real` | idem |
-| `MP_PREAPPROVAL_PLAN_ID` | app | id do plano (R$ 79,00/mês, 30 dias grátis) | vazio | `MP_ADAPTER=real` | idem |
+| `MP_PREAPPROVAL_PLAN_ID` | app | id do plano (R$ 39,99/mês, 30 dias grátis) | vazio | `MP_ADAPTER=real` | idem |
 
 **Turnstile real** (só com `TURNSTILE_ADAPTER=real`)
 
@@ -491,7 +491,7 @@ Formato de cada fluxo: **URL · Pré-requisitos · Passos · Esperado · Persist
 
 - **URL:** `$APP/`, `$APP/termos`, `$APP/privacidade#avaliacoes`.
 - **Passos:** abra as três páginas. Na inicial, confira os links "cadastro", "entrar", "Termos" e "Privacidade".
-- **Esperado:** o preço e os dias de teste vêm de `src/config/plano.ts` (R$ 79,00/mês, 30 dias). Termos e Privacidade mostram a versão, a vigência e o aviso de **texto provisório** (sem revisão jurídica).
+- **Esperado:** o preço e os dias de teste vêm de `src/config/plano.ts` (R$ 39,99/mês, 30 dias). Termos e Privacidade mostram a versão, a vigência e o aviso de **texto provisório** (sem revisão jurídica).
 - **Persistência:** nenhuma (páginas estáticas).
 - **Evidência:** `e2e/landing.spec.ts`, `e2e/smoke.spec.ts`, `e2e/termos-privacidade.spec.ts`, `src/config/termos.test.ts`.
 

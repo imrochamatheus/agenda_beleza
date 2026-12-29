@@ -1,5 +1,4 @@
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
-import { formatarMoeda } from '@/lib/format';
+import { DIAS_TESTE } from '@/config/plano';
 
 import estilos from './inicio.module.css';
 import arquivoDoMascote from './plim-atendendo.svg';
@@ -14,16 +13,17 @@ const DUVIDAS = [
     resposta: 'Não. Você e quem marca usam o navegador do celular ou do computador.',
   },
   {
-    pergunta: 'Quem marca precisa criar conta?',
-    resposta: 'Não. A pessoa escolhe o horário, informa nome e celular e aceita os termos.',
+    pergunta: 'Como meus clientes marcam?',
+    resposta:
+      'Pelo endereço da sua página. A pessoa escolhe o serviço, o dia e o horário, deixa os dados de contato e pronto.',
   },
   {
     pergunta: 'Posso testar antes de pagar?',
-    resposta: `Sim, por ${DIAS_TESTE} dias. O teste começa quando você informa um meio de pagamento. Se cancelar antes do fim, não há cobrança.`,
+    resposta: `Sim. Os primeiros ${DIAS_TESTE} dias são grátis e começam quando você informa um meio de pagamento. Se cancelar antes do fim, não há cobrança.`,
   },
   {
     pergunta: 'O preço muda com o tamanho da equipe?',
-    resposta: `Não. São ${formatarMoeda(PRECO_MENSAL_CENTAVOS)} por mês, com quantas pessoas você tiver.`,
+    resposta: 'Não. O valor do plano é o mesmo, com quantas pessoas você tiver.',
   },
   {
     pergunta: 'E quem prefere ligar ou aparecer na hora?',
@@ -35,9 +35,9 @@ const DUVIDAS = [
       'Sim. Você define a antecedência mínima, até quantos dias à frente dá para marcar e o intervalo entre atendimentos.',
   },
   {
-    pergunta: 'E se a pessoa precisar remarcar?',
+    pergunta: 'Minha equipe também pode acessar?',
     resposta:
-      'Ela fala com você, e a equipe muda o horário na agenda. Quem autorizou recebe a mudança por WhatsApp.',
+      'Pode. Se você quiser, convide cada profissional por e-mail. Se preferir, só você cuida de tudo.',
   },
   {
     pergunta: 'Posso cancelar a assinatura?',

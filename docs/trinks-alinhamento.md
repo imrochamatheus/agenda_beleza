@@ -13,7 +13,7 @@ O Agenda Beleza mantém marca, identidade visual, textos, dados e código própr
 | ID | Decisão |
 |---|---|
 | DT-1 | A Trinks é referência de funcionalidades e fluxos. O Agenda Beleza mantém marca, textos, dados e código próprios. Não haverá integração com a API da Trinks. |
-| DT-2 | A assinatura SaaS do salão continua em **R$ 79/mês, com 30 dias grátis, pelo Mercado Pago**. Não adotamos os preços, as faixas por número de profissionais nem o teste de 5 dias da Trinks. |
+| DT-2 | A assinatura SaaS do salão continua em **R$ 39,99/mês (preço novo de 29/12/2026, antes R$ 79; promoção de R$ 19,99 em `src/config/plano.ts`), com 30 dias grátis, pelo Mercado Pago**. Não adotamos os preços, as faixas por número de profissionais nem o teste de 5 dias da Trinks. |
 | DT-3 | A cliente continua agendando **sem conta**, com **pagamento no salão**. Conta da cliente, pagamento antecipado (sinal), Clubes e Pacotes são evolução posterior (§6). |
 | DT-4 | A página pública entra nesta etapa com: descrição, endereço, contato, horário de funcionamento, meios de pagamento, comodidades, fotos, serviços, equipe e avaliações. |
 | DT-5 | O gestor envia as fotos pelo painel. Armazenamento real: **compatível com S3**. Em desenvolvimento e testes, um adaptador simulado grava em disco. |
@@ -117,7 +117,7 @@ Este documento **não** atribui à Pituba preços, profissionais, serviços nem 
 | Passo | Trinks [Ajuda] | Agenda Beleza atual | Agenda Beleza proposto |
 |---|---|---|---|
 | 1. Cadastro | "Teste grátis" com dados do negócio e "Tamanho do negócio" | `/cadastro`: nome do salão, gestor, e-mail, senha. Slug gerado. Confirmação de e-mail (E1.1, D-011). | Sem alteração |
-| 2. Plano | Faixas por profissionais, 5 dias grátis, adicionais | Previsto: R$ 79/mês, 30 dias grátis, MP (E6.1–E6.6, backlog) | Sem alteração (DT-2) |
+| 2. Plano | Faixas por profissionais, 5 dias grátis, adicionais | Previsto: R$ 39,99/mês, 30 dias grátis, MP (E6.1–E6.6, backlog) | Sem alteração (DT-2) |
 | 3. Configuração | Dados do estabelecimento, serviços, profissionais, horários | Serviços (E2.1), profissionais (E2.2), jornada (E2.3), bloqueios (E2.4), regras e slug (E2.5) | **+ Perfil e funcionamento (E2.6), + fotos (E2.7)** |
 | 4. Divulgação | Site gratuito com fotos, informações e avaliações | Inexistente | **Página pública com perfil completo e reserva (E4.1 revisada)** |
 | 5. Operação | Agenda, status, notificações, pesquisa de satisfação | Previsto (E3.x, E7.x) | + Convite de avaliação após a conclusão (E4.5), + moderação (E8.4) |
@@ -139,7 +139,7 @@ Este documento **não** atribui à Pituba preços, profissionais, serviços nem 
 
 | Área | Trinks | Agenda Beleza hoje | Proposto nesta etapa | Fonte (Trinks) |
 |---|---|---|---|---|
-| Assinatura do salão | Faixas por profissionais, 5 dias grátis, adicionais pagos | R$ 79/mês, 30 dias, MP (backlog E6) | Sem alteração (DT-2) | [Ajuda] planos |
+| Assinatura do salão | Faixas por profissionais, 5 dias grátis, adicionais pagos | R$ 39,99/mês, 30 dias, MP (backlog E6) | Sem alteração (DT-2) | [Ajuda] planos |
 | Perfil público | Descrição, endereço, mapa, telefones, redes, horário, pagamento, facilidades | Inexistente | E2.6 + E4.1 (sem mapa embutido; link "Como chegar" para mapas externos) | [Observado] Pituba; [Ajuda] site |
 | Fotos | Logo e fotos do estabelecimento; fotos de profissionais | Inexistente | E2.7: fotos do salão, até 12, reprocessadas sem EXIF. Fotos de profissionais ficam para depois. | [Ajuda] site |
 | Funcionamento | Horário por dia + horários especiais e feriados | Inexistente (só a jornada do profissional) | E2.6: funcionamento semanal com até 6 intervalos/dia. Fechamentos pelo bloqueio de salão. Horário especial: roteiro posterior (§6). | [Observado], [Ajuda] feriados |
@@ -208,7 +208,7 @@ Legenda:
 | [#43](https://github.com/imrochamatheus/agenda_beleza/issues/43) | E9.2 | Seed | Open/Backlog | Sem perfil, fotos e avaliações | revisar | A18 | E1.5, E3.2, (E6.3) | CA: dois salões com perfil, funcionamento, fotos de demonstração próprias e avaliações publicadas. Até a E6.3, a seed grava a assinatura `em_teste` diretamente. |
 | [#44](https://github.com/imrochamatheus/agenda_beleza/issues/44) | E4.4 | E2E do fluxo público | Open/Backlog | Sem perfil, avaliação e denúncia | revisar | A18 | E4.2, E9.2, (E6.4) | CA: o E2E em 375×812 cobre perfil → reserva → (conclusão via seed) → avaliação por link → exibição → denúncia, com axe em cada tela. O cenário "salão suspenso" usa a suspensão manual até a E6.4. |
 | [#45](https://github.com/imrochamatheus/agenda_beleza/issues/45) | E5.2 | Anonimizar cliente | Open/Backlog | Não trata avaliações | revisar | A13 | E5.1, E7.1 | CA: a anonimização remove a avaliação da página e o nome de exibição. O convite pendente fica `cancelada_anonimizacao`. |
-| [#46](https://github.com/imrochamatheus/agenda_beleza/issues/46) | E6.1 | Teste após autorização | Open/Backlog | Nenhuma | revisar (preservação: R$ 79, 30 dias, MP) | B | E1.1, E6.3 | — |
+| [#46](https://github.com/imrochamatheus/agenda_beleza/issues/46) | E6.1 | Teste após autorização | Open/Backlog | Nenhuma | revisar (preservação: R$ 39,99, 30 dias, MP) | B | E1.1, E6.3 | — |
 | [#47](https://github.com/imrochamatheus/agenda_beleza/issues/47) | E6.2 | Webhooks MP | Open/Backlog | — | sem alteração | B | E6.1 | — |
 | [#48](https://github.com/imrochamatheus/agenda_beleza/issues/48) | E6.5 | Assinatura no painel | Open/Backlog | Nenhuma | revisar (preservação) | B | E6.1 | — |
 | [#49](https://github.com/imrochamatheus/agenda_beleza/issues/49) | E6.6 | Adaptador real MP | Open/Backlog | — | sem alteração | B | E0.6 | — |
@@ -216,7 +216,7 @@ Legenda:
 | [#51](https://github.com/imrochamatheus/agenda_beleza/issues/51) | E7.3 | Situação de envio | Open/Backlog | — | sem alteração | B | E7.1, E3.3 | — |
 | [#52](https://github.com/imrochamatheus/agenda_beleza/issues/52) | E8.2 | Salões no painel | Open/Backlog | — | sem alteração | B | E1.5, E6.3, E2.5 | — |
 | [#53](https://github.com/imrochamatheus/agenda_beleza/issues/53) | E8.3 | Assinatura, eventos e fila | Open/Backlog | — | sem alteração | B | E1.5, E6.2, E7.1, E8.2 | — |
-| [#54](https://github.com/imrochamatheus/agenda_beleza/issues/54) | E9.1 | Página inicial | Open/Backlog | Sem a apresentação da página pública | revisar | A18 | E0.8, E0.6 | CA: a página inicial apresenta a página do salão (perfil, fotos, avaliações verificadas) e mantém R$ 79/mês com 30 dias grátis. Não cita a Trinks. |
+| [#54](https://github.com/imrochamatheus/agenda_beleza/issues/54) | E9.1 | Página inicial | Open/Backlog | Sem a apresentação da página pública | revisar | A18 | E0.8, E0.6 | CA: a página inicial apresenta a página do salão (perfil, fotos, avaliações verificadas) e mantém R$ 39,99/mês com 30 dias grátis. Não cita a Trinks. |
 | [#55](https://github.com/imrochamatheus/agenda_beleza/issues/55) | E9.3 | README | Open/Backlog | Faltam S3 e o 4º modelo | revisar | B (parcial em A18) | E9.2, E6.6, E7.2, E0.3, E4.2 | CA: o README lista as credenciais S3 e os quatro modelos de WhatsApp |
 | [#56](https://github.com/imrochamatheus/agenda_beleza/issues/56) | E9.4 | Validar os critérios | Open/Backlog | Critérios novos | revisar | B | E9.3 … | CA: valida também o §7 deste documento |
 | nova | **E2.6** | Perfil e funcionamento do salão | — | — | nova | A1 | E2.5, E2.3 | §7.1 |
@@ -238,7 +238,7 @@ As trilhas abaixo são independentes e nenhuma entra na entrega atual.
 
 | Trilha | Escopo | Observação |
 |---|---|---|
-| **Assinatura SaaS** (E6.x, backlog da v1) | R$ 79/mês, 30 dias grátis, MP, carência e suspensão | Preservada (DT-2); segue no backlog B |
+| **Assinatura SaaS** (E6.x, backlog da v1) | R$ 39,99/mês, 30 dias grátis, MP, carência e suspensão | Preservada (DT-2); segue no backlog B |
 | **Pagamento de serviços** | Sinal ou pagamento antecipado pela cliente, reembolso, conciliação | Exige um provedor de pagamentos para a cliente (ex.: checkout do MP), política de cancelamento e revisão de LGPD/PCI. Não armazenar cartão. |
 | **Conta da cliente** | Login da cliente, histórico, "repetir último serviço", avaliação vinculada à conta | Mudaria o modelo de identidade (hoje, salão + telefone) |
 | **Clubes de assinatura** | Planos recorrentes da cliente com o salão | Depende de pagamento de serviços e conta da cliente |

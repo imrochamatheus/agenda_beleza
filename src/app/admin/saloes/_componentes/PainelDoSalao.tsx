@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from 'react';
 
 import { Alert } from '@/components/ui/Alert';
+import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { rotuloDeSituacao } from '@/server/assinatura/rotulos';
 import { formatarMoeda } from '@/lib/format';
 import type { DetalheSalao, MotivoRecusaExtensao } from '@/server/admin/saloes-tipos';
@@ -38,7 +39,7 @@ export type PainelDoSalaoProps = {
   hrefAuditoria?: string | null;
 };
 
-const PRECO = formatarMoeda(7900);
+const PRECO = formatarMoeda(PRECO_MENSAL_CENTAVOS);
 
 /**
  * Corpo do detalhe do salão (D-044 web-design §5.2). UM `useActionState` por ação, em ordem fixa (editar,
