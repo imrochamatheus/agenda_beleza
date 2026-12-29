@@ -92,3 +92,70 @@ OR (m.tipo = 'lembrete' AND r.status = 'confirmado' AND NOT EXISTS (SELECT 1 FRO
 - `migrate deploy` ok em base limpa e em base com seed migrada só com o esquema anterior (17 reservas mantidas).
 - `tests/integration/db` + `mensagens/migracao`: 307 passam, 5 falham: as 4 de lista citadas no §5 e `planos-itens` Q8, que já falhava no PostgreSQL 16 (`lider.md`).
 - `typecheck`: 2 erros esperados até o código ganhar o tipo (`mensagens/tipos.ts:25`, `repos/tipos.ts:257`).
+
+# Segunda parte: canal da mensagem (C-2 a C-4)
+
+**Parecer:** favorável. Uma migração, `20261229000200_mensagem_canal`; **sem índice novo**. Não depende de `cliente.email` (D-057): pode vir antes ou depois dela.
+
+## 7. O que muda em `mensagem`
+| Objeto | Regra |
+|---|---|
+| `canal canal_mensagem NOT NULL` (`whatsapp`, `email`) | linhas antigas viram `whatsapp`; sem DEFAULT no fim, quem insere sempre diz o canal |
+| `destinatario_email text` | nulo nas antigas |
+| `mensagem_destinatario_canal_chk` | cada canal só usa a sua coluna; as duas nulas é válido |
+| `mensagem_canal_tipo_chk` | não existe `confirmacao` por e-mail |
+| `mensagem_destinatario_email_chk` | `algo@algo.algo`, sem espaço nem quebra de linha, até 254 |
+
+O CHECK do e-mail é mais frouxo que a validação do projeto (`z.email()`, 254): endereço aceito no cadastro não falha no envio. Ele **não** exige minúsculas. A D-057 só precisa aceitar um subconjunto disso.
+
+**Linhas antigas:** nenhuma muda de estado. As `pendente` que não são lembrete terminam em `canal_desativado` no envio (E-1), ou seja, a cliente não recebe aquele aviso. Para não perder avisos, esvaziar a fila antes de publicar.
+
+**Publicação:** app e worker antigos **parados** antes da migração. O código anterior insere sem canal (23502), e isso desfaz junto a criação, a remarcação ou o cancelamento da reserva.
+
+## 8. Contagem dos 300: sem índice
+Base com 300 mil mensagens em 12 meses; salão medido com 4.930 no mês, 986 lembretes, 257 contados. PostgreSQL 16, dados em memória.
+
+| | Execução no `EXPLAIN` | 500 seguidas, média |
+|---|---|---|
+| `mensagem_salao_id_criado_em_idx` (já existe) | 2,3 ms (genérico: 1,9 ms) | 0,8 a 1,0 ms |
+| Com parcial `(salao_id, criado_em) WHERE tipo = 'lembrete' AND canal = 'whatsapp'` | 0,2 ms | 0,1 a 0,2 ms |
+
+Fica abaixo do limite de 5 ms do design-2: um lote de 500 gasta cerca de 0,5 s, a cada 5 min. O parcial custaria escrita e espaço sem ganho visível. Reavaliar se um salão passar de ~10 mil mensagens por mês.
+
+Usar o SQL do design-2 §3.1 como está (tipo, canal e estados literais). O lembrete em registro ainda não existe na contagem: `lembretesNoMes >= 300` vai para e-mail.
+
+## 9. Reversão
+**Rápida, só do código** (mantém as colunas, não perde o canal), com app e worker parados:
+```sql
+UPDATE mensagem SET estado = 'substituida', erro_codigo = 'substituida', destinatario_email = NULL, parametros = NULL, atualizado_em = now()
+ WHERE canal = 'email' AND estado = 'pendente';
+ALTER TABLE mensagem ALTER COLUMN canal SET DEFAULT 'whatsapp';
+```
+O `UPDATE` é necessário: o código antigo gravaria telefone numa linha `email` (23514). Pelo mesmo motivo, não reenviar pelo admin mensagens de e-mail que falharam. Antes de publicar de novo o código novo, `ALTER COLUMN canal DROP DEFAULT`.
+
+**Completa** (antes da reversão do §3): o mesmo `UPDATE` e, na mesma transação:
+```sql
+ALTER TABLE mensagem
+  DROP CONSTRAINT mensagem_destinatario_canal_chk,
+  DROP CONSTRAINT mensagem_canal_tipo_chk,
+  DROP CONSTRAINT mensagem_destinatario_email_chk,
+  DROP COLUMN canal,
+  DROP COLUMN destinatario_email;
+DROP TYPE canal_mensagem;
+```
+- As linhas ficam, mas perdem o canal e o endereço: a tela antiga mostraria os avisos de e-mail como se fossem de WhatsApp, e um reenvio pelo admin sairia por WhatsApp.
+- Para reaplicar depois, apagar a linha da migração em `_prisma_migrations`.
+- Fora do banco local ou de teste, as duas exigem autorização do usuário.
+
+## 10. Para o desenvolvedor
+- `inserir` com `canal` e um só destinatário. No T1, gravar só a coluna do canal da linha.
+- `anonimizarDaCliente`: `destinatario_email = NULL` no SET **e** `OR m.destinatario_email IS NOT NULL` no filtro; sem o filtro, o endereço das já enviadas ficaria guardado.
+- **Quebram até serem ajustados:** `src/server/repos/mensagem.ts:266`; `tests/support/mensagens.ts:235` (único erro de `typecheck`); os INSERTs diretos em `tests/integration/{db,mensagens,admin,agenda,clientes}`. `migracao-itens.test.ts` insere no esquema antigo e **não** deve ganhar `canal` sem conferir. `drift.test.ts`: enum, 3 CHECKs e a lista do CA-22.
+- **Testes a criar:** os casos de CHECK do §11, plano da contagem (sem Seq Scan) e `anonimizarDaCliente` nos dois canais.
+
+## 11. Evidências
+- `migrate deploy` em base limpa: ok; `migrate diff`: "No difference detected"; seed ok.
+- Base no esquema anterior com 300 mil mensagens, os 35 pares tipo × estado: aplicada em ~33 ms, sem reescrita (mesmo arquivo em disco), hash das colunas antigas idêntico, todas `whatsapp`.
+- CHECKs: recusados sem canal, e-mail com telefone, WhatsApp com e-mail, confirmação por e-mail, 255 caracteres, sem ponto no domínio, com quebra de linha, vazio. Aceitos: 254 caracteres, e-mail sem destinatário, confirmação por WhatsApp.
+- As duas reversões executadas com 116 mil linhas de e-mail; a completa volta ao `schema.prisma` anterior sem diferença e a migração reaplica.
+- `tests/integration/db` + `mensagens/migracao`: 283 passam, 13 falham e 16 são pulados (`planos-itens` cai na preparação). As falhas são INSERT sem `canal` e as listas do `drift.test.ts`.
