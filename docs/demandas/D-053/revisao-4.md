@@ -13,10 +13,7 @@ Continuam valendo: nome da marca só pela configuração, sem travessão, sem cl
 3. **"Vários serviços, cada um com a pessoa certa": removida**, com a constante e o CSS que ficarem sem uso.
 4. **"Dois toques no mesmo horário":** igual.
 5. **Equipe.** `h2`: "Você diz quem faz o quê". Lead: "A página só oferece quem atende aquele serviço. E você cuida da agenda da equipe inteira em um só lugar." Itens iguais, menos o texto do Encaixe: "Precisou atender fora da jornada? Você marca, sem passar por cima de outro atendimento." Nada sobre acesso próprio de profissionais aqui.
-6. **WhatsApp.** `h2`: "Um WhatsApp na hora certa, sem você digitar". Lead: "Mensagens automáticas em três momentos, só para quem autorizou receber." Itens:
-   - "Marcou": igual (modelo `confirmacao`).
-   - "Lembrete": "Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Até lá!" (ainda sem modelo).
-   - "Avaliação": modelo `convite_avaliacao` com "Espaço Lume" e "[link da avaliação]".
+6. **Avisos** (decisão de Matheus em 29/12/2026: WhatsApp só para o lembrete). `h2`: "O aviso certo na hora certa, sem você digitar". Lead: "A confirmação aparece no site, o lembrete chega por WhatsApp e o pedido de avaliação vai por e-mail." Depois: "Lembrete e avaliação, só para quem autorizou receber." Itens, com o canal ao lado do momento: "Marcou no site", "Lembrete por WhatsApp" (cita telefone e link do salão, sem destaque para remarcação) e "Avaliação por e-mail". São exemplos, sem comparação com os modelos do WhatsApp.
 7. **Como começar**, nesta ordem: "Crie sua conta e confirme o e-mail."; "Informe um meio de pagamento e ganhe {DIAS_TESTE} dias grátis."; "Cadastre serviços, equipe e horários."; "Divulgue o endereço da sua página."
 8. **Plano.** Na promoção: `h2` "Comece 2027 com o pé direito"; "Promoção de inauguração" acima do preço; "{promocional}/mês"; lead "Durante {meses} meses, depois dos {DIAS_TESTE} dias grátis. Sem limite de profissionais."; texto "Para quem assinar até 28/02/2027. Depois dos {meses} meses, passa a {normal} por mês. Se cancelar durante os dias grátis, não há cobrança." Fora da promoção: `h2` "Um plano só" e os textos atuais.
 9. **Dúvidas** (oito), mudam:
@@ -41,4 +38,4 @@ Continuam valendo: nome da marca só pela configuração, sem travessão, sem cl
 
 ## Bloqueios para publicar (não para revisar)
 
-O site não pode ir ao ar com esta página antes de o produto cobrar o valor promocional (hoje cobra `PRECO_MENSAL_CENTAVOS`) e enviar o lembrete (hoje não existe). O cadastro do e-mail de quem marca também é outra demanda; a página diz só "dados de contato".
+O site não pode ir ao ar com esta página antes de o produto cobrar o valor promocional (hoje cobra `PRECO_MENSAL_CENTAVOS`) enviar o lembrete por WhatsApp e mandar o pedido de avaliação por e-mail (hoje não existem). O cadastro do e-mail de quem marca também é outra demanda; a página diz só "dados de contato".

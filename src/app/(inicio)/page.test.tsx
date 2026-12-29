@@ -1,7 +1,4 @@
 /** @vitest-environment jsdom */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -71,16 +68,16 @@ describe('página inicial (D-053)', () => {
     expect(texto).not.toMatch(/[—–]/);
   });
 
-  it('CA-18: o WhatsApp avisa em três momentos, só para quem autorizou', () => {
+  it('CA-18: avisos em três momentos, cada um no seu canal', () => {
     render(<Home />);
-    const secao = regiao('Um WhatsApp na hora certa, sem você digitar');
+    const secao = regiao('O aviso certo na hora certa, sem você digitar');
     expect(secao.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Marcou',
-      'Lembrete',
-      'Avaliação',
+      'Marcou no site',
+      'Lembrete por WhatsApp',
+      'Avaliação por e-mail',
     ]);
     expect(secao.getAllByRole('listitem')).toHaveLength(3);
-    expect(secao.getByText('Mensagens automáticas em três momentos, só para quem autorizou receber.')).toBeTruthy();
+    expect(secao.getByText('Lembrete e avaliação, só para quem autorizou receber.')).toBeTruthy();
   });
 
   it('R2-10: toda confirmação de horário começa com a frase da marca', () => {
@@ -89,22 +86,16 @@ describe('página inicial (D-053)', () => {
     expect(pedido?.querySelector('span')?.textContent).toBe('Plim, marcado! Até terça, às 10:00.');
   });
 
-  it('R3-6, R4-1: confirmação e avaliação são os modelos do WhatsApp preenchidos', () => {
-    const doc = readFileSync(join(process.cwd(), 'docs/whatsapp-templates.md'), 'utf8');
-    const preencher = (modelo: string, valores: string[]) => {
-      const texto = new RegExp(`### \`${modelo}\`[^\\n]*\\nTexto: \`([^\\n]*)\`\\n`).exec(doc)![1];
-      return valores.reduce((t, v, i) => t.replace(`{{${i + 1}}}`, v), texto);
-    };
-    const salao = 'Espaço Lume';
+  it('R4-5: textos dos avisos; só o lembrete fala em mudar o horário', () => {
     render(<Home />);
-    const mensagens = regiao('Um WhatsApp na hora certa, sem você digitar').getAllByRole('listitem');
-    expect(mensagens.map((m) => m.querySelector('p')?.textContent)).toEqual([
-      preencher('confirmacao', [salao, '12/01/2027', '10:00 Barba com Davi']),
-      'Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Até lá!',
-      preencher('convite_avaliacao', [salao, '[link da avaliação]']),
+    const avisos = regiao('O aviso certo na hora certa, sem você digitar').getAllByRole('listitem');
+    expect(avisos.map((a) => a.querySelector('p')?.textContent)).toEqual([
+      'Plim, marcado! Barba com Davi, terça, 12 de janeiro, às 10:00.',
+      'Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Se precisar mudar algo, fale com o salão: [telefone] ou [link].',
+      'Obrigado por ter vindo ao Espaço Lume. Conte como foi sua experiência: [link da avaliação]',
     ]);
-    expect(mensagens[0].querySelector('p')?.textContent).toMatch(/^Plim, marcado! /);
   });
+
 
   it('R3-7: mascote só como ilustração, ao lado do título das dúvidas', () => {
     const { container } = render(<Home />);
@@ -157,7 +148,7 @@ describe('página inicial (D-053)', () => {
       'A gente organiza. Você ganha tempo.',
       'Dois toques no mesmo horário. Só um marca.',
       'Você diz quem faz o quê',
-      'Um WhatsApp na hora certa, sem você digitar',
+      'O aviso certo na hora certa, sem você digitar',
       'Como começar',
       'Comece 2027 com o pé direito',
       'Dúvidas frequentes',
