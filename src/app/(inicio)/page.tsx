@@ -43,21 +43,23 @@ const EQUIPE = [
   },
 ];
 
-// "Marcou" e "Avaliação" são os modelos de docs/whatsapp-templates.md preenchidos (conferido em page.test.tsx).
-// O lembrete ainda não tem modelo nem envio.
-const MENSAGENS = [
+// Exemplos: a confirmação aparece no site, o lembrete vai por WhatsApp e a avaliação, por e-mail.
+const AVISOS = [
   {
     evento: 'Marcou',
-    texto: `${siteConfig.confirmacao} Seu horário no Espaço Lume está confirmado para 12/01/2027: 10:00 Barba com Davi. Até lá!`,
+    canal: 'no site',
+    texto: `${siteConfig.confirmacao} Barba com Davi, terça, 12 de janeiro, às 10:00.`,
   },
   {
     evento: 'Lembrete',
-    texto: 'Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Até lá!',
+    canal: 'por WhatsApp',
+    texto:
+      'Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Se precisar mudar algo, fale com o salão: [telefone] ou [link].',
   },
   {
     evento: 'Avaliação',
-    texto:
-      'Olá! Obrigado por ter vindo ao Espaço Lume. Conte como foi sua experiência: [link da avaliação] Agradecemos a sua visita.',
+    canal: 'por e-mail',
+    texto: 'Obrigado por ter vindo ao Espaço Lume. Conte como foi sua experiência: [link da avaliação]',
   },
 ];
 
@@ -182,19 +184,22 @@ export default function Home() {
         </section>
 
         <section
-          aria-labelledby="titulo-whatsapp"
+          aria-labelledby="titulo-avisos"
           className={`${estilos.faixa} ${estilos.secao} ${estilos.noTopo} ${estilos.faixaEscura}`}
         >
           <div className={estilos.texto}>
-            <h2 id="titulo-whatsapp">Um WhatsApp na hora certa, sem você digitar</h2>
+            <h2 id="titulo-avisos">O aviso certo na hora certa, sem você digitar</h2>
             <p className={estilos.lead}>
-              Mensagens automáticas em três momentos, só para quem autorizou receber.
+              A confirmação aparece no site, o lembrete chega por WhatsApp e o pedido de avaliação vai por e-mail.
             </p>
+            <p>Lembrete e avaliação, só para quem autorizou receber.</p>
           </div>
           <ol className={estilos.mensagens}>
-            {MENSAGENS.map((m) => (
+            {AVISOS.map((m) => (
               <li key={m.evento}>
-                <h3>{m.evento}</h3>
+                <h3>
+                  {m.evento} <span>{m.canal}</span>
+                </h3>
                 <p>{m.texto}</p>
               </li>
             ))}

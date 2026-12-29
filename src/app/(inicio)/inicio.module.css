@@ -460,6 +460,12 @@
   padding-block: 1rem;
 }
 
+.mensagens h3 span {
+  display: block;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .mensagens p {
   max-width: 34rem;
   padding: 1rem 1.25rem;
