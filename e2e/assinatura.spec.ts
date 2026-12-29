@@ -56,6 +56,31 @@ test('CA-1: em_teste mostra a data de fim no fuso do salão (23:30 locais) e o v
   await expect(page.locator('dd strong')).toHaveText('20/06/2027');
 });
 
+// D-055 CA-26/CA-33: o texto do plano em cada situação de preço.
+const PLANOS = [
+  ['?situacao=sem_assinatura', 'R$ 19,99/mês por 12 meses, depois R$ 39,99/mês'],
+  ['?situacao=sem_assinatura&preco=cheio', 'R$ 39,99/mês'],
+  ['?situacao=em_teste', 'R$ 19,99/mês até 20/06/2028, depois R$ 39,99/mês'],
+  ['?situacao=ativa&preco=avisada', 'R$ 19,99/mês. A partir de 20/05/2028, passa a R$ 39,99/mês.'],
+  ['?situacao=ativa&preco=vencida', 'R$ 19,99/mês. O novo valor, de R$ 39,99/mês, vale nas próximas cobranças.'],
+  ['?situacao=ativa&preco=aplicada', 'R$ 39,99/mês'],
+  ['?situacao=cancelada&preco=avisada', 'R$ 19,99/mês'],
+] as const;
+
+for (const [busca, plano] of PLANOS) {
+  test(`plano em ${busca}: texto, sem rolagem horizontal e axe`, async ({ page }) => {
+    await abrir(page, busca);
+    await expect(page.locator('dt', { hasText: /^Plano$/ }).locator('xpath=following-sibling::dd')).toHaveText(plano);
+    await semRolagemHorizontal(page, busca);
+    await analisarComAxe(page, busca);
+  });
+}
+
+test('antes de assinar, a tela informa os 30 dias grátis', async ({ page }) => {
+  await abrir(page, '');
+  await expect(page.getByRole('main')).toContainText('Os primeiros 30 dias são grátis. Se cancelar nesse período, nada é cobrado.');
+});
+
 test('histórico com 12 pagamentos e vazio: sem rolagem horizontal e axe, com e sem a etapa 2', async ({ page }) => {
   for (const busca of ['?situacao=ativa&historico=12', '?situacao=ativa&historico=12&cancelar=1', '?situacao=ativa&historico=0', '?situacao=encerrada&historico=12']) {
     await abrir(page, busca);

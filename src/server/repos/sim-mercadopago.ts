@@ -62,13 +62,12 @@ export interface RepoSimMercadoPago {
   /** `pendente → autorizada`, gravando `autorizada_em` e `proxima_cobranca_em` juntos. */
   autorizar(id: string, em: Date, proximaCobrancaEm: Date): Promise<'ok' | 'nao_encontrada' | 'estado_invalido'>;
   /**
-   * Só em `autorizada`, numa transação com a assinatura travada: insere o pagamento e, se
+   * Só em `autorizada`, numa transação com a assinatura travada: insere o pagamento com o valor dela e, se
    * `avancarProxima` for informado, grava `proxima_cobranca_em = avancarProxima(<valor lido sob trava>)`.
    */
   registrarCobranca(
     id: string,
     status: StatusSimPagamento,
-    valorCentavos: number,
     em: Date,
     avancarProxima?: (proximaLida: Date) => Date,
   ): Promise<{ pagamentoId: string } | 'nao_encontrada' | 'estado_invalido'>;
@@ -76,6 +75,8 @@ export interface RepoSimMercadoPago {
   cancelar(id: string, em: Date): Promise<'ok' | 'ja_cancelada' | 'nao_encontrada'>;
   /** Só em `autorizada` e com `novaData > agora`; grava o adiamento e a nova data numa transação. */
   adiar(id: string, novaData: Date, agora: Date): Promise<'ok' | 'nao_encontrada' | 'estado_invalido' | 'data_invalida'>;
+  /** D-055: só em `autorizada`; regravar o mesmo valor também é `ok`. */
+  alterarValor(id: string, valorCentavos: number): Promise<'ok' | 'nao_encontrada' | 'estado_invalido'>;
   buscarPagamento(id: string): Promise<LinhaPagamento | null>;
   /** Do mais antigo ao mais recente. */
   listarAdiamentos(assinaturaId: string): Promise<LinhaAdiamento[]>;
@@ -109,12 +110,12 @@ const CAMPOS_PAGAMENTO = {
 
 const NIVEL = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted };
 
-type Travada = { estado: EstadoSimAssinatura; proxima_cobranca_em: Date | null };
+type Travada = { estado: EstadoSimAssinatura; valor_centavos: number; proxima_cobranca_em: Date | null };
 
 /** `SELECT … FOR UPDATE` da assinatura (a única trava de linha das transações do MP: sem deadlock). */
 async function travar(tx: Prisma.TransactionClient, id: string): Promise<Travada | null> {
   const linhas = await tx.$queryRaw<Travada[]>`
-    SELECT estado::text AS estado, proxima_cobranca_em
+    SELECT estado::text AS estado, valor_centavos, proxima_cobranca_em
     FROM sim_mp_assinatura WHERE id = ${id}::uuid FOR UPDATE`;
   return linhas[0] ?? null;
 }
@@ -157,7 +158,7 @@ export function repoSimMercadoPago(db?: PrismaClient): RepoSimMercadoPago {
       return (await lerEstado(id)) === null ? 'nao_encontrada' : 'estado_invalido';
     },
 
-    async registrarCobranca(id, status, valorCentavos, em, avancarProxima) {
+    async registrarCobranca(id, status, em, avancarProxima) {
       if (!ehUuid(id)) return 'nao_encontrada';
       return cliente().$transaction(async (tx) => {
         const lida = await travar(tx, id);
@@ -165,7 +166,7 @@ export function repoSimMercadoPago(db?: PrismaClient): RepoSimMercadoPago {
         if (lida.estado !== 'autorizada') return 'estado_invalido' as const;
         const [pagamento] = await tx.$queryRaw<{ id: string }[]>`
           INSERT INTO sim_mp_pagamento (assinatura_id, status, valor_centavos, cobrado_em)
-          VALUES (${id}::uuid, ${status}::sim_mp_status_pagamento, ${valorCentavos}::int, ${em}::timestamptz)
+          VALUES (${id}::uuid, ${status}::sim_mp_status_pagamento, ${lida.valor_centavos}::int, ${em}::timestamptz)
           RETURNING id::text AS id`;
         if (avancarProxima) {
           // `autorizada` ⇒ proxima_cobranca_em preenchida (CHECK sim_mp_assinatura_estado_chk).
@@ -206,6 +207,16 @@ export function repoSimMercadoPago(db?: PrismaClient): RepoSimMercadoPago {
           WHERE id = ${id}::uuid`;
         return 'ok' as const;
       }, NIVEL);
+    },
+
+    async alterarValor(id, valorCentavos) {
+      if (!ehUuid(id)) return 'nao_encontrada';
+      const n = await cliente().$executeRaw`
+        UPDATE sim_mp_assinatura
+        SET valor_centavos = ${valorCentavos}::int, atualizado_em = now()
+        WHERE id = ${id}::uuid AND estado = 'autorizada'`;
+      if (n === 1) return 'ok';
+      return (await lerEstado(id)) === null ? 'nao_encontrada' : 'estado_invalido';
     },
 
     async buscarPagamento(id) {

@@ -1,4 +1,5 @@
 import { obterPrisma } from '@/server/repos/db';
+import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import type { PortaMercadoPago } from '@/server/integrations/mercadopago/port';
 
 import { criarAssinaturaEm } from '../../support/assinatura';
@@ -15,7 +16,7 @@ export const D = (s: string) => new Date(s);
 /** Assinatura local em `estado` para um salão existente, vinculada a uma assinatura do simulado. */
 export async function assinaturaVinculada(salaoId: string, estado: EstadoAssinaturaTeste, campos: CamposTeste = {}, emailPagador = 'pagador@exemplo.com.br') {
   const assinaturaId = await criarAssinaturaEm(salaoId, estado, campos);
-  const c = await mp.criarAssinatura({ salaoId, emailPagador, urlRetorno: `${APP_URL}/painel/assinatura/retorno` });
+  const c = await mp.criarAssinatura({ salaoId, emailPagador, urlRetorno: `${APP_URL}/painel/assinatura/retorno`, valorCentavos: PRECO_MENSAL_CENTAVOS });
   if (estado !== 'pendente') await mp.autorizar(c.assinaturaId, { em: AGORA });
   await obterPrisma().assinatura.update({ where: { id: assinaturaId }, data: { provedorAssinaturaId: c.assinaturaId } });
   return { assinaturaId, simId: c.assinaturaId };
@@ -46,6 +47,7 @@ export function espiar(antes?: (op: string) => Promise<void>, porta: PortaMercad
     consultarPagamento: async (id) => (await reg('consultarPagamento'), porta.consultarPagamento(id)),
     cancelarAssinatura: async (id) => (await reg('cancelarAssinatura'), porta.cancelarAssinatura(id)),
     adiarProximaCobranca: async (id, d) => (await reg('adiarProximaCobranca'), porta.adiarProximaCobranca(id, d)),
+    alterarValor: async (id, v) => (await reg('alterarValor'), porta.alterarValor(id, v)),
     urlAtualizarMeioPagamento: async (id) => (await reg('urlAtualizarMeioPagamento'), porta.urlAtualizarMeioPagamento(id)),
     validarWebhook: (n) => porta.validarWebhook(n),
   };

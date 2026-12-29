@@ -29,6 +29,23 @@ describe('concorrência da assinatura (D-040)', () => {
     expect(viva.map((s) => s.id)).toContain(vig[0].provedorAssinaturaId);
   });
 
+  it('CA-7 (D-055): 10 iniciar na virada da promoção: o valor da linha é o da assinatura vinculada', async () => {
+    const { salaoId, ctx } = await criarSalaoD40();
+    const antes = new Date('2027-03-01T02:59:59.999Z');
+    const depois = new Date('2027-03-01T03:00:00.000Z');
+    const rs = await Promise.allSettled(
+      Array.from({ length: 10 }, (_, i) => iniciarAssinatura(ctx, i % 2 === 0 ? antes : depois, { mp, appUrl: APP_URL })),
+    );
+    expect(rs.filter((r) => r.status === 'rejected')).toEqual([]);
+    const [a] = await vigenteDe(salaoId);
+    const vinculada = (await simDoSalao(salaoId)).find((s) => s.id === a.provedorAssinaturaId);
+    expect(vinculada?.estado).toBe('pendente');
+    expect(a.valorCentavos).toBe(vinculada?.valorCentavos);
+    expect([a.valorCentavos, a.promocaoValorCentavos, a.promocaoMeses]).toEqual(
+      a.valorCentavos === 1999 ? [1999, 1999, 12] : [3999, null, null],
+    );
+  });
+
   it('CA-9: 10 retornos em paralelo após a autorização: uma transição pendente -> em_teste', async () => {
     const { salaoId, ctx } = await criarSalaoD40();
     await iniciarAssinatura(ctx, AGORA, { mp, appUrl: APP_URL });

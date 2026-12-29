@@ -188,7 +188,7 @@ describe('CA-6: campos inválidos', () => {
 describe('CA-9: salão suspenso lê e envia', () => {
   it('assinatura suspensa não impede o envio nem a leitura', async () => {
     const sus = await salaoNovo();
-    await c.query("INSERT INTO assinatura (salao_id, estado) VALUES ($1, 'suspensa')", [sus.salaoId]);
+    await c.query("INSERT INTO assinatura (salao_id, estado, valor_centavos) VALUES ($1, 'suspensa', 3999)", [sus.salaoId]);
     await c.query('UPDATE salao SET suspenso_manual_em = now() WHERE id = $1', [sus.salaoId]);
     const k = await criarAvaliavel(c, sus);
     const { token } = await emitirLink(sus, k.reservaId);

@@ -175,7 +175,7 @@ describe('CA-7: o provedor falha', () => {
         { status: 200 },
       )) as typeof fetch;
     const real = criarMercadoPagoReal(
-      { accessToken: 'tok', webhookSecret: 'seg', planoId: 'pl' },
+      { accessToken: 'tok', webhookSecret: 'seg' },
       { fetchImpl, agora: () => new Date(0) },
     );
     const r = await confirmar(s.salaoId, '10', s.fim, { ...DEPS, mp: real });

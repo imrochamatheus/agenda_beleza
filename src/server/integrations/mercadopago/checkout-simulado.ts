@@ -1,4 +1,4 @@
-import { DIAS_TESTE } from '@/config/plano';
+import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
 import { modoSelecionado } from '@/server/env';
 import { repoSimMercadoPago } from '@/server/repos/sim-mercadopago';
 
@@ -17,6 +17,8 @@ type Fonte = Record<string, string | undefined>;
 export type DadosCheckout = {
   assinaturaId: string;
   valorCentavos: number;
+  /** Valor abaixo do preço mensal: por quantos meses vale e quanto passa a ser (D-055 RN-21). */
+  promocao: { meses: number; valorSeguinteCentavos: number } | null;
   diasTeste: number;
   estado: EstadoAssinaturaProvedor;
 };
@@ -37,7 +39,16 @@ export async function carregarCheckoutSimulado(
   if (!ativo(fonte) || !id) return null;
   const a = await repoSimMercadoPago().buscarAssinatura(id);
   if (!a) return null;
-  return { assinaturaId: a.id, valorCentavos: a.valorCentavos, diasTeste: DIAS_TESTE, estado: a.estado };
+  return {
+    assinaturaId: a.id,
+    valorCentavos: a.valorCentavos,
+    promocao:
+      a.valorCentavos < PRECO_MENSAL_CENTAVOS
+        ? { meses: PROMOCAO.meses, valorSeguinteCentavos: PRECO_MENSAL_CENTAVOS }
+        : null,
+    diasTeste: DIAS_TESTE,
+    estado: a.estado,
+  };
 }
 
 /**

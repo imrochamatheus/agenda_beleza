@@ -240,7 +240,6 @@ describe('validarEnv', () => {
     expect(falhaDe({ DATABASE_URL: URL_VALIDA, MP_ADAPTER: 'real' }).variaveis).toEqual([
       'APP_URL',
       'MP_ACCESS_TOKEN',
-      'MP_PREAPPROVAL_PLAN_ID',
       'MP_WEBHOOK_SECRET',
     ]);
     const completo = {
@@ -248,13 +247,12 @@ describe('validarEnv', () => {
       MP_ADAPTER: 'real',
       MP_ACCESS_TOKEN: 't',
       MP_WEBHOOK_SECRET: 's',
-      MP_PREAPPROVAL_PLAN_ID: 'p',
     };
     expect(falhaDe({ ...completo, APP_URL: 'http://x.com' }).variaveis).toEqual(['APP_URL']);
     const env = validarEnv({ ...completo, APP_URL: 'https://x.com.br' });
     expect(env.integracoes.mercadoPago).toEqual({
       modo: 'real',
-      config: { accessToken: 't', webhookSecret: 's', planoId: 'p' },
+      config: { accessToken: 't', webhookSecret: 's' },
     });
     expect(validarEnv({ DATABASE_URL: URL_VALIDA, APP_URL: 'http://x.com' }).integracoes.mercadoPago).toEqual({ modo: 'simulado' });
   });
@@ -273,7 +271,6 @@ describe('validarEnv', () => {
       'DATABASE_URL',
       'EMAIL_FROM',
       'MP_ACCESS_TOKEN',
-      'MP_PREAPPROVAL_PLAN_ID',
       'MP_WEBHOOK_SECRET',
       'SMTP_HOST',
       'SMTP_PASSWORD',

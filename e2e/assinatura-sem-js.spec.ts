@@ -35,6 +35,15 @@ test('cancelar em duas etapas sem JavaScript: link GET, depois POST com "Erro de
   await expect(page.getByRole('heading', { level: 2, name: 'Cancelar assinatura?' })).toHaveCount(0);
 });
 
+test('D-055: o novo valor avisado aparece sem JavaScript e continua na etapa 2', async ({ page }) => {
+  await page.goto('/dev/assinatura?situacao=ativa&preco=avisada');
+  const texto = /A partir de 20\/05\/2028, passa a R\$\s39,99\/mês\./;
+  await expect(page.getByRole('main')).toContainText(texto);
+  await page.getByRole('link', { name: 'Cancelar assinatura' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Cancelar assinatura?' })).toBeVisible();
+  await expect(page.getByRole('main')).toContainText(texto);
+});
+
 test('regularizar sem JavaScript mostra o erro de pagamento e não muda a situação', async ({ page }) => {
   await page.goto('/dev/assinatura?situacao=suspensa');
   await page.getByRole('button', { name: 'Regularizar pagamento' }).click();

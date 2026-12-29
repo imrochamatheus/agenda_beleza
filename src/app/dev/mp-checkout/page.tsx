@@ -78,6 +78,9 @@ export default async function CheckoutSimulado({ searchParams }: Props) {
         {formatarMoeda(dados.valorCentavos)}
         <span style={{ fontSize: '1rem' }}> por mês</span>
       </p>
+      {dados.promocao && (
+        <p>{`Por ${dados.promocao.meses} meses. Depois, ${formatarMoeda(dados.promocao.valorSeguinteCentavos)} por mês.`}</p>
+      )}
       <p>{`${dados.diasTeste} dias grátis. A primeira cobrança acontece depois do período de teste.`}</p>
       <p style={estilos.aviso}>Ambiente simulado: nenhum dado de cartão é pedido.</p>
       {dados.estado !== 'pendente' && (

@@ -33,7 +33,7 @@ export function ConteudoDaAssinatura({ tela, acoes, confirmando, hrefCancelar, h
         hrefCancelar={hrefCancelar}
         hrefManter={hrefManter}
         {...(resultadoInicial ? { resultadoInicial } : {})}
-        situacao={<SituacaoDaAssinatura rotulo={rotuloDeSituacao(tela.estado)} textos={textosDoEstado(tela.estado, tela.datas, tela.fuso)} />}
+        situacao={<SituacaoDaAssinatura rotulo={rotuloDeSituacao(tela.estado)} textos={textosDoEstado(tela.estado, tela.datas, tela.fuso, tela.plano)} />}
         historico={<HistoricoDePagamentos pagamentos={tela.pagamentos} fuso={tela.fuso} />}
       />
     </div>

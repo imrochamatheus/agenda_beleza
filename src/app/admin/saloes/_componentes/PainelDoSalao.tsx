@@ -3,9 +3,7 @@
 import { useActionState, useEffect, useRef } from 'react';
 
 import { Alert } from '@/components/ui/Alert';
-import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { rotuloDeSituacao } from '@/server/assinatura/rotulos';
-import { formatarMoeda } from '@/lib/format';
 import type { DetalheSalao, MotivoRecusaExtensao } from '@/server/admin/saloes-tipos';
 import type { OpcoesFuso } from '@/server/salao/tipos';
 
@@ -38,8 +36,6 @@ export type PainelDoSalaoProps = {
   /** Link "Auditoria deste salão" (D-045). */
   hrefAuditoria?: string | null;
 };
-
-const PRECO = formatarMoeda(PRECO_MENSAL_CENTAVOS);
 
 /**
  * Corpo do detalhe do salão (D-044 web-design §5.2). UM `useActionState` por ação, em ordem fixa (editar,
@@ -78,7 +74,7 @@ export function PainelDoSalao({ salao, fusos, acoes, recusaDaExtensao, hrefVolta
           {a !== null ? (
             <>
               <dt>Plano</dt>
-              <dd>{PRECO}/mês</dd>
+              <dd>{a.plano}</dd>
             </>
           ) : null}
           {a?.estado === 'em_teste' && a.testeFimEm !== null ? (

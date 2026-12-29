@@ -1,3 +1,4 @@
+import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { obterPrisma } from '@/server/repos/db';
 import { contextoDeSistema } from '@/server/tenant/context';
 
@@ -20,11 +21,19 @@ export type CamposTeste = {
   canceladaEm?: Date | null;
   acessoAte?: Date | null;
   criadoEm?: Date;
+  /** Padrão: PRECO_MENSAL_CENTAVOS, sem promoção. */
+  valorCentavos?: number;
+  promocaoValorCentavos?: number | null;
+  promocaoMeses?: number | null;
+  reajusteValorCentavos?: number | null;
+  reajusteEm?: Date | null;
+  reajusteAvisadoEm?: Date | null;
+  provedorAssinaturaId?: string | null;
 };
 
 export async function criarAssinaturaEm(salaoId: string, estado: EstadoAssinaturaTeste, campos: CamposTeste = {}): Promise<string> {
   const a = await obterPrisma().assinatura.create({
-    data: { salaoId, estado, atualizadoEm: new Date('2020-01-01T00:00:00Z'), ...campos },
+    data: { salaoId, estado, valorCentavos: PRECO_MENSAL_CENTAVOS, atualizadoEm: new Date('2020-01-01T00:00:00Z'), ...campos },
     select: { id: true },
   });
   return a.id;

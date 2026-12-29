@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE } from '@/config/plano';
 import { siteConfig } from '@/lib/site';
 
 import {
@@ -14,21 +14,13 @@ import {
 // sem ambiente, sem relógio. Tudo o que a documentação não confirma está marcado NÃO CONFIRMADO
 // (README, "Pendente de validação no sandbox") e é trocável aqui sem tocar o resto do adaptador.
 
-/**
- * Como a assinatura é criada (design §1, D-1). `com_plano` (padrão): `preapproval_plan_id` sem cartão;
- * `sem_plano`: `auto_recurring` com `free_trial` no próprio corpo. NÃO CONFIRMADO qual a conta do MP
- * aceita sem `card_token_id`: o spike de sandbox (E9.3) decide e a troca é editar esta constante.
- */
-export type EstrategiaCriacao = 'com_plano' | 'sem_plano';
-export const ESTRATEGIA_CRIACAO: EstrategiaCriacao = 'com_plano';
-
 export const MOTIVO_ASSINATURA = `Assinatura ${siteConfig.name}`;
 
 /** Caminho (sob a URL base) do endpoint de notificações da D-041, anexado a `APP_URL`. */
 export const CAMINHO_WEBHOOK = '/api/webhooks/mercadopago';
 
 export type EntradaCorpoCriacao = {
-  planoId: string;
+  valorCentavos: number;
   emailPagador: string;
   salaoId: string;
   urlRetorno: string;
@@ -36,29 +28,31 @@ export type EntradaCorpoCriacao = {
   urlNotificacao?: string;
 };
 
-export function montarCorpoCriacao(
-  estrategia: EstrategiaCriacao,
-  e: EntradaCorpoCriacao,
-): Record<string, unknown> {
-  const comum = {
+/**
+ * Assinatura sem plano: valor e teste grátis no próprio corpo (D-055 RN-6). NÃO CONFIRMADO que o MP
+ * aceite `free_trial` aqui; sem ele, a primeira cobrança seria imediata (README, sandbox).
+ */
+export function montarCorpoCriacao(e: EntradaCorpoCriacao): Record<string, unknown> {
+  return {
     reason: MOTIVO_ASSINATURA,
     external_reference: e.salaoId,
     payer_email: e.emailPagador,
     back_url: e.urlRetorno,
     status: 'pending',
     ...(e.urlNotificacao === undefined ? {} : { notification_url: e.urlNotificacao }),
-  };
-  if (estrategia === 'com_plano') return { preapproval_plan_id: e.planoId, ...comum };
-  return {
-    ...comum,
     auto_recurring: {
       frequency: 1,
       frequency_type: 'months',
-      transaction_amount: PRECO_MENSAL_CENTAVOS / 100,
+      transaction_amount: e.valorCentavos / 100,
       currency_id: 'BRL',
       free_trial: { frequency: DIAS_TESTE, frequency_type: 'days' },
     },
   };
+}
+
+/** Só o valor. NÃO CONFIRMADO se o PUT exige `currency_id` junto (o adaptador confere por consulta). */
+export function montarCorpoAlteracaoValor(valorCentavos: number): Record<string, unknown> {
+  return { auto_recurring: { transaction_amount: valorCentavos / 100 } };
 }
 
 /** NÃO CONFIRMADO: `next_payment_date` não é parâmetro documentado do PUT (RN-4: o adaptador confere por consulta). */

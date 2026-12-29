@@ -121,7 +121,7 @@ describe('resumo e transições', () => {
 
   it('assinatura encerrada + vigente: o resumo é da vigente', async () => {
     const a = await salaoComAssinatura('encerrada');
-    await c.query(`INSERT INTO assinatura (salao_id, estado) VALUES ($1, 'ativa')`, [a.salaoId]);
+    await c.query(`INSERT INTO assinatura (salao_id, estado, valor_centavos) VALUES ($1, 'ativa', 3999)`, [a.salaoId]);
     expect((await lerAssinaturaDoSalao(adm.ctx, a.salaoId)).assinatura?.estado).toBe('ativa');
   });
 });

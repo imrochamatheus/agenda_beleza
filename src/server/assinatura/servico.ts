@@ -1,6 +1,5 @@
 import { decidir } from '@/domain/assinatura';
 import type { Decisao, EstadoAssinatura } from '@/domain/assinatura';
-import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { emTransacao } from '@/server/repos/transacao';
 import type { Repos } from '@/server/repos';
 import type { ContextoEscopado } from '@/server/tenant/context';
@@ -35,12 +34,12 @@ export async function aplicarEventoAssinatura(
   return emTransacao((r) => executar(r, ctx, ev, agora, opcoes));
 }
 
-function dadosDoPagamento(ev: EventoAssinatura): { pagamentoId: string; status: 'aprovado' | 'recusado'; valor: number } | null {
+function dadosDoPagamento(ev: EventoAssinatura): { pagamentoId: string; status: 'aprovado' | 'recusado'; valor: number | null } | null {
   if (ev.tipo === 'cobranca_aprovada') {
     return { pagamentoId: ev.pagamentoId, status: 'aprovado', valor: ev.valorCentavos };
   }
   if (ev.tipo === 'cobranca_falhou' && ev.pagamentoId !== undefined) {
-    return { pagamentoId: ev.pagamentoId, status: 'recusado', valor: ev.valorCentavos ?? PRECO_MENSAL_CENTAVOS };
+    return { pagamentoId: ev.pagamentoId, status: 'recusado', valor: ev.valorCentavos ?? null };
   }
   return null;
 }
@@ -84,7 +83,7 @@ async function executar(
       assinaturaId: alvo.id,
       pagamentoId: pagamento.pagamentoId,
       status: pagamento.status,
-      valorCentavos: pagamento.valor,
+      valorCentavos: pagamento.valor ?? alvo.valorCentavos,
     });
     if (linhaPagamento === null) {
       return { resultado: 'sem_efeito', motivo: 'pagamento_duplicado' };
@@ -92,7 +91,7 @@ async function executar(
     if (o.aposRegistrarPagamento) {
       await o.aposRegistrarPagamento();
     }
-    if (ev.tipo === 'cobranca_aprovada' && ev.valorCentavos !== PRECO_MENSAL_CENTAVOS) {
+    if (ev.tipo === 'cobranca_aprovada' && ev.valorCentavos !== alvo.valorCentavos) {
       o.log?.('assinatura.valor_divergente', { assinaturaId: alvo.id });
     }
   }

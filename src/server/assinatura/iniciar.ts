@@ -1,4 +1,5 @@
 import { ROTAS } from '@/config/navegacao';
+import { ofertaVigente } from '@/config/plano';
 import { validarEnv } from '@/server/env';
 import { integracoes } from '@/server/integrations/registry';
 import { ErroMercadoPago } from '@/server/integrations/mercadopago/port';
@@ -39,6 +40,8 @@ export async function iniciarAssinatura(
   agora: Date,
   deps: DepsIniciar = {},
 ): Promise<ResultadoIniciar> {
+  // Decidida uma vez: o valor enviado ao provedor é o gravado com o vínculo (D-055 RN-3).
+  const oferta = ofertaVigente(agora);
   const vigente = await emTransacao(async (r) => {
     await r.saloes.travar(ctx);
     // RN-8 (D-042): uma `cancelada` com o acesso vencido é encerrada aqui, sem esperar o job, para que
@@ -47,7 +50,7 @@ export async function iniciarAssinatura(
     if (alvo !== null && alvo !== 'ocupada' && alvo.estado === 'cancelada') {
       await aplicarEventoAssinatura(ctx, { tipo: 'prazo' }, agora, { r, assinaturaId: alvo.id });
     }
-    await r.assinaturas.criarPendenteSeNaoHouver(ctx, agora);
+    await r.assinaturas.criarPendenteSeNaoHouver(ctx, oferta, agora);
     return r.assinaturas.lerVigente(ctx);
   });
   if (vigente === null) return { resultado: 'tente_novamente' };
@@ -79,7 +82,12 @@ export async function iniciarAssinatura(
   let criada: { assinaturaId: string; urlCheckout: string };
   try {
     const appUrl = deps.appUrl ?? validarEnv(process.env).APP_URL;
-    criada = await mp.criarAssinatura({ salaoId: ctx.salaoId, emailPagador: vigente.emailGestor, urlRetorno: urlDeRetorno(appUrl) });
+    criada = await mp.criarAssinatura({
+      salaoId: ctx.salaoId,
+      emailPagador: vigente.emailGestor,
+      urlRetorno: urlDeRetorno(appUrl),
+      valorCentavos: oferta.valorCentavos,
+    });
   } catch (e) {
     if (!(e instanceof ErroMercadoPago)) throw e;
     deps.log?.('assinatura.iniciar_falhou', { assinaturaId: vigente.id });
@@ -90,6 +98,7 @@ export async function iniciarAssinatura(
     id: vigente.id,
     de: antigo,
     para: criada.assinaturaId,
+    oferta,
     agora,
   });
   if (!gravou) {

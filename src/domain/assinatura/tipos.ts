@@ -54,3 +54,17 @@ export type Decisao =
   | { tipo: 'atualiza'; campos: { periodoPagoAte: Date } }
   | { tipo: 'sem_efeito' }
   | { tipo: 'ignorado'; motivo: MotivoIgnorado };
+
+/** Reajuste avisado: valor novo e vigência (D-055). */
+export type Reajuste = { valorCentavos: number; em: Date };
+
+/**
+ * O que a assinatura contratou (D-055). `valorCentavos` é o cobrado hoje; `promocao` não muda depois
+ * de contratada; `reajuste` só existe com aviso enviado e está aplicado quando `valorCentavos` é o dele.
+ */
+export type ValorContratado = {
+  valorCentavos: number;
+  promocao: { valorCentavos: number; meses: number } | null;
+  reajuste: Reajuste | null;
+  testeFimEm: Date | null;
+};

@@ -13,7 +13,7 @@ O Agenda Beleza mantém marca, identidade visual, textos, dados e código própr
 | ID | Decisão |
 |---|---|
 | DT-1 | A Trinks é referência de funcionalidades e fluxos. O Agenda Beleza mantém marca, textos, dados e código próprios. Não haverá integração com a API da Trinks. |
-| DT-2 | A assinatura SaaS do salão continua em **R$ 39,99/mês (preço novo de 29/12/2026, antes R$ 79; promoção de R$ 19,99 em `src/config/plano.ts`), com 30 dias grátis, pelo Mercado Pago**. Não adotamos os preços, as faixas por número de profissionais nem o teste de 5 dias da Trinks. |
+| DT-2 | A assinatura SaaS do salão continua em **R$ 39,99/mês (preço novo de 29/12/2026, antes R$ 79; promoção de R$ 19,99 por 12 meses para quem assinar até 28/02/2027, em `src/config/plano.ts`, com aviso de 30 dias antes do novo valor, D-055), com 30 dias grátis, pelo Mercado Pago**. Não adotamos os preços, as faixas por número de profissionais nem o teste de 5 dias da Trinks. |
 | DT-3 | A cliente continua agendando **sem conta**, com **pagamento no salão**. Conta da cliente, pagamento antecipado (sinal), Clubes e Pacotes são evolução posterior (§6). |
 | DT-4 | A página pública entra nesta etapa com: descrição, endereço, contato, horário de funcionamento, meios de pagamento, comodidades, fotos, serviços, equipe e avaliações. |
 | DT-5 | O gestor envia as fotos pelo painel. Armazenamento real: **compatível com S3**. Em desenvolvimento e testes, um adaptador simulado grava em disco. |

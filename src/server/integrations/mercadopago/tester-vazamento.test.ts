@@ -6,7 +6,7 @@ import { criarMercadoPagoReal } from './real';
 
 const TOKEN = 'APP_USR-TOKEN-SECRETO-XYZ';
 const SEGREDO = 'segredo-webhook-xyz';
-const CONFIG = { accessToken: TOKEN, webhookSecret: SEGREDO, planoId: 'plano1', urlNotificacao: 'https://x.exemplo.com/api/webhooks/mercadopago' } as never;
+const CONFIG = { accessToken: TOKEN, webhookSecret: SEGREDO, urlNotificacao: 'https://x.exemplo.com/api/webhooks/mercadopago' } as never;
 const AGORA = new Date('2026-11-22T12:00:00Z');
 const resp = (s: number) => async () => new Response('{"corpo":"BRUTO-PROVEDOR-123"}', { status: s });
 

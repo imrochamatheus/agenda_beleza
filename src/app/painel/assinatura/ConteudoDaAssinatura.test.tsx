@@ -21,13 +21,14 @@ const DATAS: Partial<Record<SituacaoOperacional, DatasDaTela>> = {
 };
 
 const pagamentos = (n: number): PagamentoDaTela[] =>
-  Array.from({ length: n }, (_, i) => ({ data: new Date(DATA.getTime() - (i + 1) * 86_400_000), valorCentavos: 7900, situacao: i === 1 ? 'recusado' : 'aprovado' }));
+  Array.from({ length: n }, (_, i) => ({ data: new Date(DATA.getTime() - (i + 1) * 86_400_000), valorCentavos: 1999, situacao: i === 1 ? 'recusado' : 'aprovado' }));
 
 function tela(estado: SituacaoOperacional, n = 0): TelaAssinatura {
   return {
     estado,
     estadoReal: estado === 'sem_assinatura' || estado === 'manual' ? null : estado,
     fuso: 'America/Sao_Paulo',
+    plano: 'R$ 19,99/mês até 20/06/2028, depois R$ 39,99/mês',
     datas: DATAS[estado] ?? {},
     acoes: acoesDoEstado(estado),
     pagamentos: pagamentos(n),
@@ -85,7 +86,7 @@ describe('ConteudoDaAssinatura por estado', () => {
   it('CA-1: em_teste mostra "Período de teste até dd/mm/aaaa" no fuso do salão e o valor mensal', () => {
     desenhar('em_teste');
     expect(screen.getByRole('heading', { level: 2, name: 'Período de teste até 20/06/2027' })).toBeTruthy();
-    expect(screen.getAllByText(/R\$\s39,99\/mês/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Plano').nextElementSibling?.textContent).toBe('R$ 19,99/mês até 20/06/2028, depois R$ 39,99/mês');
     expect(document.querySelector('dd strong')?.textContent).toBe('20/06/2027');
     expect(screen.getByText('Situação: Em período de teste')).toBeTruthy();
   });
@@ -173,7 +174,7 @@ describe('ConteudoDaAssinatura por estado', () => {
     expect(within(linhas[1]).getByText('19/06/2027')).toBeTruthy();
     expect(within(linhas[2]).getByText('Recusado')).toBeTruthy();
     expect(screen.getAllByText('Aprovado')).toHaveLength(11);
-    expect(screen.getAllByText(/^R\$\s79,00$/)).toHaveLength(12);
+    expect(screen.getAllByText(/^R\$\s19,99$/)).toHaveLength(12);
   });
 
   it('manual mostra o histórico (somente leitura) e nenhuma ação', () => {

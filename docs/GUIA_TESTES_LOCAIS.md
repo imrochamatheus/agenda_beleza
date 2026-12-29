@@ -202,7 +202,6 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 |---|---|---|---|---|---|
 | `MP_ACCESS_TOKEN` | app e worker | access token (credencial) | vazio | `MP_ADAPTER=real` | `check-env` não o nomeia |
 | `MP_WEBHOOK_SECRET` | app | segredo HMAC das notificações (credencial) | vazio | `MP_ADAPTER=real` | idem |
-| `MP_PREAPPROVAL_PLAN_ID` | app | id do plano (R$ 39,99/mês, 30 dias grátis) | vazio | `MP_ADAPTER=real` | idem |
 
 **Turnstile real** (só com `TURNSTILE_ADAPTER=real`)
 
@@ -256,11 +255,11 @@ Só são exigidas quando o seletor correspondente vai para `real`. O código dos
 |---|---|---|
 | `EMAIL_ADAPTER` | `SMTP_HOST`, `EMAIL_FROM` (+ `SMTP_USER`/`SMTP_PASSWORD` em par, se houver autenticação) | com usuário e `SMTP_SECURE=false`, o STARTTLS é obrigatório |
 | `WHATSAPP_ADAPTER` | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e os 4 `WHATSAPP_TEMPLATE_*` | modelos sugeridos em `docs/whatsapp-templates.md`; custo por mensagem na Meta |
-| `MP_ADAPTER` | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_PREAPPROVAL_PLAN_ID` **e `APP_URL` pública com `https://`** | o Mercado Pago chama `<APP_URL>/api/webhooks/mercadopago`; com `http://localhost` o `check-env` recusa `APP_URL` |
+| `MP_ADAPTER` | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` **e `APP_URL` pública com `https://`** | o Mercado Pago chama `<APP_URL>/api/webhooks/mercadopago`; com `http://localhost` o `check-env` recusa `APP_URL` |
 | `TURNSTILE_ADAPTER` | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | o widget real exige JavaScript no navegador |
 | `STORAGE_ADAPTER` | `S3_ENDPOINT`, `S3_REGIAO`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | chave só com Put/Get/DeleteObject; bucket sem listagem |
 
-Verificado neste guia: com `MP_ADAPTER=real` e nada mais, o `check-env` responde `Variáveis de ambiente ausentes ou inválidas: APP_URL, MP_ACCESS_TOKEN, MP_PREAPPROVAL_PLAN_ID, MP_WEBHOOK_SECRET` e sai com código 1. O passo a passo de cada provedor está no README, em "Credenciais para os serviços reais".
+Verificado neste guia: com `MP_ADAPTER=real` e nada mais, o `check-env` responde `Variáveis de ambiente ausentes ou inválidas: APP_URL, MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET` e sai com código 1. O passo a passo de cada provedor está no README, em "Credenciais para os serviços reais".
 
 ### 3.5 Variáveis pontuais (fora do `.env`)
 
@@ -488,7 +487,7 @@ Formato de cada fluxo: **URL · Pré-requisitos · Passos · Esperado · Persist
 
 - **URL:** `$APP/`, `$APP/termos`, `$APP/privacidade#avaliacoes`.
 - **Passos:** abra as três páginas. Na inicial, confira os links "cadastro", "entrar", "Termos" e "Privacidade".
-- **Esperado:** o preço e os dias de teste vêm de `src/config/plano.ts` (R$ 39,99/mês, 30 dias). Termos e Privacidade mostram a versão, a vigência e o aviso de **texto provisório** (sem revisão jurídica).
+- **Esperado:** o preço e os dias de teste vêm de `src/config/plano.ts` (R$ 39,99/mês, 30 dias; até 28/02/2027, R$ 19,99 por 12 meses e depois R$ 39,99). Termos e Privacidade mostram a versão, a vigência e o aviso de **texto provisório** (sem revisão jurídica).
 - **Persistência:** nenhuma (páginas estáticas).
 - **Evidência:** `e2e/landing.spec.ts`, `e2e/smoke.spec.ts`, `e2e/termos-privacidade.spec.ts`, `src/config/termos.test.ts`.
 
@@ -791,11 +790,20 @@ Evidência: `src/server/auth/permissoes.ts` e `tests/integration/tenant/` (isola
 | `whatsapp-reserva` | — | envia a mensagem (chave `reserva:tipo:revisao`) | `mensagem`, `mensagem_tentativa`, `sim_whatsapp_chamada`; logs `mensagem.enviada` |
 | `reconciliar-mensagens` | a cada minuto | reenfileira `pendente` com mais de 2 min e fecha `enviando` com mais de 5 min como `falhou/resultado_incerto` | log `mensagem.reconciliacao` |
 | `assinatura-prazos` | a cada 5 min | aplica os prazos (fim do teste, carência, suspensão, fim do acesso cancelado) | `assinatura_transicao` |
+| `assinatura-reajuste` | minuto 17 de cada hora | avisa o gestor do novo valor (35 a 30 dias antes do fim da promoção) e o aplica no provedor (a partir de 5 dias antes da data) | `email_log`, colunas `reajuste_*` e `valor_centavos` de `assinatura`; logs `assinatura.aviso_enviado` e `assinatura.reajuste_aplicado` |
 | `limpar-rate-limit` | minuto 17 de cada hora | apaga janelas antigas de `rate_limit_janela` | contagem da tabela |
 
 Fonte: `src/worker/handlers/registry.ts` e `src/server/queue/filas.ts`. Para ver a recuperação: pare o worker (`docker compose stop worker` ou Ctrl-C), faça uma reserva pública (ela fica `pendente`, e a app loga `mensagem.fila_indisponivel` se o schema não existir) e suba o worker de novo. A mensagem é enviada, e a reserva nunca muda por causa de uma falha de envio.
 
 Encerramento gracioso: `time docker compose stop worker` termina em menos de 30 s, e o log mostra `worker.encerrando` → `worker.encerrado`.
+
+**Ver o aviso do novo valor sem esperar um ano** (só na base local): com um salão `ativa` contratado na promoção, antecipe o fim do teste para que faltem 33 dias para o fim da promoção e espere o minuto 17 com o worker no ar:
+
+```bash
+q "update assinatura set teste_fim_em = now() + interval '33 days' - interval '12 months' where estado = 'ativa' and promocao_meses is not null and reajuste_em is null"
+q "select destinatario, assunto, corpo from email_log order by criado_em desc limit 1"
+q "select valor_centavos, reajuste_valor_centavos, reajuste_em from assinatura where reajuste_em is not null"
+```
 
 ### 14.2 Webhook do Mercado Pago (simulado)
 
@@ -845,7 +853,6 @@ Respondem só com `VITRINE_COMPONENTES=true` no processo do servidor ou em `next
 
 Registradas aqui e **não corrigidas** nesta tarefa, que altera só documentação de apoio:
 
-- O README, na tabela da seção "Fila de jobs e worker", marca `assinatura-prazos` como "stub (E6.3)" e não lista a fila `limpar-rate-limit`. No código, as duas são funcionais (`src/worker/handlers/assinatura-prazos.ts` chama `processarPrazos`; `limpar-rate-limit.ts` roda no minuto 17), conforme a seção 14.1.
 - A seção "Mensagens de WhatsApp" do README diz que o convite termina `falhou/link_indisponivel` "enquanto a E4.5 não o injetar". A D-032 já injetou o gerador em `src/worker/handlers/whatsapp-reserva.ts`, e o convite é enviado.
 - A seção "Criação de reserva" do README descreve `deps.politica` como "hoje `permitirTudo`". A D-038 já aplica a política real (`src/server/assinatura/politica-operacao.ts`).
 - Nenhuma dessas divergências impede o teste. Ao atualizar o README, ajuste esses trechos.
@@ -922,7 +929,7 @@ Comandos executados ao escrever este guia (2026-11-22), sem alterar o `.env` exi
 | `npm run build:node` | ok |
 | `node dist/scripts/check-env.js` com o mínimo (`DATABASE_URL`) | `check-env: ambiente válido (adaptadores: armazenamento=simulado, email=simulado, mp=simulado, turnstile=simulado, whatsapp=simulado)`, saída 0 |
 | idem com `VITRINE_COMPONENTES=TRUE` | nomeia `VITRINE_COMPONENTES`, saída 1 |
-| idem com `MP_ADAPTER=real` | nomeia `APP_URL, MP_ACCESS_TOKEN, MP_PREAPPROVAL_PLAN_ID, MP_WEBHOOK_SECRET`, saída 1 |
+| idem com `MP_ADAPTER=real` | nomeia `APP_URL, MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET`, saída 1 |
 | idem com `NODE_ENV=production` | nomeia `ADMIN_TOTP_CHAVE, AVALIACAO_SEGREDO, RATE_LIMIT_SEGREDO`, saída 1 |
 | diff de chaves `.env.example` × `.env` | o comando da seção 3.1 lista as chaves ausentes sem mostrar valores |
 
@@ -932,7 +939,7 @@ Stack Docker isolada (`COMPOSE_PROJECT_NAME=agendaguia POSTGRES_PORT=5434 APP_PO
 |---|---|
 | `docker compose up -d --build --wait` | postgres e app `(healthy)`, worker `Up` |
 | `curl -s …/api/health` | `{"status":"ok"}` HTTP 200 |
-| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 5 filas (`assinatura-prazos`, `exemplo`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
+| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 6 filas (`assinatura-prazos`, `assinatura-reajuste`, `exemplo`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
 | seed no container **sem** a flag | recusa: "…Para forçar, defina SEED_PERMITIR_PRODUCAO=true." |
 | seed com `-e SEED_PERMITIR_PRODUCAO=true` | `seed: ok (2 salões; credenciais de demonstração no README)` |
 | `superadmin-criar.js` com `-e SUPERADMIN_*` (duas vezes) | `criado`, depois `existente` |

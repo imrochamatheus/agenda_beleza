@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE } from '@/config/plano';
 import {
   ErroProvedor,
   OperacaoInvalidaNoProvedor,
@@ -43,6 +43,7 @@ async function nova(salaoId: string = randomUUID()): Promise<string> {
     salaoId,
     emailPagador: emailNovo(),
     urlRetorno: `${APP_URL}/assinatura/retorno`,
+    valorCentavos: 3999,
   });
   return assinaturaId;
 }
@@ -82,10 +83,10 @@ async function totalAssinaturas(): Promise<number> {
 }
 
 describe('CA-15: ciclo de vida da assinatura simulada', () => {
-  it('CA-15: criar → pendente, salaoId = A, valor de plano.ts e urlCheckout em /dev/mp-checkout', async () => {
+  it('CA-15: criar → pendente, salaoId = A, valor recebido e urlCheckout em /dev/mp-checkout', async () => {
     const salaoA = randomUUID();
     const email = emailNovo();
-    const r = await mp.criarAssinatura({ salaoId: salaoA, emailPagador: email, urlRetorno: `${APP_URL}/volta?x=1` });
+    const r = await mp.criarAssinatura({ salaoId: salaoA, emailPagador: email, urlRetorno: `${APP_URL}/volta?x=1`, valorCentavos: 1999 });
 
     expect(r.urlCheckout.startsWith(`${APP_URL}/dev/mp-checkout`)).toBe(true);
     expect(r.urlCheckout).toBe(`${APP_URL}/dev/mp-checkout?assinatura=${r.assinaturaId}`);
@@ -93,19 +94,18 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       id: r.assinaturaId,
       salaoId: salaoA,
       estado: 'pendente',
-      valorCentavos: PRECO_MENSAL_CENTAVOS,
+      valorCentavos: 1999,
       autorizadaEm: null,
       proximaCobrancaEm: null,
       canceladaEm: null,
     });
-    expect(PRECO_MENSAL_CENTAVOS).toBe(3999);
 
     const bruta = await c.query(
       'SELECT referencia_externa, email_pagador, url_retorno, valor_centavos FROM sim_mp_assinatura WHERE id = $1',
       [r.assinaturaId],
     );
     expect(bruta.rows).toEqual([
-      { referencia_externa: salaoA, email_pagador: email, url_retorno: `${APP_URL}/volta?x=1`, valor_centavos: 3999 },
+      { referencia_externa: salaoA, email_pagador: email, url_retorno: `${APP_URL}/volta?x=1`, valor_centavos: 1999 },
     ]);
   });
 
@@ -114,6 +114,7 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       salaoId: randomUUID(),
       emailPagador: emailNovo(),
       urlRetorno: `${APP_URL}/volta`,
+      valorCentavos: 3999,
     });
     expect(r.urlCheckout).toBe(`${APP_URL}/dev/mp-checkout?assinatura=${r.assinaturaId}`);
   });
@@ -254,6 +255,7 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       await expect(mp.adiarProximaCobranca(id, new Date(AGORA.getTime() + DIA_MS))).rejects.toBeInstanceOf(
         RecursoNaoEncontradoNoProvedor,
       );
+      await expect(mp.alterarValor(id, 3999)).rejects.toBeInstanceOf(RecursoNaoEncontradoNoProvedor);
       await expect(mp.urlAtualizarMeioPagamento(id)).rejects.toBeInstanceOf(RecursoNaoEncontradoNoProvedor);
       await expect(mp.autorizar(id)).rejects.toBeInstanceOf(RecursoNaoEncontradoNoProvedor);
       await expect(mp.aprovarCobranca(id)).rejects.toBeInstanceOf(RecursoNaoEncontradoNoProvedor);
@@ -276,11 +278,12 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
 
   it('RN-12: criarAssinatura com entrada inválida → OperacaoInvalidaNoProvedor, sem gravar', async () => {
     const antes = await totalAssinaturas();
-    const base = { salaoId: randomUUID(), emailPagador: emailNovo(), urlRetorno: `${APP_URL}/volta` };
+    const base = { salaoId: randomUUID(), emailPagador: emailNovo(), urlRetorno: `${APP_URL}/volta`, valorCentavos: 3999 };
     for (const e of [
       { ...base, salaoId: 'salao-a' },
       { ...base, emailPagador: 'nao-e-email' },
       { ...base, urlRetorno: '/relativa' },
+      { ...base, valorCentavos: 0 },
       { ...base, urlRetorno: 'javascript:alert(1)' },
     ]) {
       await expect(mp.criarAssinatura(e)).rejects.toBeInstanceOf(OperacaoInvalidaNoProvedor);
@@ -416,6 +419,46 @@ describe('CA-17: adiamento da próxima cobrança', () => {
       expect(await linha(id)).toEqual(antes);
       expect(await contar('sim_mp_adiamento', id)).toBe(0);
     }
+  });
+});
+
+describe('D-055: alteração do valor', () => {
+  it('as cobranças seguintes usam o valor novo; as anteriores não mudam; repetir não tem efeito', async () => {
+    const { assinaturaId: id } = await mp.criarAssinatura({
+      salaoId: randomUUID(),
+      emailPagador: emailNovo(),
+      urlRetorno: `${APP_URL}/volta`,
+      valorCentavos: 1999,
+    });
+    await mp.autorizar(id, { em: T });
+    const antes = await mp.aprovarCobranca(id, { em: AGORA });
+    const original = await mp.consultarAssinatura(id);
+    await mp.alterarValor(id, 3999);
+    await mp.alterarValor(id, 3999);
+    expect(await mp.consultarAssinatura(id)).toEqual({ ...original, valorCentavos: 3999 });
+    const depois = await mp.aprovarCobranca(id, { em: AGORA });
+    const recusada = await mp.falharCobranca(id, { em: AGORA });
+    expect((await mp.consultarPagamento(antes.pagamentoId)).valorCentavos).toBe(1999);
+    expect((await mp.consultarPagamento(depois.pagamentoId)).valorCentavos).toBe(3999);
+    expect((await mp.consultarPagamento(recusada.pagamentoId)).valorCentavos).toBe(3999);
+  });
+
+  it('pendente, cancelada, valor inválido ou erro forçado → erro da porta e nada muda', async () => {
+    const pendente = await nova();
+    const cancelada = await autorizada();
+    await mp.cancelar(cancelada);
+    for (const id of [pendente, cancelada]) {
+      const antes = await linha(id);
+      await expect(mp.alterarValor(id, 1999)).rejects.toBeInstanceOf(OperacaoInvalidaNoProvedor);
+      expect(await linha(id)).toEqual(antes);
+    }
+    const id = await autorizada();
+    for (const v of [0, -1, 19.99]) await expect(mp.alterarValor(id, v)).rejects.toBeInstanceOf(OperacaoInvalidaNoProvedor);
+    await mp.forcarErro('alterarValor');
+    await expect(mp.alterarValor(id, 1999)).rejects.toBeInstanceOf(ErroProvedor);
+    expect((await mp.consultarAssinatura(id)).valorCentavos).toBe(3999);
+    await mp.alterarValor(id, 1999);
+    expect((await mp.consultarAssinatura(id)).valorCentavos).toBe(1999);
   });
 });
 

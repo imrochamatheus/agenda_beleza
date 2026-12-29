@@ -128,6 +128,8 @@ test.describe('CA-8/CA-14: detalhe e edição (375×812)', () => {
     }
     await expect(page.getByText('30/11/2030 às 14:00').first()).toBeVisible();
     await expect(page.getByText(/Trocar o e-mail desfaz a confirmação/)).toBeVisible();
+    // D-055 CA-28: o plano é o daquela assinatura (a promocional aqui, a de preço cheio em detalhe-ativa).
+    await expect(page.getByRole('main')).toContainText('R$ 19,99/mês por 12 meses, depois R$ 39,99/mês');
     await semRolagemHorizontal(page, '/dev/admin-saloes (detalhe)');
     await analisarComAxe(page, '/dev/admin-saloes (detalhe)');
   });

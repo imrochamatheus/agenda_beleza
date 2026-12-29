@@ -7,6 +7,7 @@ import { NaoImplementado } from '@/server/integrations/nao-implementado';
 import { integracoes } from '@/server/integrations/registry';
 import { emTransacaoSaloes, lerDetalhe, lerParaExtensao, listarSaloes as consultarLista } from '@/server/repos/admin-saloes';
 import { ehUuid } from '@/server/repos/ids';
+import { descreverPlano } from '@/server/assinatura/plano-texto';
 import { contextoDeSistema, exigirAdmin } from '@/server/tenant/context';
 import type { AdminContext } from '@/server/tenant/context';
 import { MENSAGENS_CONFIGURACOES } from '@/server/salao/tipos';
@@ -74,7 +75,7 @@ export async function listarSaloes(ctx: AdminContext, f: FiltrosSaloes & { chave
   return { itens, total, pagina: f.pagina, porPagina: POR_PAGINA_SALOES };
 }
 
-export async function lerSalao(ctx: AdminContext, id: unknown): Promise<DetalheSalao> {
+export async function lerSalao(ctx: AdminContext, id: unknown, agora: Date = new Date()): Promise<DetalheSalao> {
   exigirAdmin(ctx);
   const d = await exigirSalao(exigirIdDeSalao(id));
   return {
@@ -95,6 +96,7 @@ export async function lerSalao(ctx: AdminContext, id: unknown): Promise<DetalheS
             estado: d.assinatura.estado,
             testeFimEm: d.assinatura.testeFimEm === null ? null : iso(d.assinatura.testeFimEm),
             vinculada: d.assinatura.vinculada,
+            plano: descreverPlano(d.assinatura.estado, d.assinatura.valor, d.fuso, agora),
           },
   };
 }

@@ -41,6 +41,15 @@ describe('página /dev/aviso-plano', () => {
     expect(screen.getByRole('status').textContent).toContain('até 30/11/2026;');
   });
 
+  it('?reajuste=1 na ativa: o gestor vê o novo valor e o link; o profissional, nada', async () => {
+    vi.stubEnv('VITRINE_COMPONENTES', 'true');
+    const { unmount } = await renderizar({ estado: 'ativa', reajuste: '1' });
+    expect(screen.getByRole('status').textContent?.replaceAll('\u00a0', ' ')).toContain('Sua assinatura passa a custar R$ 39,99 por mês a partir de 20/05/2028.');
+    unmount();
+    await renderizar({ estado: 'ativa', reajuste: '1', papel: 'profissional' });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('padrão (sem assinatura) e valores inválidos: sem faixa; papel profissional', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     await renderizar({ estado: '__proto__', papel: 'x' });

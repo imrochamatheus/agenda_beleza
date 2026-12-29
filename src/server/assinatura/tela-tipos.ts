@@ -15,6 +15,8 @@ export type TelaAssinatura = {
   /** Estado gravado da assinatura mais recente (dica `estadoVisto` da etapa 2); `null` sem assinatura. */
   estadoReal: EstadoAssinatura | null;
   fuso: string;
+  /** Valor do plano em texto (`descreverPlano`, D-055 RN-19). */
+  plano: string;
   datas: DatasDaTela;
   acoes: AcoesDaTela;
   pagamentos: PagamentoDaTela[];

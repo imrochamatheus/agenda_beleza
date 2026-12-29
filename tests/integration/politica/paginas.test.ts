@@ -17,6 +17,7 @@ import PaginaProfissionais from '@/app/painel/profissionais/page';
 import PaginaServicos from '@/app/painel/servicos/page';
 import { AvisoDoPlano } from '@/app/painel/_aviso/AvisoDoPlano';
 
+import { PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
 import { obterPrisma } from '@/server/repos/db';
 
 import { criarAssinaturaEm } from '../../support/assinatura';
@@ -128,6 +129,32 @@ describe('faixa por estado e papel (CA-5, CA-10)', () => {
     expect(texto(await html(await AvisoDoPlano({ papel: 'gestor' })))).toContain('até 30/11/2030;');
     await trocarFuso(salao.salaoId, 'UTC');
     expect(texto(await html(await AvisoDoPlano({ papel: 'gestor' })))).toContain('até 01/12/2030;');
+  });
+
+  it('D-055 CA-27: o novo valor avisado aparece ao gestor até a vigência; na carência, só a faixa dela', async () => {
+    const salao = await criarSalaoCompleto({ salao: { fuso: 'America/Sao_Paulo' } });
+    await aplicarSituacao(salao.salaoId, 'sem_assinatura');
+    const id = await criarAssinaturaEm(salao.salaoId, 'ativa', {
+      valorCentavos: PROMOCAO.precoMensalCentavos,
+      promocaoValorCentavos: PROMOCAO.precoMensalCentavos,
+      promocaoMeses: PROMOCAO.meses,
+      reajusteValorCentavos: PRECO_MENSAL_CENTAVOS,
+      reajusteEm: new Date('2098-12-01T02:30:00Z'),
+      reajusteAvisadoEm: new Date('2020-01-01T00:00:00Z'),
+      carenciaAte: new Date('2098-12-01T02:30:00Z'),
+    });
+    const faixa = async (papel: 'gestor' | 'profissional') => {
+      await como(salao, papel);
+      return texto(await html(await AvisoDoPlano({ papel })));
+    };
+    expect(await faixa('gestor')).toContain('por mês a partir de 30/11/2098.');
+    expect((await faixa('profissional')).trim()).toBe('');
+    await obterPrisma().assinatura.update({ where: { id }, data: { estado: 'em_carencia' } });
+    const carencia = await faixa('gestor');
+    expect(carencia).toContain('Pagamento não confirmado.');
+    expect(carencia).not.toContain('por mês');
+    await obterPrisma().assinatura.update({ where: { id }, data: { estado: 'ativa', reajusteEm: new Date('2021-01-01T00:00:00Z') } });
+    expect((await faixa('gestor')).trim()).toBe('');
   });
 
   it('profissional vê a faixa sem a frase de contato do suporte', async () => {

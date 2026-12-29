@@ -135,7 +135,7 @@ describe('idempotência e vigência (CA-17)', () => {
 
   async function assinaturaNova(salaoId: string, estado = 'pendente'): Promise<string> {
     const r = await c.query<{ id: string }>(
-      'INSERT INTO assinatura (salao_id, estado) VALUES ($1, $2::estado_assinatura) RETURNING id',
+      'INSERT INTO assinatura (salao_id, estado, valor_centavos) VALUES ($1, $2::estado_assinatura, 3999) RETURNING id',
       [salaoId, estado],
     );
     return r.rows[0].id;

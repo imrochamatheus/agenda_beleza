@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE } from '@/config/plano';
 
 import {
-  ESTRATEGIA_CRIACAO,
   extrairProximaCobranca,
   lerIdCriado,
   lerInitPoint,
   mapearPagamento,
   mapearPreapproval,
   montarCorpoAdiamento,
+  montarCorpoAlteracaoValor,
   montarCorpoCancelamento,
   montarCorpoCriacao,
   montarManifesto,
@@ -19,7 +19,7 @@ import { ErroProvedor } from './port';
 
 const SALAO = '6f1c2c0e-1b2a-4c3d-8e4f-5a6b7c8d9e0f';
 const ENTRADA = {
-  planoId: 'plano1',
+  valorCentavos: 1999,
   emailPagador: 'g@exemplo.com',
   salaoId: SALAO,
   urlRetorno: 'https://a.com.br/retorno',
@@ -39,35 +39,30 @@ const PRE = (o: Record<string, unknown> = {}) => ({
 });
 
 describe('montarCorpoCriacao (CA-1)', () => {
-  it('a estratégia padrão é com_plano', () => {
-    expect(ESTRATEGIA_CRIACAO).toBe('com_plano');
-  });
-
-  it('com_plano envia o plano, sem auto_recurring nem cartão', () => {
-    const c = montarCorpoCriacao('com_plano', ENTRADA);
+  it('CA-8 (D-055): envia o valor contratado e o teste de plano.ts, sem plano nem cartão', () => {
+    const c = montarCorpoCriacao({ ...ENTRADA, urlNotificacao: 'https://a.com.br/api/webhooks/mercadopago' });
     expect(c).toEqual({
-      preapproval_plan_id: 'plano1',
       reason: 'Assinatura Plim',
       external_reference: SALAO,
       payer_email: 'g@exemplo.com',
       back_url: 'https://a.com.br/retorno',
       status: 'pending',
+      notification_url: 'https://a.com.br/api/webhooks/mercadopago',
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: 'months',
+        transaction_amount: 19.99,
+        currency_id: 'BRL',
+        free_trial: { frequency: DIAS_TESTE, frequency_type: 'days' },
+      },
     });
     expect(JSON.stringify(c)).not.toContain('card');
+    expect(montarCorpoCriacao({ ...ENTRADA, valorCentavos: 3999 }).auto_recurring).toMatchObject({ transaction_amount: 39.99 });
+    expect(montarCorpoCriacao(ENTRADA)).not.toHaveProperty('notification_url');
   });
 
-  it('sem_plano usa preço e teste de src/config/plano.ts', () => {
-    const c = montarCorpoCriacao('sem_plano', { ...ENTRADA, urlNotificacao: 'https://a.com.br/api/webhooks/mercadopago' });
-    expect(c).not.toHaveProperty('preapproval_plan_id');
-    expect(c.notification_url).toBe('https://a.com.br/api/webhooks/mercadopago');
-    expect(c.auto_recurring).toEqual({
-      frequency: 1,
-      frequency_type: 'months',
-      transaction_amount: PRECO_MENSAL_CENTAVOS / 100,
-      currency_id: 'BRL',
-      free_trial: { frequency: DIAS_TESTE, frequency_type: 'days' },
-    });
-    expect(c.external_reference).toBe(SALAO);
+  it('CA-24 (D-055): a alteração de valor envia só transaction_amount', () => {
+    expect(montarCorpoAlteracaoValor(3999)).toEqual({ auto_recurring: { transaction_amount: 39.99 } });
   });
 
   it('corpos de adiamento e cancelamento', () => {

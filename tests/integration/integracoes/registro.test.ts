@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { criarIntegracoes } from '@/server/integrations/registry';
 import {
   CHAVE_SITE_TURNSTILE_SIMULADA,
@@ -73,6 +72,7 @@ describe('CA-1: as portas do registro são os simulados (efeito no banco)', () =
       salaoId,
       emailPagador: emailNovo(),
       urlRetorno: `${APP_URL}/assinatura/retorno`,
+      valorCentavos: 1999,
     });
 
     expect(urlCheckout).toBe(`${APP_URL}/dev/mp-checkout?assinatura=${assinaturaId}`);
@@ -81,7 +81,7 @@ describe('CA-1: as portas do registro são os simulados (efeito no banco)', () =
       [assinaturaId],
     );
     expect(r.rows).toEqual([
-      { referencia_externa: salaoId, estado: 'pendente', valor_centavos: PRECO_MENSAL_CENTAVOS },
+      { referencia_externa: salaoId, estado: 'pendente', valor_centavos: 1999 },
     ]);
   });
 

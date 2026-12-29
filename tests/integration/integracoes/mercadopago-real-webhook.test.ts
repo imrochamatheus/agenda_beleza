@@ -48,7 +48,7 @@ describe('CA-13: webhook real assinado × D-041', () => {
       );
     }) as unknown as typeof fetch;
     const real = criarMercadoPagoReal(
-      { accessToken: 'tok', webhookSecret: SEGREDO, planoId: 'pl' },
+      { accessToken: 'tok', webhookSecret: SEGREDO },
       { urlBase: 'http://stub.local', fetchImpl, agora: () => AGORA },
     );
 
@@ -72,7 +72,7 @@ describe('CA-13: webhook real assinado × D-041', () => {
   it('ts fora da janela de 5 min é rejeitado mesmo com a assinatura correta', async () => {
     const s = await salaoComMp('suspensa');
     const { pagamentoId } = await mp.aprovarCobranca(s.simId, { em: AGORA });
-    const real = criarMercadoPagoReal({ accessToken: 'tok', webhookSecret: SEGREDO, planoId: 'pl' }, { agora: () => AGORA });
+    const real = criarMercadoPagoReal({ accessToken: 'tok', webhookSecret: SEGREDO }, { agora: () => AGORA });
     const velha = assinada(pagamentoId, 'subscription_authorized_payment', SEGREDO, String(AGORA.getTime() - 6 * 60_000));
     expect((await enviar(velha, { mp: real })).status).toBe(401);
     expect(await pagamentosDe(s.assinaturaId)).toHaveLength(0);

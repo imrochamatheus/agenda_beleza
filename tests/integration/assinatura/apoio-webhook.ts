@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import type { NotificacaoWebhook, PortaMercadoPago } from '@/server/integrations/mercadopago/port';
 import { tratarWebhook } from '@/server/assinatura/webhook-http';
 import { obterPrisma } from '@/server/repos/db';
@@ -21,6 +22,7 @@ export async function salaoComMp(estado: EstadoAssinaturaTeste, campos: CamposTe
     salaoId: s.salaoId,
     emailPagador: 'pagador@exemplo.com.br',
     urlRetorno: `${APP_URL}/painel/assinatura`,
+    valorCentavos: PRECO_MENSAL_CENTAVOS,
   });
   if (estado !== 'pendente') await mp.autorizar(simId, { em: AGORA });
   await obterPrisma().assinatura.update({ where: { id: s.assinaturaId }, data: { provedorAssinaturaId: simId } });
@@ -47,6 +49,7 @@ export function espiar(porta: PortaMercadoPago = mp): Espiao {
     consultarPagamento: (id) => (chamadas.push('consultarPagamento'), porta.consultarPagamento(id)),
     cancelarAssinatura: (id) => porta.cancelarAssinatura(id),
     adiarProximaCobranca: (id, d) => porta.adiarProximaCobranca(id, d),
+    alterarValor: (id, v) => porta.alterarValor(id, v),
     urlAtualizarMeioPagamento: (id) => porta.urlAtualizarMeioPagamento(id),
     validarWebhook: (n) => porta.validarWebhook(n),
   };

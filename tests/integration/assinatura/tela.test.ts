@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
+import { formatarMoeda as moeda } from '@/lib/format';
 import { lerTelaAssinatura } from '@/server/assinatura/tela';
 import { encerrarPrisma, obterPrisma } from '@/server/repos/db';
 
@@ -19,6 +21,7 @@ describe('lerTelaAssinatura', () => {
       estado: 'sem_assinatura',
       estadoReal: null,
       fuso: 'America/Sao_Paulo',
+      plano: `${moeda(PRECO_MENSAL_CENTAVOS)}/mês`,
       datas: {},
       acoes: { primaria: 'assinar', podeCancelar: false },
       pagamentos: [],
@@ -55,6 +58,27 @@ describe('lerTelaAssinatura', () => {
     const t = await lerTelaAssinatura(s.ctx, AGORA);
     expect(t).toMatchObject({ estado: 'manual', datas: {}, acoes: { primaria: null, podeCancelar: false } });
     expect(t.pagamentos).toHaveLength(1);
+  });
+
+  it('D-055 CA-26: o plano vem do valor desta assinatura; suspensão manual usa o estado gravado', async () => {
+    const promo = moeda(PROMOCAO.precoMensalCentavos);
+    const cheio = moeda(PRECO_MENSAL_CENTAVOS);
+    const campos = {
+      valorCentavos: PROMOCAO.precoMensalCentavos,
+      promocaoValorCentavos: PROMOCAO.precoMensalCentavos,
+      promocaoMeses: 12,
+      testeFimEm: D('2027-01-16T02:30:00Z'),
+    };
+    const s = await salaoGestor('ativa', campos);
+    expect((await lerTelaAssinatura(s.ctx, AGORA)).plano).toBe(`${promo}/mês até 15/01/2028, depois ${cheio}/mês`);
+    await obterPrisma().assinatura.update({
+      where: { id: s.assinaturaId },
+      data: { reajusteValorCentavos: PRECO_MENSAL_CENTAVOS, reajusteEm: D('2028-01-16T02:30:00Z'), reajusteAvisadoEm: D('2027-12-12T00:00:00Z') },
+    });
+    const avisado = `${promo}/mês. A partir de 15/01/2028, passa a ${cheio}/mês.`;
+    expect((await lerTelaAssinatura(s.ctx, D('2027-12-13T00:00:00Z'))).plano).toBe(avisado);
+    await obterPrisma().salao.update({ where: { id: s.salaoId }, data: { suspensoManualEm: AGORA } });
+    expect(await lerTelaAssinatura(s.ctx, D('2027-12-13T00:00:00Z'))).toMatchObject({ estado: 'manual', plano: avisado });
   });
 
   it('CA-12: até 12 pagamentos, mais recentes primeiro, só data, valor e situação', async () => {

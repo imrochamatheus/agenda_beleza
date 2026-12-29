@@ -148,7 +148,7 @@ describe('CA-1: .env.example sem alterações → cinco simulados', () => {
 
 describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real', () => {
   it('CA-10 (D-046): selecionarMercadoPago real constrói o adaptador real com a config e não o simulado', () => {
-    const config = { accessToken: 't', webhookSecret: 's', planoId: 'p' };
+    const config = { accessToken: 't', webhookSecret: 's' };
     const porta = selecionarMercadoPago({ modo: 'real', config }, { appUrl: 'https://a.com.br' });
 
     expect(porta).toBe(ultimaInstancia(criarMercadoPagoReal));
@@ -157,7 +157,7 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
     });
     expect(criarMercadoPagoSimulado).not.toHaveBeenCalled();
     expect(Object.keys(porta).sort()).toEqual(
-      ['adiarProximaCobranca', 'cancelarAssinatura', 'consultarAssinatura', 'consultarPagamento', 'criarAssinatura', 'urlAtualizarMeioPagamento', 'validarWebhook'],
+      ['adiarProximaCobranca', 'alterarValor', 'cancelarAssinatura', 'consultarAssinatura', 'consultarPagamento', 'criarAssinatura', 'urlAtualizarMeioPagamento', 'validarWebhook'],
     );
   });
 
@@ -194,7 +194,6 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
     expect(erro.variaveis).toEqual([
       'APP_URL',
       'MP_ACCESS_TOKEN',
-      'MP_PREAPPROVAL_PLAN_ID',
       'MP_WEBHOOK_SECRET',
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_PHONE_NUMBER_ID',
@@ -231,13 +230,12 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       MP_ADAPTER: 'real',
       MP_ACCESS_TOKEN: 'tok',
       MP_WEBHOOK_SECRET: 'seg',
-      MP_PREAPPROVAL_PLAN_ID: 'pl',
       APP_URL: 'https://agenda.exemplo.com.br',
     });
     expect(r.modos.mercadoPago).toBe('real');
     expect(r.mercadoPago).toBe(ultimaInstancia(criarMercadoPagoReal));
     expect(criarMercadoPagoReal).toHaveBeenCalledWith(
-      { accessToken: 'tok', webhookSecret: 'seg', planoId: 'pl' },
+      { accessToken: 'tok', webhookSecret: 'seg' },
       { urlNotificacao: 'https://agenda.exemplo.com.br/api/webhooks/mercadopago' },
     );
   });

@@ -3,13 +3,12 @@
 export const SELETOR = 'MP_ADAPTER';
 
 /** Variáveis do provedor, declaradas no .env.example (só exigidas no modo real). */
-export const CHAVES = ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'MP_PREAPPROVAL_PLAN_ID'] as const;
+export const CHAVES = ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'] as const;
 
 /** Configuração do adaptador real, só em memória (RN-15). */
 export type ConfigMercadoPagoReal = {
   accessToken: string;
   webhookSecret: string;
-  planoId: string;
 };
 export type ConfigReal = ConfigMercadoPagoReal;
 
@@ -18,7 +17,7 @@ function preenchida(v: string | undefined): v is string {
 }
 
 /**
- * `fonte` já vem com string vazia convertida em ausente. Exige as três `MP_*` e `APP_URL` https
+ * `fonte` já vem com string vazia convertida em ausente. Exige as duas `MP_*` e `APP_URL` https
  * (o padrão `http://localhost` não é https, então a ausência também é recusada). Nunca devolve valores.
  */
 export function lerConfigReal(
@@ -33,7 +32,6 @@ export function lerConfigReal(
     config: {
       accessToken: fonte.MP_ACCESS_TOKEN!.trim(),
       webhookSecret: fonte.MP_WEBHOOK_SECRET!.trim(),
-      planoId: fonte.MP_PREAPPROVAL_PLAN_ID!.trim(),
     },
   };
 }

@@ -44,6 +44,17 @@ describe('decidirEstadoEfetivo', () => {
     expect(decidirEstadoEfetivo(a('em_carencia'), AGORA).carenciaAte).toBeUndefined();
     expect(decidirEstadoEfetivo(a('xyz'), AGORA).capacidades).toEqual(TABELA_CAPACIDADES.encerrada);
   });
+  it('D-055 RN-20: reajuste avisado aparece só em `ativa` e só até a vigência (exclusiva)', () => {
+    const com = (estado: string, em: Date) => {
+      const b = a(estado, { carenciaAte: em, acessoAte: em });
+      return decidirEstadoEfetivo({ ...b, assinatura: { ...b.assinatura, reajuste: { valorCentavos: 3999, em } } }, AGORA);
+    };
+    const futuro = new Date(AGORA.getTime() + 1);
+    expect(com('ativa', futuro).reajuste).toEqual({ valorCentavos: 3999, em: futuro });
+    expect(com('ativa', AGORA)).not.toHaveProperty('reajuste');
+    for (const e of ['em_teste', 'em_carencia', 'suspensa', 'cancelada']) expect(com(e, futuro), e).not.toHaveProperty('reajuste');
+    expect(decidirEstadoEfetivo(a('ativa'), AGORA)).not.toHaveProperty('reajuste');
+  });
   it('devolve cópia da tabela', () => {
     const r = decidirEstadoEfetivo(a('ativa'), AGORA);
     r.capacidades.agendar = false;

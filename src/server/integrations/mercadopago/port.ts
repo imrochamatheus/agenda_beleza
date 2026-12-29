@@ -41,7 +41,7 @@ export type ResultadoValidacaoWebhook =
   | { valida: false }
   | { valida: true; tipo: 'assinatura' | 'pagamento'; recursoId: string };
 
-export type EntradaCriarAssinatura = { salaoId: string; emailPagador: string; urlRetorno: string };
+export type EntradaCriarAssinatura = { salaoId: string; emailPagador: string; urlRetorno: string; valorCentavos: number };
 
 export interface PortaMercadoPago {
   criarAssinatura(e: EntradaCriarAssinatura): Promise<{ assinaturaId: string; urlCheckout: string }>;
@@ -50,6 +50,8 @@ export interface PortaMercadoPago {
   /** Idempotente: cancelar uma assinatura já cancelada não falha. */
   cancelarAssinatura(id: string): Promise<void>;
   adiarProximaCobranca(id: string, novaData: Date): Promise<void>;
+  /** D-055: só resolve se o provedor refletir o valor; senão `ErroMercadoPago`. Repetir é inofensivo. */
+  alterarValor(id: string, valorCentavos: number): Promise<void>;
   /** D-042: URL em que o gestor atualiza o meio de pagamento da assinatura (nenhum efeito local). */
   urlAtualizarMeioPagamento(id: string): Promise<string>;
   /** Nunca lança: qualquer problema vira `{ valida: false }`. */
@@ -62,6 +64,7 @@ export const OPERACOES_MP = [
   'consultarPagamento',
   'cancelarAssinatura',
   'adiarProximaCobranca',
+  'alterarValor',
   'urlAtualizarMeioPagamento',
 ] as const;
 export type OperacaoMp = (typeof OPERACOES_MP)[number];
@@ -117,15 +120,18 @@ export class ProvedorNaoSuportaAdiamento extends ErroMercadoPago {
   }
 }
 
+const VALOR_CENTAVOS = z.int().positive();
+
 const ENTRADA_CRIAR_ASSINATURA = z.object({
   salaoId: z.uuid(),
   emailPagador: z.email(),
   urlRetorno: z.url({ protocol: /^https?$/ }),
+  valorCentavos: VALOR_CENTAVOS,
 });
 
 /**
  * Validação comum a simulado e real, feita antes de qualquer efeito (RN-12): `salaoId` UUID,
- * `emailPagador` e-mail e `urlRetorno` URL absoluta http(s). Devolve o erro ou null.
+ * `emailPagador` e-mail, `urlRetorno` URL absoluta http(s) e `valorCentavos` inteiro > 0. Devolve o erro ou null.
  * A mensagem não ecoa valores.
  */
 export function validarCriacaoAssinatura(
@@ -137,4 +143,11 @@ export function validarCriacaoAssinatura(
   return new OperacaoInvalidaNoProvedor(
     `Operação inválida no provedor de pagamento: entrada inválida (${campos.join(', ')}).`,
   );
+}
+
+/** Validação comum de `alterarValor`, antes de qualquer efeito: centavos inteiros > 0. */
+export function validarValor(valorCentavos: number): OperacaoInvalidaNoProvedor | null {
+  return VALOR_CENTAVOS.safeParse(valorCentavos).success
+    ? null
+    : new OperacaoInvalidaNoProvedor('Operação inválida no provedor de pagamento: valor inválido.');
 }
