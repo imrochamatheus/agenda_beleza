@@ -38,7 +38,7 @@ Mesma contagem com 2 e com 52 profissionais e com 200 serviços a mais.
 | # | Decisão | Alternativa descartada |
 |---|---|---|
 | D-1 | Estado compartilhado por requisição com `cache` do React, num módulo novo. A chave é o `salaoId`, porque `ctx` e `agora` são objetos diferentes na página e no aviso e nunca casariam. | Passar `aviso={…}` pela página: a guarda R-2 (`tests/integration/politica/paginas.test.ts`) proíbe `aviso={` em `page.tsx`. Cachear `estadoEfetivoDoSalao`: a política de escrita precisa ler sempre o valor atual. |
-| D-2 | O passo 2 está feito quando há ao menos um executor. Equivale a `ondeServicoOfertavel` ter resultado: um serviço ofertável exige profissional ativo vinculado. | Contar serviços em outra instrução. |
+| D-2 | O passo do serviço está feito quando há ao menos um executor. Equivale a `ondeServicoOfertavel` ter resultado: um serviço ofertável exige profissional ativo vinculado. | Contar serviços em outra instrução. |
 | D-3 | Profissionais ativos vêm de `vista.profissionais`, que para o gestor traz todos, com `ativo`. | Mais uma consulta. |
 | D-4 | `AgendaVista` ganha `bloqueiosDoSalao` (aditivo). Hoje o bloqueio do salão só existe dentro das colunas; sem coluna (salão novo, ninguém com jornada nem atendimento) ele se perderia e a RN-12 falharia. | Segunda leitura de bloqueios. |
 | D-5 | Só `LinkBotao` da assinatura vai para `components/ui`. `AcoesDaReserva.tsx` **não** o importa, ao contrário do que diz o web-design: tem uma função local própria, com a variante `perigo`. Fica como está. | Unificar os dois: fora do escopo. |
@@ -74,9 +74,9 @@ export interface RepoInicio {
 }
 
 // src/server/painel/passos.ts — pura; importa só tipos e janelasDoDia
-export type ChavePasso = 'profissional' | 'servico' | 'jornada' | 'assinatura';
-export type Causa = 'servico_sem_executor' | 'jornada_sem_executor' | 'fora_do_funcionamento';
-export type Recomendado = 'teste' | 'perfil' | 'funcionamento' | 'fotos';
+export type ChavePasso = 'assinatura' | 'profissional' | 'servico' | 'jornada';   // ajuste de 29/12/2026 pedido pelo dono
+export type Causa = 'assinatura_pendente' | 'servico_sem_executor' | 'jornada_sem_executor' | 'fora_do_funcionamento';
+export type Recomendado = 'perfil' | 'funcionamento' | 'fotos';
 export type PassoEssencial = { chave: ChavePasso; feito: boolean; causa: Causa | null; profissionalId: string | null };
 export type EntradaDosPassos = {
   profissionaisAtivos: readonly string[]; executores: readonly string[];
@@ -84,8 +84,8 @@ export type EntradaDosPassos = {
   fatos: Omit<FatosDoSalao, 'funcionamento'>; situacao: SituacaoOperacional;
 };
 export type DecisaoDosPassos = {
-  essenciais: PassoEssencial[];                 // 3; 4 em `pendente`
-  configurado: boolean;                         // passos 1 a 3 feitos
+  essenciais: PassoEssencial[];                 // sempre 4, a começar por `assinatura`
+  configurado: boolean;                         // profissional, serviço e jornada (não a assinatura)
   recomendados: Recomendado[];                  // só pendentes, na ordem da RN-19
   faltaNoPerfil: ('descricao' | 'endereco' | 'contato')[];
 };
@@ -105,7 +105,7 @@ export function enderecoDoSalao(appUrl: string | undefined, slug: string): { tex
 // new URL(ROTAS.salaoPublico(slug), appUrl), só http(s); exceção ou outro protocolo → caminho relativo
 ```
 
-**Passo 3 em `decidirPassos`.** Candidatos = executores; sem nenhum, os profissionais ativos.
+**Passo da jornada em `decidirPassos`.** Candidatos = executores; sem nenhum, os profissionais ativos.
 - Sem executor: feito se algum ativo tem intervalo de jornada. O funcionamento não entra (RN-16).
 - Com executor: feito se `janelasDoDia(jornada[d], funcionamento.definido ? semana[d].intervalos : null)` não é vazio para algum candidato em algum dia.
 - Causa: algum candidato tem jornada → `fora_do_funcionamento`; nenhum tem, mas outro ativo tem → `jornada_sem_executor`; senão `null`.

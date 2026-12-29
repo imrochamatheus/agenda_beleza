@@ -54,24 +54,24 @@ Ao entrar, o gestor vê o dia de trabalho, o que falta para receber reservas pel
 
 **Passos (só gestor)**
 - RN-15. O estado é calculado a cada carregamento a partir dos dados; se um dado deixar de valer, o passo volta a pendente. Nada é gravado.
-- RN-16. Passos essenciais, nesta ordem:
+- RN-16 (ajuste de 29/12/2026 pedido pelo dono: o meio de pagamento é o primeiro passo). São sempre 4 passos essenciais, nesta ordem:
 
 | # | Passo | Concluído quando | Destino |
 |---|---|---|---|
-| 1 | Cadastrar quem atende | há ao menos 1 profissional ativo | `/painel/profissionais` (tem "Eu também atendo") |
-| 2 | Cadastrar um serviço | há ao menos 1 serviço que satisfaz `ondeServicoOfertavel` | `/painel/servicos` |
-| 3 | Definir a jornada | algum profissional ativo **vinculado a serviço ofertável** tem jornada que, em algum dia, cruza o funcionamento (se definido). Enquanto não há serviço ofertável, basta algum profissional ativo com jornada | jornada do profissional se só houver um candidato; senão `/painel/profissionais` |
-| 4 | Ativar a assinatura | aparece como essencial **só em `pendente`**; concluído (e omitido) quando `agendar` é permitido | `/painel/assinatura` |
+| 1 | Informar o meio de pagamento | a situação não é `sem_assinatura` nem `pendente`. Em `pendente`, a causa diz que o agendamento abre quando a assinatura é ativada | `/painel/assinatura` |
+| 2 | Cadastrar quem atende | há ao menos 1 profissional ativo | `/painel/profissionais` (tem "Eu também atendo") |
+| 3 | Cadastrar um serviço | há ao menos 1 serviço que satisfaz `ondeServicoOfertavel` | `/painel/servicos` |
+| 4 | Definir a jornada | algum profissional ativo **vinculado a serviço ofertável** tem jornada que, em algum dia, cruza o funcionamento (se definido). Enquanto não há serviço ofertável, basta algum profissional ativo com jornada | jornada do profissional se só houver um candidato; senão `/painel/profissionais` |
 
 - RN-17. A ordem profissional → serviço evita retrabalho: o formulário de serviço vincula apenas profissionais já existentes (`src/app/painel/servicos/novo/page.tsx:27-28`).
-- RN-18. Os passos pendentes explicam a causa quando ela não é óbvia: serviço ativo sem profissional ativo vinculado (passo 2); jornada só de quem não executa nenhum serviço ofertável (passo 3); jornada totalmente fora do funcionamento (passo 3, com link para `/painel/configuracoes/funcionamento`).
-- RN-19. Passos recomendados, sempre rotulados como opcionais e sem afetar "pode receber reservas":
-  - Iniciar o teste grátis: só em `sem_assinatura`; dias a partir de `src/config/plano.ts`;
+- RN-18. Os passos pendentes explicam a causa quando ela não é óbvia: serviço ativo sem profissional ativo vinculado (passo 3); jornada só de quem não executa nenhum serviço ofertável (passo 4); jornada totalmente fora do funcionamento (passo 4, com link para `/painel/configuracoes/funcionamento`).
+- RN-19. Passos recomendados, sempre rotulados como opcionais e sem afetar "pode receber reservas" (o teste grátis saiu daqui no ajuste de 29/12/2026 pedido pelo dono: agora é o passo 1):
   - Completar o perfil: concluído com descrição, endereço e ao menos um telefone ou WhatsApp;
   - Informar o horário de funcionamento: concluído com `funcionamento_definido`;
   - Adicionar fotos: concluído com ao menos 1 foto.
 - RN-20. Exibição:
-  - **Falta essencial:** bloco completo antes da agenda, com progresso "N de M" só dos essenciais, concluídos marcados por texto (não só cor) e o primeiro pendente em destaque. Os demais continuam com link; a ordem é sugestão. Os recomendados ainda não aparecem.
+  - **Falta essencial:** bloco completo antes da agenda, com progresso "N de 4" só dos essenciais, concluídos marcados por texto (não só cor) e o primeiro pendente em destaque. Os demais continuam com link; a ordem é sugestão. Os recomendados ainda não aparecem.
+  - **Falta só o pagamento, em `sem_assinatura`** (ajuste de 29/12/2026 pedido pelo dono): bloco completo com "3 de 4", passo atual = pagamento, e a frase do link continua "aberta para reservas" (RN-24), porque a política não mudou.
   - **Essenciais prontos, falta recomendado:** o bloco dá lugar a uma lista compacta só dos recomendados pendentes, depois da agenda e do link.
   - **Tudo pronto:** nenhum bloco de passos.
 - RN-21. Sem capacidade `configurar` (suspensa, encerrada, manual) nenhum passo aparece: o gestor não poderia executá-los e o `AvisoDoPlano` já explica. O texto do aviso não é repetido.
@@ -81,7 +81,7 @@ Ao entrar, o gestor vê o dia de trabalho, o que falta para receber reservas pel
 - RN-23. O endereço é texto selecionável e link que abre a página. "Copiar link" só existe com JavaScript; sucesso e falha são anunciados em região `aria-live`. Sem JS não há botão inerte.
 - RN-24. O texto acompanha o estado real, nesta precedência:
   1. `agendar` negado: a página está no ar, mas mostra "Agendamento indisponível";
-  2. falta passo 1, 2 ou 3: a página está no ar, mas ainda não oferece horários;
+  2. falta profissional, serviço ou jornada (passos 2 a 4; o pagamento não entra): a página está no ar, mas ainda não oferece horários;
   3. caso contrário: a página está aberta para reservas, sem prometer horário livre em data específica.
 - RN-25. Se a leitura do estado ou dos passos falhar, a página ainda abre com a agenda; não afirma que o salão recebe reservas nem que há passos pendentes.
 
@@ -91,13 +91,13 @@ Ao entrar, o gestor vê o dia de trabalho, o que falta para receber reservas pel
 
 ## 5. Critérios de aceitação
 
-- CA-1. Dado um salão recém-cadastrado, quando o gestor abre `/painel`, então vê "0 de 3" essenciais, "Cadastrar quem atende" em destaque, os links corretos e o texto de RN-24.2.
-- CA-2. Dado cada avanço (profissional; serviço vinculado; jornada), quando recarrega, então o progresso vai a 1, 2 e 3 de 3, e o bloco completo some no último.
-- CA-3. Dado serviço ativo vinculado só a profissional inativo, então o passo 2 está pendente com a causa.
-- CA-4. Dado serviço vinculado a Ana (sem jornada) e jornada só de Bia (sem serviço), então o passo 3 está pendente com a causa. Dando jornada a Ana, fica concluído.
-- CA-5. Dado funcionamento definido sem interseção com a jornada (inclusive sete dias fechados), então o passo 3 está pendente e aponta para o funcionamento. Com funcionamento não informado, está concluído.
+- CA-1. Dado um salão recém-cadastrado, quando o gestor abre `/painel`, então vê "0 de 4" essenciais, "Informar o meio de pagamento" em destaque, os links corretos e o texto de RN-24.2.
+- CA-2. Dado cada avanço (assinatura; profissional; serviço vinculado; jornada), quando recarrega, então o progresso vai a 1, 2, 3 e 4 de 4, e o bloco completo some no último.
+- CA-3. Dado serviço ativo vinculado só a profissional inativo, então o passo do serviço está pendente com a causa.
+- CA-4. Dado serviço vinculado a Ana (sem jornada) e jornada só de Bia (sem serviço), então o passo da jornada está pendente com a causa. Dando jornada a Ana, fica concluído.
+- CA-5. Dado funcionamento definido sem interseção com a jornada (inclusive sete dias fechados), então o passo da jornada está pendente e aponta para o funcionamento. Com funcionamento não informado, está concluído.
 - CA-6. Dados essenciais prontos, então só os recomendados pendentes aparecem, após a agenda; com todos atendidos, nenhum passo aparece. Desativar o único profissional faz o bloco completo voltar.
-- CA-7. Dado cada um dos 9 estados (`TABELA_CAPACIDADES`), então: `pendente` mostra "Ativar a assinatura" como essencial; `suspensa`, `encerrada` e `manual` não mostram passos nem "Nova reserva"; nos quatro o link não diz "aberta para reservas"; `sem_assinatura` traz o teste grátis como opcional. A decisão coincide com `agendamentoDisponivel` quanto a assinatura e serviço.
+- CA-7. Dado cada um dos 9 estados (`TABELA_CAPACIDADES`), então: `pendente` mostra "Informar o meio de pagamento" pendente, com a causa; `suspensa`, `encerrada` e `manual` não mostram passos nem "Nova reserva"; nos quatro o link não diz "aberta para reservas"; `sem_assinatura` mostra o mesmo passo pendente, com os dias grátis, e o link continua "aberta para reservas"; nas demais o passo está feito. A decisão coincide com `agendamentoDisponivel` quanto a assinatura e serviço.
 - CA-8. Dados itens confirmado futuro, em andamento, confirmado passado, concluído, não compareceu e cancelado, então a lista tem só os dois primeiros, o total é 5 e a linha de RN-9 informa 1.
 - CA-9. Dados 8 próximos, os 8 aparecem sem "Mais"; com 9, aparecem 8 e "Mais 1 atendimento hoje"; acima de 200 itens, nenhum total exato é afirmado.
 - CA-10. Dado cada caso de RN-10 e RN-11, então aparece somente a mensagem correspondente, e o encaixe em dia fechado continua visível.
@@ -143,7 +143,7 @@ Nenhuma demanda pendente nem serviço externo. Reaproveita D-013 a D-018, D-020,
 
 ## 10. Suposições
 
-- SUPOSIÇÃO S-1. Assinar é recomendado, não essencial, em `sem_assinatura`, porque o código já aceita reservas nesse estado. *Alternativa:* torná-lo essencial; para ser verdade, exigiria mudar a política (outra demanda).
+- S-1, **substituída** (ajuste de 29/12/2026 pedido pelo dono). O dono definiu a ordem criar conta → informar meio de pagamento → cadastrar → divulgar, e o pagamento passou a ser o primeiro passo. É só apresentação: em `sem_assinatura` o salão continua recebendo reservas. Exigir a assinatura para isso mudaria a política e depende de decisão do dono.
 - SUPOSIÇÃO S-2. O profissional não vê o link público. *Alternativa:* mostrá-lo, pois o endereço é público.
 - SUPOSIÇÃO S-3. Limite de 8 próximos atendimentos. *Alternativa:* todos, com página longa em salões grandes.
 - SUPOSIÇÃO S-4. Recomendados pendentes ficam em lista compacta, sem opção de dispensar. *Alternativa:* escondê-los após N dias do cadastro ou permitir dispensar (exige gravação).

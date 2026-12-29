@@ -66,15 +66,16 @@ describe('/dev/painel', () => {
 
   it('novo e meio: passos antes de Hoje, atual com aria-current e h3, "Feito" por texto e sem link', async () => {
     let main = await renderizar({ vista: 'novo' });
-    expect(titulos(main).slice(0, 4)).toEqual(['H1 Olá, Helena', 'H2 Para receber reservas pela internet', 'H3 Cadastrar quem atende', 'H2 Hoje']);
-    expect(within(main).getByText('0 de 3 passos prontos')).toBeTruthy();
-    expect(primarios(main)).toEqual(['Ir para Profissionais']);
+    expect(titulos(main).slice(0, 4)).toEqual(['H1 Olá, Helena', 'H2 Para começar', 'H3 Informar o meio de pagamento', 'H2 Hoje']);
+    expect(within(main).getByText('0 de 4 passos prontos')).toBeTruthy();
+    expect(primarios(main)).toEqual(['Ir para Assinatura']);
     main = await renderizar({ vista: 'meio' });
-    const itens = within(within(main).getByRole('region', { name: 'Para receber reservas pela internet' })).getAllByRole('listitem');
-    expect(itens.map((i) => i.getAttribute('aria-current'))).toEqual([null, 'step', null]);
-    expect(itens[0].textContent).toContain('Cadastrar quem atende · Feito');
-    expect(within(itens[0]).queryByRole('link')).toBeNull();
-    expect(within(itens[2]).getByRole('link', { name: 'Definir a jornada' }).getAttribute('href')).toBe('/painel/profissionais/demo-ana/jornada');
+    const itens = within(within(main).getByRole('region', { name: 'Para começar' })).getAllByRole('listitem');
+    expect(itens.map((i) => i.getAttribute('aria-current'))).toEqual([null, null, 'step', null]);
+    expect(itens[0].textContent).toContain('Informar o meio de pagamento · Feito');
+    expect(itens[1].textContent).toContain('Cadastrar quem atende · Feito');
+    for (const feito of itens.slice(0, 2)) expect(within(feito).queryByRole('link')).toBeNull();
+    expect(within(itens[3]).getByRole('link', { name: 'Definir a jornada' }).getAttribute('href')).toBe('/painel/profissionais/demo-ana/jornada');
   });
 
   it('pendente e suspenso: faixa do plano; só a pendente tem passo; nenhum "Nova reserva"', async () => {

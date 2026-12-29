@@ -99,10 +99,10 @@ describe('gestor', () => {
     const h = await painel();
     const t = texto(h);
     expect(h).toContain('<h1>Olá, Helena</h1>');
-    expect(t).toContain('0 de 3 passos prontos');
-    expect(h).toMatch(/<li[^>]*aria-current="step"[^>]*>.*?<h3[^>]*>Cadastrar quem atende<\/h3>/);
-    for (const href of ['/painel/profissionais', '/painel/servicos']) expect(h).toContain(`href="${href}"`);
-    expect(t).toContain('A página está no ar, mas ainda não oferece horários.');
+    expect(t).toContain('0 de 4 passos prontos');
+    expect(h).toMatch(/<li[^>]*aria-current="step"[^>]*>.*?<h3[^>]*>Informar o meio de pagamento<\/h3>/);
+    for (const href of ['/painel/assinatura', '/painel/profissionais', '/painel/servicos']) expect(h).toContain(`href="${href}"`);
+    expect(t).toContain('A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.');
     expect(t).toContain('Nenhum atendimento hoje.');
     expect(h).toContain(`href="https://agenda.exemplo.com.br/${s.slug}"`);
     // CA-13: sem perfil, sem "Minha jornada". CA-19: sem JavaScript não há botão de copiar.
@@ -112,6 +112,7 @@ describe('gestor', () => {
 
   it('CA-13: gestor que atende vê a agenda de todos, o endereço e a própria jornada', async () => {
     const s = await criarSalaoCompleto({ reserva: { inicio: em(60) } });
+    await aplicarSituacao(s.salaoId, 'em_teste');
     await entrar(s.gestor.usuarioId);
     const h = await painel();
     expect(texto(h)).toContain(`com ${s.profissional.nome}`);
@@ -135,7 +136,7 @@ describe('gestor', () => {
     expect(t).not.toContain('Nova reserva');
     expect(t).not.toContain('aberta para reservas');
     expect(t).toContain('“Agendamento indisponível”');
-    expect(t.includes('Ativar a assinatura')).toBe(situacao === 'pendente');
+    expect(t.includes('Informar o meio de pagamento')).toBe(situacao === 'pendente');
     expect(t).not.toContain('Quando puder');
   });
 

@@ -8,9 +8,9 @@ import type { SemanaHoraria } from '@/server/semana/tipos';
 // página e a vitrine /dev/painel usam a mesma função. A interseção jornada ∩ funcionamento é a do domínio
 // (`janelasDoDia`), nunca copiada (RN-27).
 
-export type ChavePasso = 'profissional' | 'servico' | 'jornada' | 'assinatura';
-export type Causa = 'servico_sem_executor' | 'jornada_sem_executor' | 'fora_do_funcionamento';
-export type Recomendado = 'teste' | 'perfil' | 'funcionamento' | 'fotos';
+export type ChavePasso = 'assinatura' | 'profissional' | 'servico' | 'jornada';
+export type Causa = 'assinatura_pendente' | 'servico_sem_executor' | 'jornada_sem_executor' | 'fora_do_funcionamento';
+export type Recomendado = 'perfil' | 'funcionamento' | 'fotos';
 export type CampoDoPerfil = 'descricao' | 'endereco' | 'contato';
 
 export type PassoEssencial = {
@@ -33,9 +33,12 @@ export type EntradaDosPassos = {
 };
 
 export type DecisaoDosPassos = {
-  /** 3 itens; 4 em `pendente` (RN-16). */
+  /** Sempre 4, na ordem da RN-16: o meio de pagamento vem primeiro. */
   essenciais: PassoEssencial[];
-  /** Passos 1 a 3 feitos. */
+  /**
+   * Profissional, serviço e jornada feitos. A assinatura fica de fora: sem ela o salão já recebe reservas, e a
+   * frase do link (RN-24) depende só disto e da capacidade `agendar`.
+   */
   configurado: boolean;
   /** Só os pendentes, na ordem da RN-19. */
   recomendados: Recomendado[];
@@ -80,10 +83,12 @@ export function decidirPassos(e: EntradaDosPassos): DecisaoDosPassos {
     },
     passoDaJornada(e),
   ];
-  const essenciais: PassoEssencial[] =
-    e.situacao === 'pendente'
-      ? [...configuracao, { chave: 'assinatura', feito: false, causa: null, profissionalId: null }]
-      : configuracao;
+  const assinatura: PassoEssencial = {
+    chave: 'assinatura',
+    feito: e.situacao !== 'sem_assinatura' && e.situacao !== 'pendente',
+    causa: e.situacao === 'pendente' ? 'assinatura_pendente' : null,
+    profissionalId: null,
+  };
 
   const faltaNoPerfil: CampoDoPerfil[] = [];
   if (!e.fatos.temDescricao) faltaNoPerfil.push('descricao');
@@ -91,10 +96,14 @@ export function decidirPassos(e: EntradaDosPassos): DecisaoDosPassos {
   if (!e.fatos.temContato) faltaNoPerfil.push('contato');
 
   const recomendados: Recomendado[] = [];
-  if (e.situacao === 'sem_assinatura') recomendados.push('teste');
   if (faltaNoPerfil.length > 0) recomendados.push('perfil');
   if (!e.funcionamento.definido) recomendados.push('funcionamento');
   if (!e.fatos.temFoto) recomendados.push('fotos');
 
-  return { essenciais, configurado: configuracao.every((p) => p.feito), recomendados, faltaNoPerfil };
+  return {
+    essenciais: [assinatura, ...configuracao],
+    configurado: configuracao.every((p) => p.feito),
+    recomendados,
+    faltaNoPerfil,
+  };
 }

@@ -103,7 +103,7 @@ test.describe('hierarquia e composição', () => {
         return [...m.querySelectorAll('a, button')].filter((e) => getComputedStyle(e).backgroundColor === cor).map((e) => e.textContent);
       });
     for (const [vista, esperado] of [
-      ['novo', ['Ir para Profissionais']], ['pendente', ['Ir para Assinatura']], ['pronto', ['Nova reserva']], ['suspenso', []],
+      ['novo', ['Ir para Assinatura']], ['meio', ['Ir para Serviços']], ['pendente', ['Ir para Assinatura']], ['pronto', ['Nova reserva']], ['suspenso', []],
     ] as const) {
       await abrir(page, vista);
       expect(await primarios(), vista).toEqual(esperado);
@@ -129,10 +129,12 @@ test.describe('hierarquia e composição', () => {
 
   test('V-10, V-13, V-14: passo atual, "Feito", profissional sem dados do gestor e truncada', async ({ page }) => {
     await abrir(page, 'novo');
-    await expect(main(page).getByText('0 de 3 passos prontos')).toBeVisible();
+    await expect(main(page).getByText('0 de 4 passos prontos')).toBeVisible();
     await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
-    await expect(page.locator('[aria-current="step"]')).toContainText('Cadastrar quem atende');
+    await expect(page.locator('[aria-current="step"]')).toContainText('Informar o meio de pagamento');
     await abrir(page, 'meio');
+    await expect(main(page).getByText('2 de 4 passos prontos')).toBeVisible();
+    await expect(main(page).getByText('Informar o meio de pagamento · Feito')).toBeVisible();
     await expect(main(page).getByText('Cadastrar quem atende · Feito')).toBeVisible();
     await abrir(page, 'profissional');
     expect(await main(page).innerText()).not.toMatch(/com |passos|Página do salão|agenda\.exemplo/);
@@ -149,7 +151,7 @@ test.describe('V-9: teclado', () => {
     ['terminou', ['Nova reserva', 'Ver agenda', 'Marcar na agenda', 'Minha jornada', ENDERECO, 'Copiar link']],
     ['pronto', [
       'Nova reserva', 'Ver agenda', 'Maria Souza', 'Lúcia Prado', 'Joana Lima', 'cliente removida', 'Renata Alves', 'Minha jornada',
-      ENDERECO, 'Copiar link', 'Iniciar o teste grátis', 'Completar o perfil', 'Informar o horário de funcionamento', 'Adicionar fotos',
+      ENDERECO, 'Copiar link', 'Completar o perfil', 'Informar o horário de funcionamento', 'Adicionar fotos',
     ]],
   ] as const) {
     test(`${vista}: ordem de Tab igual à visual, com anel de 3 px`, async ({ page }) => {

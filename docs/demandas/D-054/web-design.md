@@ -20,7 +20,7 @@ A folha de agenda aberta no balcão: **hoje** é o título, os atendimentos corr
 - **Uma ação primária por tela:** o primeiro passo pendente; sem passos, "Nova reserva".
 - **A saudação diminui.** O `h1` fica (RN-3), em 1,125 rem e tom suave; "Hoje" passa a ser o maior texto.
 
-Descartadas: grade compacta do dia (repete a agenda e o defeito 2); três cartões lado a lado (cara de template e pesos iguais para coisas diferentes); painel de números (fora do escopo); barra de progresso (com 3 passos, "1 de 3" diz mais).
+Descartadas: grade compacta do dia (repete a agenda e o defeito 2); três cartões lado a lado (cara de template e pesos iguais para coisas diferentes); painel de números (fora do escopo); barra de progresso (com 4 passos, "1 de 4" diz mais).
 
 ## 3. Sistema
 **Nenhum token novo.** Pares usados, calculados com os valores de `globals.css`:
@@ -122,17 +122,19 @@ Ordem do DOM = ordem visual = ordem de Tab, em qualquer largura.
 ```
 Olá, Helena
 ┌ superficie-alt ─────────────────┐
-│ Para receber reservas pela      │
-│ internet                        │
-│ 1 de 3 passos prontos           │
+│ Para começar                    │
+│ 2 de 4 passos prontos           │
 │ ─────────────────────────────── │
-│ 1  Cadastrar quem atende · Feito│
+│ 1  Informar o meio de           │
+│    pagamento · Feito            │
 │ ─────────────────────────────── │
-│ 2  Cadastrar um serviço         │
+│ 2  Cadastrar quem atende · Feito│
+│ ─────────────────────────────── │
+│ 3  Cadastrar um serviço         │
 │    explicação                   │
 │    [Ir para Serviços]           │
 │ ─────────────────────────────── │
-│ 3  Definir a jornada            │
+│ 4  Definir a jornada            │
 └─────────────────────────────────┘
 Hoje …
 ───────────── Página do salão …
@@ -190,22 +192,23 @@ Condições do dia: `<p>` comum, um por condição (fechamento, depois bloqueios
 ### 6.2 Jornada
 - **Minha jornada**: último link do bloco "Hoje", para quem tem perfil. Manter o `<a href="…">Minha jornada</a>` sem outros atributos; o estilo vem do pai.
 - Profissional sem jornada: `Sua jornada ainda não foi cadastrada. Fale com o gestor do salão.` (parágrafo logo antes de "Minha jornada").
-- Gestor que atende, sem jornada: `Sua jornada ainda não foi cadastrada.` + link **Cadastrar minha jornada**. Omitir quando o passo 3 pendente já apontar para essa mesma jornada. Sem capacidade `configurar`, mostrar só a frase.
+- Gestor que atende, sem jornada: `Sua jornada ainda não foi cadastrada.` + link **Cadastrar minha jornada**. Omitir quando o passo da jornada pendente já apontar para essa mesma jornada. Sem capacidade `configurar`, mostrar só a frase.
 
 ### 6.3 Passos essenciais
-`h2`: **Para receber reservas pela internet**. Progresso: `0 de 3 passos prontos` / `1 de 3 passos prontos` (`de 4` em `pendente`).
+`h2`: **Para começar**. Progresso: `0 de 4 passos prontos` / `1 de 4 passos prontos`. São sempre 4 passos, a começar pelo pagamento (ajuste de 29/12/2026 pedido pelo dono).
 
 | Passo (título) | Explicação quando é o atual | Botão |
 |---|---|---|
+| Informar o meio de pagamento | Comece os {DIAS_TESTE} dias grátis. A cobrança só vem depois do teste. | Ir para Assinatura |
 | Cadastrar quem atende | Se você também atende, use “Eu também atendo” na página de profissionais. | Ir para Profissionais |
 | Cadastrar um serviço | Informe nome, preço, duração e quem faz. | Ir para Serviços |
 | Definir a jornada | Informe os dias e horários de atendimento. Sem isso, a página não oferece horários. | um candidato: Definir jornada; vários: Ir para Profissionais |
-| Ativar a assinatura | O agendamento abre quando a assinatura é ativada. | Ir para Assinatura |
 
 Causas. Substituem a explicação no passo atual e aparecem sob o título nos demais pendentes:
 
 | Causa | Texto | Botão ou link |
 |---|---|---|
+| Assinatura pendente | O agendamento abre quando a assinatura é ativada. | Ir para Assinatura |
 | Serviço sem quem faça | Nenhum serviço ativo tem um profissional ativo vinculado. Abra o serviço e marque quem faz. | Ir para Serviços |
 | Jornada só de quem não faz os serviços | Quem já tem jornada não faz nenhum dos serviços oferecidos. Defina a jornada de quem faz. | Definir jornada / Ir para Profissionais |
 | Jornada fora do funcionamento | A jornada cadastrada fica fora do horário de funcionamento do salão. | Rever funcionamento |
@@ -221,7 +224,7 @@ Causas. Substituem a explicação no passo atual e aparecem sob o título nos de
 | Situação | Frase |
 |---|---|
 | `agendar` negado (pendente, suspensa, encerrada, manual) | A página está no ar, mas mostra “Agendamento indisponível”. |
-| Falta passo 1, 2 ou 3 | A página está no ar, mas ainda não oferece horários. Conclua os passos para abrir as reservas. |
+| Falta profissional, serviço ou jornada | A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas. |
 | Pronta | A página está aberta para reservas. Envie este endereço às suas clientes. |
 | Falha na leitura do estado ou dos passos | Não foi possível verificar agora se a página está recebendo reservas. |
 | Falha na leitura do endereço | Não foi possível carregar o endereço da página. Recarregue para tentar de novo. (sem link nem botão) |
@@ -230,11 +233,10 @@ Causas. Substituem a explicação no passo atual e aparecem sob o título nos de
 Copiar: sucesso **Link copiado.** (`sucesso-texto`, 600); falha **Não foi possível copiar. Selecione o endereço e copie.** (`erro-texto`).
 
 ### 6.5 Opcionais
-`h2`: **Quando puder**. Apoio: `Passos opcionais: a página já funciona sem eles.` Lista `ul` com link (600, 44px) e uma linha de apoio:
+`h2`: **Quando puder**. Apoio: `Passos opcionais: a página já funciona sem eles.` Lista `ul` com link (600, 44px) e uma linha de apoio (o teste grátis saiu da lista: é o passo 1, ajuste de 29/12/2026 pedido pelo dono):
 
 | Link | Apoio |
 |---|---|
-| Iniciar o teste grátis | {DIAS_TESTE} dias sem cobrança. |
 | Completar o perfil | Falta: descrição, endereço e telefone ou WhatsApp. (só o que falta, por `formatarLista`) |
 | Informar o horário de funcionamento | Aparece na página e limita os horários oferecidos. |
 | Adicionar fotos | A página ainda não tem fotos. |
@@ -242,18 +244,19 @@ Copiar: sucesso **Link copiado.** (`sucesso-texto`, 600); falha **Não foi poss�
 ### 6.6 Combinações
 | Estado | O que aparece, na ordem |
 |---|---|
-| Salão novo | passos 0 de 3, atual = 1; Hoje, "Nenhum atendimento hoje."; página, "ainda não oferece horários" |
-| No meio | passos 1 ou 2 de 3; idem |
+| Salão novo | passos 0 de 4, atual = 1; Hoje, "Nenhum atendimento hoje."; página, "ainda não oferece horários" |
+| No meio | passos 1 a 3 de 4; idem |
+| Sem assinatura, 3 cadastros prontos (ajuste de 29/12/2026 pedido pelo dono) | passos 3 de 4, atual = Informar o meio de pagamento; Hoje, com "Nova reserva" secundária; página "aberta para reservas"; sem opcionais |
 | Pronto com opcionais | B |
 | Tudo pronto | C |
-| Pendente, 1 a 3 prontos | faixa do plano; passos 3 de 4, atual = Ativar a assinatura; Hoje sem "Nova reserva"; página "Agendamento indisponível" |
+| Pendente, 3 cadastros prontos | faixa do plano; passos 3 de 4, atual = Informar o meio de pagamento; Hoje sem "Nova reserva"; página "Agendamento indisponível" |
 | Suspenso, encerrado, manual | faixa do plano; Hoje sem "Nova reserva"; página "Agendamento indisponível"; nenhum passo |
 | Falha nos passos ou no estado | Hoje; página com a frase neutra; nenhum passo; sem "Nova reserva" se a capacidade não pôde ser lida |
 
 Não há estado de carregamento: a página chega completa do servidor.
 
 ## 7. Semântica, teclado e movimento
-- `h1` → `h2` Para receber reservas (→ `h3` do passo atual) → `h2` Hoje → `h2` Página do salão → `h2` Quando puder. Cada bloco é `section` com `aria-labelledby`.
+- `h1` → `h2` Para começar (→ `h3` do passo atual) → `h2` Hoje → `h2` Página do salão → `h2` Quando puder. Cada bloco é `section` com `aria-labelledby`.
 - **Tab, situação A:** pular para o conteúdo, cabeçalho e menu, faixa do plano, botão do passo atual e links dos outros pendentes (na ordem da lista), Nova reserva, Ver agenda, clientes por hora, Mais N, Marcar na agenda, Cadastrar minha jornada, Minha jornada, endereço, Copiar link. **B:** igual, sem passos, e com os opcionais no fim.
 - Única região viva: o resultado de "Copiar link".
 - Sem JavaScript: tudo funciona, exceto a cópia, que não aparece.
@@ -275,12 +278,12 @@ Medidos em `/dev/painel`, 375×812, salvo indicação.
 - V-2. Em `pronto` sem condição do dia nem faixa, a primeira parada começa a no máximo 420 px do topo.
 - V-3. Em cada parada, o texto forte é a cliente, com peso 600, e a linha seguinte começa pelo serviço.
 - V-4. Clicar em qualquer ponto da parada abre o detalhe da reserva em `#item-<id>`; cada parada tem exatamente 1 elemento focável e altura mínima de 44 px.
-- V-5. Exatamente 1 botão primário no `main` em `novo` (Ir para Profissionais), `pendente` (Ir para Assinatura) e `pronto` (Nova reserva); 0 em `suspenso`.
+- V-5. Exatamente 1 botão primário no `main` em `novo` (Ir para Assinatura), `pendente` (Ir para Assinatura) e `pronto` (Nova reserva); 0 em `suspenso`.
 - V-6. Fundo `--cor-superficie-alt` só no bloco de passos (fora de hover); em `pronto` e `completo` nenhum bloco o usa.
 - V-7. Em 1280 px, "Hoje" e "Página do salão" ficam lado a lado; em 375 e 768 px, empilhados nessa ordem.
 - V-8. `scrollWidth === innerWidth` em 375, 768 e 1280 px em todas as vistas, inclusive `longo`.
 - V-9. Tab segue a ordem da seção 7, e todo foco mostra o anel de 3 px.
-- V-10. `novo`: "0 de 3 passos prontos" e `aria-current="step"` só no passo 1. `meio`: a palavra "Feito" em cada passo concluído.
+- V-10. `novo`: "0 de 4 passos prontos" e `aria-current="step"` só no passo 1. `meio`: a palavra "Feito" em cada passo concluído.
 - V-11. Sem JavaScript, "Copiar link" não está no HTML; com JavaScript, o botão entra sem deslocar o conteúdo abaixo.
 - V-12. `role="status"` anuncia os textos exatos de sucesso e falha; o foco continua no botão.
 - V-13. `profissional`: sem "com ", passos, "Página do salão" ou URL pública no `main`.

@@ -181,8 +181,6 @@ function montarPassos(decisao: DecisaoDosPassos): ModeloDoInicio['passos'] {
 function montarOpcionais(decisao: DecisaoDosPassos): ModeloDoInicio['opcionais'] {
   return decisao.recomendados.map((chave) => {
     switch (chave) {
-      case 'teste':
-        return { chave, href: ROTAS.assinatura, ...TEXTOS_OPCIONAIS.teste };
       case 'perfil': {
         const campos = formatarLista(decisao.faltaNoPerfil.map((c) => CAMPOS_DO_PERFIL[c]));
         const { rotulo, apoio } = TEXTOS_OPCIONAIS.perfil;

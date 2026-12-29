@@ -41,12 +41,16 @@ export const TEXTOS_JORNADA = Object.freeze({
 });
 
 export const TEXTOS_PASSOS = Object.freeze({
-  titulo: 'Para receber reservas pela internet',
+  titulo: 'Para começar',
   feito: 'Feito',
   progresso: (feitos: number, total: number) => `${feitos} de ${total} passos prontos`,
 });
 
 export const PASSOS: Readonly<Record<ChavePasso, { titulo: string; explicacao: string }>> = {
+  assinatura: {
+    titulo: 'Informar o meio de pagamento',
+    explicacao: `Comece os ${DIAS_TESTE} dias grátis. A cobrança só vem depois do teste.`,
+  },
   profissional: {
     titulo: 'Cadastrar quem atende',
     explicacao: 'Se você também atende, use “Eu também atendo” na página de profissionais.',
@@ -56,13 +60,10 @@ export const PASSOS: Readonly<Record<ChavePasso, { titulo: string; explicacao: s
     titulo: 'Definir a jornada',
     explicacao: 'Informe os dias e horários de atendimento. Sem isso, a página não oferece horários.',
   },
-  assinatura: {
-    titulo: 'Ativar a assinatura',
-    explicacao: 'O agendamento abre quando a assinatura é ativada.',
-  },
 };
 
 export const CAUSAS: Readonly<Record<Causa, string>> = {
+  assinatura_pendente: 'O agendamento abre quando a assinatura é ativada.',
   servico_sem_executor: 'Nenhum serviço ativo tem um profissional ativo vinculado. Abra o serviço e marque quem faz.',
   jornada_sem_executor: 'Quem já tem jornada não faz nenhum dos serviços oferecidos. Defina a jornada de quem faz.',
   fora_do_funcionamento: 'A jornada cadastrada fica fora do horário de funcionamento do salão.',
@@ -79,7 +80,8 @@ export const BOTOES = Object.freeze({
 export const TEXTOS_PAGINA = Object.freeze({
   titulo: 'Página do salão',
   indisponivel: 'A página está no ar, mas mostra “Agendamento indisponível”.',
-  faltaPasso: 'A página está no ar, mas ainda não oferece horários. Conclua os passos para abrir as reservas.',
+  faltaPasso:
+    'A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.',
   aberta: 'A página está aberta para reservas. Envie este endereço às suas clientes.',
   desconhecida: 'Não foi possível verificar agora se a página está recebendo reservas.',
   semEndereco: 'Não foi possível carregar o endereço da página. Recarregue para tentar de novo.',
@@ -94,7 +96,6 @@ export const TEXTOS_COPIAR = Object.freeze({
 export const TEXTOS_OPCIONAIS = Object.freeze({
   titulo: 'Quando puder',
   apoio: 'Passos opcionais: a página já funciona sem eles.',
-  teste: { rotulo: 'Iniciar o teste grátis', apoio: `${DIAS_TESTE} dias sem cobrança.` },
   perfil: { rotulo: 'Completar o perfil', apoio: (campos: string) => `Falta: ${campos}.` },
   funcionamento: {
     rotulo: 'Informar o horário de funcionamento',

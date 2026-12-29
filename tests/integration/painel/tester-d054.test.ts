@@ -75,7 +75,11 @@ describe('CA-7 e RN-24: a frase do link diz o que a página pública mostra', ()
     expect(painel.includes(INDISPONIVEL)).toBe(!aberta);
     expect(painel).not.toContain(FALTA);
     expect(painel.includes('>Nova reserva<')).toBe(aberta);
-    expect(painel.includes('Iniciar o teste grátis')).toBe(situacao === 'sem_assinatura');
+    // Sem assinatura a página pública aceita reservas: falta só o passo do pagamento, e a frase continua "aberta".
+    const falta = situacao === 'sem_assinatura' || situacao === 'pendente';
+    expect(painel.includes('3 de 4 passos prontos')).toBe(falta);
+    expect(painel.includes('Informar o meio de pagamento')).toBe(falta);
+    expect(painel.includes('dias grátis. A cobrança só vem depois do teste.')).toBe(situacao === 'sem_assinatura');
   });
 
   it('assinatura ativa sem ninguém que execute, e depois sem jornada: nunca "aberta"', async () => {

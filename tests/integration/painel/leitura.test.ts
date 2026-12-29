@@ -57,22 +57,24 @@ const feitos = async (ctx: TenantContext) =>
 describe('passos com dados reais (CA-1 a CA-6)', () => {
   it('do salão recém-cadastrado ao pronto, e de volta ao desativar a única profissional', async () => {
     const s = await criarSalaoNovo();
-    expect(await feitos(s.ctx)).toEqual(['pendente', 'pendente', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'pendente', 'pendente', 'pendente']);
     const ana = await criarProfissional(s.salaoId, 'Ana');
-    expect(await feitos(s.ctx)).toEqual(['feito', 'pendente', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'pendente', 'pendente']);
     const corte = await criarServico(s.salaoId, 'Corte', []);
-    expect(await feitos(s.ctx)).toEqual(['feito', 'servico_sem_executor', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'servico_sem_executor', 'pendente']);
     await obterPrisma().servicoProfissional.create({ data: { salaoId: s.salaoId, servicoId: corte, profissionalId: ana } });
-    expect(await feitos(s.ctx)).toEqual(['feito', 'feito', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'feito', 'pendente']);
     await definirJornada(s.salaoId, ana, [['09:00', '18:00']]);
     const pronto = (await lerInicio(s.ctx, AGORA)).gestor!.passos!;
     expect(pronto.configurado).toBe(true);
-    expect(pronto.recomendados).toEqual(['teste', 'perfil', 'funcionamento', 'fotos']);
+    expect(pronto.recomendados).toEqual(['perfil', 'funcionamento', 'fotos']);
     await completarPerfil(s.salaoId);
     await definirFuncionamento(s.salaoId, { 2: [['09:00', '18:00']] });
-    expect((await lerInicio(s.ctx, AGORA)).gestor!.passos!.recomendados).toEqual(['teste']);
+    expect((await lerInicio(s.ctx, AGORA)).gestor!.passos!.recomendados).toEqual([]);
+    await aplicarSituacao(s.salaoId, 'pendente');
+    expect(await feitos(s.ctx)).toEqual(['assinatura_pendente', 'feito', 'feito', 'feito']);
     await obterPrisma().profissional.update({ where: { id: ana }, data: { ativo: false } });
-    expect(await feitos(s.ctx)).toEqual(['pendente', 'servico_sem_executor', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['assinatura_pendente', 'pendente', 'servico_sem_executor', 'pendente']);
   });
 
   it('CA-3, CA-4 e CA-5: causas', async () => {
@@ -81,16 +83,16 @@ describe('passos com dados reais (CA-1 a CA-6)', () => {
     const bia = await criarProfissional(s.salaoId, 'Bia');
     const inativa = await criarProfissional(s.salaoId, 'Carla', false);
     const servico = await criarServico(s.salaoId, 'Corte', [inativa]);
-    expect(await feitos(s.ctx)).toEqual(['feito', 'servico_sem_executor', 'pendente']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'servico_sem_executor', 'pendente']);
     await obterPrisma().servicoProfissional.create({ data: { salaoId: s.salaoId, servicoId: servico, profissionalId: ana } });
     await definirJornada(s.salaoId, bia, [['09:00', '18:00']]);
-    expect(await feitos(s.ctx)).toEqual(['feito', 'feito', 'jornada_sem_executor']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'feito', 'jornada_sem_executor']);
     await definirJornada(s.salaoId, ana, [['09:00', '12:00']]);
-    expect(await feitos(s.ctx)).toEqual(['feito', 'feito', 'feito']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'feito', 'feito']);
     await definirFuncionamento(s.salaoId, { 2: [['14:00', '18:00']] });
-    expect(await feitos(s.ctx)).toEqual(['feito', 'feito', 'fora_do_funcionamento']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'feito', 'fora_do_funcionamento']);
     await definirFuncionamento(s.salaoId, {});
-    expect(await feitos(s.ctx)).toEqual(['feito', 'feito', 'fora_do_funcionamento']);
+    expect(await feitos(s.ctx)).toEqual(['pendente', 'feito', 'feito', 'fora_do_funcionamento']);
   });
 });
 
@@ -109,7 +111,7 @@ describe('CA-7: as nove situações coincidem com a página pública', () => {
     const publico = await decidirAgendamento(criarPublicoContext(ce.s.salaoId, ce.s.slugAtual), agora);
     const temServico = passos.essenciais.find((p) => p.chave === 'servico')!.feito;
     expect(d.estado!.capacidades.agendar && temServico).toBe(publico.disponivel);
-    expect(passos.essenciais.some((p) => p.chave === 'assinatura')).toBe(situacao === 'pendente');
+    expect(passos.essenciais[0]).toMatchObject({ chave: 'assinatura', feito: !['sem_assinatura', 'pendente'].includes(situacao) });
   });
 });
 

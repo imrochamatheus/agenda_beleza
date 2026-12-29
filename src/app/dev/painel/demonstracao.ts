@@ -120,6 +120,7 @@ const assinatura = (estado: EstadoAssinatura): EstadoBruto => ({
   suspensoManualEm: null,
   assinatura: { estado, carenciaAte: null, acessoAte: null },
 });
+const EM_TESTE = assinatura('em_teste');
 const SEM_ASSINATURA: EstadoBruto = { suspensoManualEm: null, assinatura: null };
 const TUDO = { temDescricao: true, temEndereco: true, temContato: true, temFoto: true, temServicoAtivo: true };
 const NADA = { temDescricao: false, temEndereco: false, temContato: false, temFoto: false, temServicoAtivo: false };
@@ -132,7 +133,7 @@ const PRONTO: Cenario = {
   jornadas: new Map([[ANA.id, JORNADA], [BIA.id, JORNADA]]),
   funcionamento: { definido: false },
   fatos: { ...NADA, temDescricao: true, temServicoAtivo: true },
-  estado: SEM_ASSINATURA,
+  estado: EM_TESTE,
   slug: 'studio-aurora',
   appUrl: APP_URL_DEMONSTRACAO,
   truncada: false,
@@ -146,6 +147,7 @@ const NOVO: Partial<Cenario> = {
   executores: [],
   jornadas: new Map(),
   fatos: NADA,
+  estado: SEM_ASSINATURA,
   proprio: null,
 };
 
@@ -161,8 +163,13 @@ const VISTAS = {
   pronto: {},
   completo: COMPLETO,
   novo: NOVO,
-  meio: { ...NOVO, profissionais: [ANA] },
-  'causa-servico': { ...NOVO, profissionais: [ANA, CARLA], fatos: { ...NADA, temServicoAtivo: true } },
+  meio: { ...NOVO, estado: EM_TESTE, profissionais: [ANA] },
+  'causa-servico': {
+    ...NOVO,
+    estado: EM_TESTE,
+    profissionais: [ANA, CARLA],
+    fatos: { ...NADA, temServicoAtivo: true },
+  },
   'causa-jornada': { itens: [], executores: [ANA.id], jornadas: new Map([[BIA.id, JORNADA]]), proprio: null },
   'causa-funcionamento': { itens: [], funcionamento: { definido: true, semana: semana(19 * 60, 22 * 60) } },
   pendente: { ...COMPLETO, itens: [], estado: assinatura('pendente') },

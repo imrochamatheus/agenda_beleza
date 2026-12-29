@@ -62,6 +62,25 @@ Não corrigi nem afrouxei esses testes: estão fora dos arquivos da demanda.
 - Tempo das duas consultas novas em volume não medido por mim (os números do `design.md` são do arquiteto).
 - Contraste e critérios V-1/V-2 devem ser remedidos quando a D-053 for unida.
 
+## Ajuste de 29/12/2026 pedido pelo dono: pagamento como primeiro passo
+
+- `decidirPassos` devolve sempre 4 essenciais: `assinatura`, `profissional`, `servico`, `jornada`. `assinatura` está feito fora de
+  `sem_assinatura` e `pendente`; a causa `assinatura_pendente` só existe em `pendente`. O opcional `teste` foi removido.
+- `configurado` não mudou (três cadastros): sem assinatura a página pública aceita reservas e a frase do link continua dizendo isso.
+- Só apresentação: política, `TABELA_CAPACIDADES` e página pública intactas.
+- Vitrine: `novo` sem assinatura (0 de 4); as demais vistas que eram `sem_assinatura` passaram a `em_teste`. O estado
+  "3 de 4, falta só o pagamento" sem assinatura não tem vista própria: é coberto no unitário e na integração.
+- Os testes mudaram porque o requisito mudou. Resultados:
+
+| Comando | Resultado |
+|---|---|
+| lint, typecheck, build | passaram |
+| Unitários de `src/server/painel`, `src/app/painel`, `src/app/dev/painel`, `src/config` e `src/components` | 568 passaram |
+| Integração `tests/integration/painel` e `tests/integration/politica` | 427 passaram |
+| E2E `painel-inicio*` (vitrine, sem JS e banco) | 36 passaram |
+
+Suíte inteira e cobertura não foram executadas de novo. As capturas de `capturas/` são anteriores a este ajuste.
+
 ## Parágrafo proposto para o `CLAUDE.md`
 
 > D-054 added the panel home at `/painel` (read-only; no migration, env or action): `src/server/painel/` (`lerInicio`, with a constant SQL count per role, manager 11 and professional 8; the pure `passos.ts` for the essential and optional set-up steps, manager only; `endereco.ts`, the public address from the origin of `APP_URL`, or a relative path without "Copiar link" when it is invalid), `Repos.inicio` (`src/server/repos/inicio.ts`, two single-statement reads), `estadoEfetivoDaRequisicao` (`src/server/assinatura/estado-da-requisicao.ts`, React `cache` shared with `AvisoDoPlano`, so the salon state is read once per GET; the dedupe works only in a real render, not in Vitest) and the UI in `src/app/painel/_inicio/` (up to 8 upcoming items, day conditions, each block degrading on its own); the agenda view gained `bloqueiosDoSalao`, `RoteiroDoDia` gained the optional `cliente`/`href` and the `falha` variant, and `LinkBotao` moved to `src/components/ui/`; showcase `/dev/painel?vista=…` (20 views). Tests: `tests/integration/painel/`, `e2e/painel-inicio*.spec.ts`.

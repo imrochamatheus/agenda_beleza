@@ -226,13 +226,20 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     const m = vista('novo');
     expect(m.saudacao).toBe('Olá, Helena');
     expect(m.passos).toEqual({
-      progresso: '0 de 3 passos prontos',
+      progresso: '0 de 4 passos prontos',
       itens: [
+        {
+          chave: 'assinatura',
+          titulo: 'Informar o meio de pagamento',
+          estado: 'atual',
+          texto: 'Comece os 30 dias grátis. A cobrança só vem depois do teste.',
+          acao: { rotulo: 'Ir para Assinatura', href: '/painel/assinatura' },
+        },
         {
           chave: 'profissional',
           titulo: 'Cadastrar quem atende',
-          estado: 'atual',
-          texto: 'Se você também atende, use “Eu também atendo” na página de profissionais.',
+          estado: 'pendente',
+          texto: null,
           acao: { rotulo: 'Ir para Profissionais', href: '/painel/profissionais' },
         },
         { chave: 'servico', titulo: 'Cadastrar um serviço', estado: 'pendente', texto: null, acao: { rotulo: 'Ir para Serviços', href: '/painel/servicos' } },
@@ -241,7 +248,7 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     });
     expect(m.opcionais).toEqual([]);
     expect(m.dia.acoes.novaReserva).toEqual({ href: '/dev/reserva-nova?data=2026-12-28', primaria: false });
-    expect(m.pagina!.frase).toBe('A página está no ar, mas ainda não oferece horários. Conclua os passos para abrir as reservas.');
+    expect(m.pagina!.frase).toBe('A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.');
   });
 
   const passo = (v: Vista, chave: string) => vista(v).passos!.itens.find((p) => p.chave === chave)!;
@@ -264,14 +271,40 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     });
     // Um candidato, no passo ainda não atual: o destino é a jornada dele, sem texto.
     expect(passo('meio', 'jornada')).toMatchObject({ estado: 'pendente', texto: null, acao: { href: '/painel/profissionais/demo-ana/jornada' } });
-    expect(vista('meio').passos!.itens.map((p) => p.estado)).toEqual(['feito', 'atual', 'pendente']);
+    expect(vista('meio').passos!.itens.map((p) => p.estado)).toEqual(['feito', 'feito', 'atual', 'pendente']);
+  });
+
+  it('com o pagamento informado, o passo atual é cadastrar quem atende, com a explicação', () => {
+    const { dados: novo } = demonstrar('novo');
+    const passos = novo.gestor!.passos!;
+    const essenciais = passos.essenciais.map((p) => ({ ...p, feito: p.chave === 'assinatura' }));
+    const m = montar({ ...novo, gestor: { ...novo.gestor!, passos: { ...passos, essenciais } } });
+    expect(m.passos!.progresso).toBe('1 de 4 passos prontos');
+    expect(m.passos!.itens[1]).toMatchObject({
+      chave: 'profissional',
+      estado: 'atual',
+      texto: 'Se você também atende, use “Eu também atendo” na página de profissionais.',
+    });
+  });
+
+  it('sem assinatura e com os três cadastros: 3 de 4, pagamento atual, página aberta e sem opcionais', () => {
+    const { dados: pronto } = demonstrar('pronto');
+    const estado = decidirEstadoEfetivo({ suspensoManualEm: null, assinatura: null }, AGORA);
+    const passos = pronto.gestor!.passos!;
+    const essenciais = passos.essenciais.map((p) => ({ ...p, feito: p.chave !== 'assinatura' }));
+    const m = montar({ ...pronto, estado, gestor: { ...pronto.gestor!, passos: { ...passos, essenciais } } });
+    expect(m.passos!.progresso).toBe('3 de 4 passos prontos');
+    expect(m.passos!.itens.map((p) => p.estado)).toEqual(['atual', 'feito', 'feito', 'feito']);
+    expect(m.passos!.itens[0].titulo).toBe('Informar o meio de pagamento');
+    expect(m.pagina!.frase).toBe('A página está aberta para reservas. Envie este endereço às suas clientes.');
+    expect(m.opcionais).toEqual([]);
+    expect(m.dia.acoes.novaReserva!.primaria).toBe(false);
   });
 
   it('CA-6: prontos com opcionais; completo sem nada', () => {
     const pronto = vista('pronto');
     expect(pronto.passos).toBeNull();
     expect(pronto.opcionais).toEqual([
-      { chave: 'teste', rotulo: 'Iniciar o teste grátis', href: '/painel/assinatura', apoio: '30 dias sem cobrança.' },
       { chave: 'perfil', rotulo: 'Completar o perfil', href: '/painel/configuracoes/perfil', apoio: 'Falta: endereço e telefone ou WhatsApp.' },
       {
         chave: 'funcionamento',
@@ -303,9 +336,9 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     }
     const pendente = vista('pendente').passos!;
     expect(pendente.progresso).toBe('3 de 4 passos prontos');
-    expect(pendente.itens[3]).toEqual({
+    expect(pendente.itens[0]).toEqual({
       chave: 'assinatura',
-      titulo: 'Ativar a assinatura',
+      titulo: 'Informar o meio de pagamento',
       estado: 'atual',
       texto: 'O agendamento abre quando a assinatura é ativada.',
       acao: { rotulo: 'Ir para Assinatura', href: '/painel/assinatura' },

@@ -31,12 +31,14 @@ const NOVO: EntradaDosPassos = {
   situacao: 'sem_assinatura',
 };
 const feitos = (e: EntradaDosPassos) => decidirPassos(e).essenciais.map((p) => p.feito);
-const jornada = (e: EntradaDosPassos) => decidirPassos(e).essenciais[2];
+const EM_TESTE = { situacao: 'em_teste' } as const;
+const jornada = (e: EntradaDosPassos) => decidirPassos(e).essenciais[3];
 
 describe('passos essenciais (RN-16)', () => {
-  it('CA-1: salão novo, 0 de 3, na ordem profissional, serviço, jornada, sem causa', () => {
+  it('CA-1: salão novo, 0 de 4, na ordem assinatura, profissional, serviço, jornada, sem causa', () => {
     const d = decidirPassos(NOVO);
     expect(d.essenciais).toEqual([
+      { chave: 'assinatura', feito: false, causa: null, profissionalId: null },
       { chave: 'profissional', feito: false, causa: null, profissionalId: null },
       { chave: 'servico', feito: false, causa: null, profissionalId: null },
       { chave: 'jornada', feito: false, causa: null, profissionalId: null },
@@ -45,23 +47,32 @@ describe('passos essenciais (RN-16)', () => {
   });
 
   it('CA-2: cada avanço conclui um passo; o último configura o salão', () => {
-    const um = { ...NOVO, profissionaisAtivos: ['ana'] };
-    expect(feitos(um)).toEqual([true, false, false]);
+    const pago = { ...NOVO, ...EM_TESTE };
+    expect(feitos(pago)).toEqual([true, false, false, false]);
+    const um = { ...pago, profissionaisAtivos: ['ana'] };
+    expect(feitos(um)).toEqual([true, true, false, false]);
     expect(jornada(um).profissionalId).toBe('ana');
     const dois = { ...um, executores: ['ana'], fatos: { ...um.fatos, temServicoAtivo: true } };
-    expect(feitos(dois)).toEqual([true, true, false]);
+    expect(feitos(dois)).toEqual([true, true, true, false]);
+    expect(decidirPassos(dois).configurado).toBe(false);
     const tres = { ...dois, jornadas: new Map([['ana', MANHA]]) };
-    expect(feitos(tres)).toEqual([true, true, true]);
+    expect(feitos(tres)).toEqual([true, true, true, true]);
     expect(decidirPassos(tres).configurado).toBe(true);
+  });
+
+  it('sem assinatura e com os três cadastros: 3 de 4, e já configurado (recebe reservas)', () => {
+    const e = { ...PRONTO, situacao: 'sem_assinatura' } as const;
+    expect(feitos(e)).toEqual([false, true, true, true]);
+    expect(decidirPassos(e).configurado).toBe(true);
   });
 
   it('sem serviço ofertável basta a jornada de alguém ativo, e o funcionamento não entra', () => {
     const e = { ...PRONTO, executores: [], funcionamento: { definido: true, semana: VAZIA } as const };
-    expect(feitos(e)).toEqual([true, false, true]);
+    expect(feitos(e)).toEqual([true, true, false, true]);
   });
 
-  it('CA-3: serviço ativo sem quem faça → passo 2 pendente com a causa', () => {
-    expect(decidirPassos({ ...PRONTO, executores: [] }).essenciais[1]).toEqual({
+  it('CA-3: serviço ativo sem quem faça → passo do serviço pendente com a causa', () => {
+    expect(decidirPassos({ ...PRONTO, executores: [] }).essenciais[2]).toEqual({
       chave: 'servico',
       feito: false,
       causa: 'servico_sem_executor',
@@ -93,9 +104,9 @@ describe('passos essenciais (RN-16)', () => {
     expect(jornada(e)).toEqual({ chave: 'jornada', feito: true, causa: null, profissionalId: null });
   });
 
-  it('CA-6: sem profissional ativo o primeiro passo volta a pendente', () => {
+  it('CA-6: sem profissional ativo os cadastros voltam a pendente; a assinatura continua feita', () => {
     const d = decidirPassos({ ...PRONTO, profissionaisAtivos: [], executores: [] });
-    expect(d.essenciais.map((p) => p.feito)).toEqual([false, false, false]);
+    expect(d.essenciais.map((p) => p.feito)).toEqual([true, false, false, false]);
     expect(d.configurado).toBe(false);
   });
 });
@@ -103,21 +114,26 @@ describe('passos essenciais (RN-16)', () => {
 describe('CA-7: situação da assinatura', () => {
   it.each(Object.keys(TABELA_CAPACIDADES) as SituacaoOperacional[])('%s', (situacao) => {
     const d = decidirPassos({ ...PRONTO, situacao });
-    const chaves = d.essenciais.map((p) => p.chave);
-    expect(chaves.includes('assinatura')).toBe(situacao === 'pendente');
-    expect(d.recomendados.includes('teste')).toBe(situacao === 'sem_assinatura');
+    expect(d.essenciais.map((p) => p.chave)).toEqual(['assinatura', 'profissional', 'servico', 'jornada']);
+    expect(d.essenciais[0]).toEqual({
+      chave: 'assinatura',
+      feito: situacao !== 'sem_assinatura' && situacao !== 'pendente',
+      causa: situacao === 'pendente' ? 'assinatura_pendente' : null,
+      profissionalId: null,
+    });
+    expect(d.recomendados).toEqual([]);
     expect(d.configurado).toBe(true);
-    // Todos os essenciais feitos ⇔ agendar permitido, entre os estados em que se pode configurar.
-    if (TABELA_CAPACIDADES[situacao].configurar) {
-      expect(d.essenciais.every((p) => p.feito)).toBe(TABELA_CAPACIDADES[situacao].agendar);
-    }
+    // Entre os estados em que se pode configurar, tudo feito implica agendar permitido. A volta só não vale em
+    // `sem_assinatura`, que recebe reservas com o pagamento ainda por informar.
+    const { configurar, agendar } = TABELA_CAPACIDADES[situacao];
+    if (configurar) expect(d.essenciais.every((p) => p.feito)).toBe(agendar && situacao !== 'sem_assinatura');
   });
 });
 
 describe('recomendados (RN-19)', () => {
   it('todos pendentes, na ordem, e o que falta no perfil', () => {
-    const d = decidirPassos({ ...NOVO, situacao: 'sem_assinatura' });
-    expect(d.recomendados).toEqual(['teste', 'perfil', 'funcionamento', 'fotos']);
+    const d = decidirPassos(NOVO);
+    expect(d.recomendados).toEqual(['perfil', 'funcionamento', 'fotos']);
     expect(d.faltaNoPerfil).toEqual(['descricao', 'endereco', 'contato']);
   });
 
