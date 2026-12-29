@@ -57,6 +57,7 @@ const detalhe = (p: Partial<DetalheDaReserva> = {}): DetalheDaReserva => ({
   status: 'confirmado',
   origem: 'equipe',
   temFalhaDeMensagem: false,
+  remarcadaPeloLinkEm: null,
   itens: ITENS,
   total: { centavos: 13000, servicos: 2, rotulo: 'reserva' },
   temItemCancelado: true,

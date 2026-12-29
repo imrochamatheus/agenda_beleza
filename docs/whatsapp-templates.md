@@ -14,21 +14,29 @@ posicionais de texto.
 
 ## `lembrete` (`WHATSAPP_TEMPLATE_LEMBRETE`, sugestão `agenda_lembrete`)
 
-Texto: `Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}.`
+Texto (o último trecho fica em linha própria):
+
+```text
+Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}
+
+Até lá!
+```
 
 Ordem das variáveis: lembrete: salao, data, itens, contato
 
-Exemplo: `Studio Aurora`, `12/12/2026`, `09:00 Escova com Ana; 10:00 Hidratação com Bia`, `(71) 99999-0000`.
+Exemplo: `Studio Aurora`, `12/12/2026`, `09:00 Escova com Ana; 10:00 Hidratação com Bia`, `(71) 99999-0000 ou mude pelo link
+https://exemplo.com.br/studio-aurora/remarcar/abc123`. Envie à Meta o exemplo **com** o link: é a forma normal da mensagem.
 
 - Sai 24 h antes do primeiro serviço confirmado (`LEMBRETE_ANTECEDENCIA_HORAS`) e lista só os serviços ainda confirmados
   no envio, em ordem de início, numa linha só.
-- `contato` é o WhatsApp do salão, senão o telefone, senão o endereço da página dele. Quando existir o link de
-  remarcação, vai como `<número> ou <link>`, sem mudar o modelo.
+- `contato` é o WhatsApp do salão, senão o telefone, senão o endereço da página dele. Com o link de
+  remarcação (D-058), vai como `<número> ou mude pelo link <link>`, no mesmo parâmetro: uma única aprovação cobre a
+  mensagem com e sem link. O link sai de `gerarLinkRemarcacao` e falta quando a reserva já não pode mudar por ele
+  (menos de 2 horas antes, salão suspenso); nesse caso vai só o número.
 - Aprove o modelo **antes** de publicar a versão: sem a variável, o modo real não inicia. Um modelo aprovado com o texto
   anterior (três variáveis) falha de forma permanente (`parametros_invalidos`), sem alterar a reserva.
-- O texto termina em variável seguida de ponto. A Meta recusa variável no fim do texto; com pontuação depois dela é
-  aceito segundo a [Twilio](https://twilio.com/docs/whatsapp/tutorial/message-template-approvals-statuses), sem
-  confirmação na Meta. Se recusar, acrescente uma frase curta ao fim.
+- "Até lá!" existe por dois motivos: a Meta recusa modelo que termina em variável, e a quebra de linha deixa o link sem
+  ponto colado no fim.
 
 O nome acima é uma sugestão; o que valer na Meta vai na variável (`^[a-z0-9_]{1,512}$`).
 

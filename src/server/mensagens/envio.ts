@@ -157,7 +157,7 @@ export async function enviarMensagem(
       link:
         // Só no WhatsApp: o e-mail da cliente não é verificado, e o link permite alterar a reserva.
         destino.canal === 'whatsapp'
-          ? await produzirLinkRemarcacao(deps.gerarLinkRemarcacao, alvo.salaoId, inicio.reservaId)
+          ? await produzirLinkRemarcacao(deps.gerarLinkRemarcacao, alvo.salaoId, inicio.reservaId, () => deps.log('mensagem.link_remarcacao_falhou', { mensagemId }))
           : null,
     });
     const dados = { salaoNome: c.salaoNome, fuso: c.fuso, itens: c.itens, revisao: inicio.revisao, contato, link };
@@ -228,16 +228,18 @@ async function produzirLink(gerar: GeradorLinkAvaliacao | undefined, salaoId: st
   return link;
 }
 
-/** Nunca falha a mensagem: o lembrete é útil mesmo sem o link. A causa do erro é descartada, pois pode contê-lo. */
+/** Nunca falha a mensagem: o lembrete é útil mesmo sem o link. Avisa que o gerador falhou, sem a causa, que pode conter o link. */
 async function produzirLinkRemarcacao(
   gerar: GeradorLinkRemarcacao | undefined,
   salaoId: string,
   reservaId: string,
+  aoFalhar: () => void,
 ): Promise<string | null> {
   if (!gerar) return null;
   try {
     return linkUtilizavel(await gerar(contextoDeSistema(salaoId, ORIGEM), reservaId));
   } catch {
+    aoFalhar();
     return null;
   }
 }

@@ -55,3 +55,13 @@ Matheus: "lembrete pelo whatsapp, avaliação por e-mail [...] e confirmação n
 - **Furos do design-2, decididos:** (1) manter L-5 (quem marca com menos de 27 h não recebe lembrete); levar a Matheus. (2) Consentimento diz "por WhatsApp ou e-mail" para o lembrete. (3) Aceites antigos: aceito, o produto ainda não foi publicado. (4) Autenticação SMTP recusada é temporária no pipeline. (5) Hash refeito depois do rebase.
 - **Junção com a D-057 (PR 119):** versão dos termos passa a `2026-12-31-provisorio` e `VERSAO_COM_LEMBRETE` a `2026-12-31`, porque a D-057 usou a 30. A migração temporária saiu.
 - **E-5 revisto:** o link de remarcação vai só no lembrete por WhatsApp. O e-mail não é verificado e quem souber o telefone pode trocá-lo; ele não pode levar um link que altera a reserva.
+
+## Adendo de 29/12/2026: link ligado
+
+A página da D-058 (PR 120) entrou neste branch. Substitui C-5 e C-6 no que diferir:
+
+- `src/worker/handlers/whatsapp-reserva.ts` usa `gerarLinkRemarcacao` (D-058) por padrão. O link vai só no WhatsApp, em
+  `contato`, como `<número> ou mude pelo link <link>`; com `null` ou erro, vai só o número.
+- O modelo passa a terminar em "Até lá!", em linha própria, para a Meta não recusar variável no fim e para o link não sair
+  com ponto colado. O texto em vigor está em `docs/whatsapp-templates.md`; uma aprovação serve com e sem link.
+- Ordem de entrada na main: PR 115, PR 119, PR 120, PR 121.

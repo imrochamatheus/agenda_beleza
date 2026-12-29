@@ -80,12 +80,51 @@ export function MarcaDeFalha({ variante }: { variante: 'grade' | 'lista' }) {
   );
 }
 
+export const TEXTO_PELO_LINK = 'Remarcado pelo link';
+
+/** D-058: a marca não aparece em item cancelado. */
+export const mostraMarcaDoLink = (b: Pick<BlocoDaAgenda, 'status' | 'remarcadaPeloLinkEm'>): boolean =>
+  b.remarcadaPeloLinkEm !== null && b.status !== 'cancelado';
+
+/**
+ * Marca da remarcação feita pela pessoa (D-058): seta circular na cor do texto do bloco. Mesmo esquema da
+ * `MarcaDeFalha`: dentro do link e, na grade, sobreposta no canto (à esquerda do triângulo, se houver falha).
+ */
+export function MarcaDoLink({ variante, comFalha = false }: { variante: 'grade' | 'lista'; comFalha?: boolean }) {
+  const seta = (
+    <svg className={`${estilos.marcaIcone} ${estilos.setaDoLink}`} viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+      <path d="M14.6 6.2A6.3 6.3 0 1 0 15.3 9.6" />
+      <path d="M15.2 2.4v4.2H11" />
+    </svg>
+  );
+  if (variante === 'grade') {
+    return (
+      <span className={`${estilos.marcaFalha}${comFalha ? ` ${estilos.antesDaFalha}` : ''}`} data-marca="link">
+        {seta}
+        <span className={estilos.somenteLeitor}>{TEXTO_PELO_LINK}. </span>
+      </span>
+    );
+  }
+  return (
+    <span className={estilos.linhaFalha}>
+      <span className={`${estilos.marcaLista} ${estilos.marcaListaLink}`}>
+        {seta}
+        {TEXTO_PELO_LINK}
+      </span>
+    </span>
+  );
+}
+
 /** Bloco de um ITEM na grade do dia; cor e borda pelo status do item; a falha de mensagem é da reserva. */
 export function EventoDoBloco({ bloco, faixa, href, estiloExtra }: PropsBloco) {
-  const classe = `${estilos.evento} ${estilos[bloco.status]}${bloco.temFalhaDeMensagem ? ` ${estilos.comFalha}` : ''}`;
+  const falha = bloco.temFalhaDeMensagem;
+  const link = mostraMarcaDoLink(bloco);
+  const respiro = falha && link ? ` ${estilos.comDuasMarcas}` : falha || link ? ` ${estilos.comFalha}` : '';
+  const classe = `${estilos.evento} ${estilos[bloco.status]}${respiro}`;
   return (
     <a className={classe} href={href} style={estiloExtra} data-item={bloco.itemId}>
-      {bloco.temFalhaDeMensagem ? <MarcaDeFalha variante="grade" /> : null}
+      {falha ? <MarcaDeFalha variante="grade" /> : null}
+      {link ? <MarcaDoLink variante="grade" comFalha={falha} /> : null}
       <ConteudoDoBloco bloco={bloco} faixa={faixa} />
     </a>
   );

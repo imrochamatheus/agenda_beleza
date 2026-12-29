@@ -34,6 +34,8 @@ export type LinhaAgenda = {
   duracaoMin: number;
   /** Há mensagem `falhou` VIGENTE na reserva (`PREDICADO_VIGENTE`). */
   temFalhaDeMensagem: boolean;
+  /** Última remarcação feita pela pessoa, pelo link (D-058); null = nenhuma. Vale para a reserva inteira. */
+  remarcadaPeloLinkEm: Date | null;
   /** "n de N" entre os itens não cancelados da reserva (só com `comPosicao`; null caso contrário). */
   posicao: { n: number; de: number } | null;
 };
@@ -64,6 +66,7 @@ export type DetalheAgendaDTO = {
   status: StatusReserva;
   origem: OrigemReserva;
   temFalhaDeMensagem: boolean;
+  remarcadaPeloLinkEm: Date | null;
   /** Por (inicio, id). Com `profissionalId`, só os itens dele. */
   itens: ItemDoDetalheDTO[];
 };
@@ -102,6 +105,7 @@ type LinhaBruta = {
   preco_centavos: number;
   duracao_min: number;
   tem_falha_mensagem: boolean;
+  remarcada_pelo_link_em: Date | null;
   posicao_n: number | null;
   posicao_de: number | null;
 };
@@ -110,6 +114,10 @@ type LinhaBruta = {
 const TEM_FALHA = Prisma.sql`EXISTS (SELECT 1 FROM mensagem m
            WHERE m.salao_id = r.salao_id AND m.reserva_id = r.id AND m.estado = 'falhou'
              AND ${PREDICADO_VIGENTE})`;
+
+/** D-058: usa o UNIQUE (salao_id, reserva_id, revisao) da tabela. Exige o alias `r`. */
+const REMARCADA_PELO_LINK = Prisma.sql`(SELECT max(x.criado_em) FROM reserva_remarcacao_cliente x
+           WHERE x.salao_id = r.salao_id AND x.reserva_id = r.id)`;
 
 /** "n de N" (dba.md Q7): subconsultas correlacionadas pelo UNIQUE (salao_id, reserva_id, …) de reserva_item. */
 const POSICAO = Prisma.sql`
@@ -147,6 +155,7 @@ export function consultaAgenda(
            i.inicio, i.fim, i.status::text AS status, r.origem::text AS origem, i.encaixe,
            s.nome AS servico_nome, i.preco_centavos, i.duracao_min,
            ${TEM_FALHA} AS tem_falha_mensagem,
+           ${REMARCADA_PELO_LINK} AS remarcada_pelo_link_em,
            ${comPosicao ? POSICAO : SEM_POSICAO}
       FROM reserva_item i
       JOIN reserva r ON r.salao_id = i.salao_id AND r.id = i.reserva_id
@@ -180,6 +189,7 @@ function deLinha(l: LinhaBruta): LinhaAgenda {
     precoCentavos: l.preco_centavos,
     duracaoMin: l.duracao_min,
     temFalhaDeMensagem: l.tem_falha_mensagem,
+    remarcadaPeloLinkEm: l.remarcada_pelo_link_em,
     posicao,
   };
 }
@@ -210,6 +220,7 @@ type DetalheBruto = {
   status: StatusReserva;
   origem: OrigemReserva;
   tem_falha_mensagem: boolean;
+  remarcada_pelo_link_em: Date | null;
   itens: ItemBruto[];
 };
 
@@ -247,6 +258,7 @@ export function criarRepoAgenda(db: Executor): RepoAgenda {
                (c.anonimizada_em IS NOT NULL) AS cliente_anonimizada, r.inicio, r.fim,
                r.status::text AS status, r.origem::text AS origem,
                ${TEM_FALHA} AS tem_falha_mensagem,
+           ${REMARCADA_PELO_LINK} AS remarcada_pelo_link_em,
                COALESCE((SELECT json_agg(json_build_object(
                                   'id', i.id, 'servico_id', i.servico_id, 'servico_nome', s.nome,
                                   'profissional_id', i.profissional_id, 'profissional_nome', p.nome,
@@ -277,6 +289,7 @@ export function criarRepoAgenda(db: Executor): RepoAgenda {
         status: l.status,
         origem: l.origem,
         temFalhaDeMensagem: l.tem_falha_mensagem,
+    remarcadaPeloLinkEm: l.remarcada_pelo_link_em,
         itens: l.itens.map((i) => ({
           id: i.id,
           servicoId: i.servico_id,

@@ -53,6 +53,8 @@ const MIGRACOES = [
   '20261229000000_tipo_mensagem_lembrete',
   '20261229000100_reserva_confirmada_inicio',
   '20261229000200_mensagem_canal',
+  // D-058: remarcação pelo link (docs/demandas/D-058/dba.md).
+  '20261230120000_reserva_remarcacao_cliente',
 ];
 
 describe('CA-17: a guarda roda antes de qualquer conexão (prepararExecucao)', () => {

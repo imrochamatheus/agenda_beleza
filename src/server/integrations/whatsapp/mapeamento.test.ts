@@ -21,7 +21,7 @@ const CONFIG: ConfigWhatsAppReal = {
   modelos: { lembrete: 'm_lemb' },
 };
 const ITENS = '09:00 Escova com Ana; 10:00 Hidratação com Bia';
-const CONTATO = '(11) 98765-4321 ou https://x.com.br/a/b';
+const CONTATO = '(11) 98765-4321 ou mude pelo link https://x.com.br/a/b';
 const BASE = { salao: 'Studio Aurora', data: '12/12/2026', itens: ITENS, contato: CONTATO };
 const e = (modelo: (typeof MODELOS_WHATSAPP)[number], parametros: Record<string, string> = BASE) => ({
   destinatarioE164: '+5511987654321',

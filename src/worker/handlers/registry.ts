@@ -1,4 +1,5 @@
 import { assinaturaPrazos } from './assinatura-prazos';
+import { avisoRemarcacao } from './aviso-remarcacao';
 import { exemplo } from './exemplo';
 import { lembretes } from './lembretes';
 import { limparRateLimit } from './limpar-rate-limit';
@@ -14,4 +15,5 @@ export const REGISTRO: readonly DefinicaoFila[] = [
   reconciliarMensagens,
   limparRateLimit,
   lembretes,
+  avisoRemarcacao,
 ];

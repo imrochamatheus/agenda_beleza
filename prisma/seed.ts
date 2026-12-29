@@ -22,7 +22,7 @@ import { CREDENCIAIS_DEMO, emailDemo, type SalaoSpec } from './seed/dados';
 import { ALT_DA_FOTO, chaveDaFotoDeDemonstracao, gerarPngDeDemonstracao } from './seed/fotos';
 import { SALAO_A } from './seed/salao-a';
 import { SALAO_B } from './seed/salao-b';
-import { SALOES_E2E_RESERVAS, salaoE2eReservas, salaoE2eSuspenso, SLUG_E2E_SUSPENSO } from './seed/complemento-e2e';
+import { SALOES_E2E_RESERVAS, salaoE2eRemarcar, salaoE2eReservas, salaoE2eSuspenso, SLUG_E2E_SUSPENSO } from './seed/complemento-e2e';
 import { ids, planejar } from './seed/plano';
 
 export { CREDENCIAIS_DEMO } from './seed/dados';
@@ -356,7 +356,7 @@ export async function semear(
  */
 export async function semearComplementoE2E(deps: DepsSemente): Promise<{ salaoSuspensoSlug: string; slugsReservas: string[] }> {
   const reservas = Array.from({ length: SALOES_E2E_RESERVAS }, (_, i) => salaoE2eReservas(i + 1));
-  await semearSaloes(deps, [...reservas, salaoE2eSuspenso()]);
+  await semearSaloes(deps, [...reservas, salaoE2eSuspenso(), salaoE2eRemarcar()]);
   return { salaoSuspensoSlug: SLUG_E2E_SUSPENSO, slugsReservas: reservas.map((s) => s.slug) };
 }
 

@@ -290,7 +290,7 @@ describe('CB-11 e CB-13: links, corpo e endereço nunca são gravados nem regist
     await enviarEm(id, antes(inicio, A), 1, 5, A, { gerarLinkRemarcacao, log: (e, c) => logs.push([e, c]) });
     expect((await lerMensagem(id)).estado).toBe('enviada');
     const [ch] = await chamadasDaChave(`${s.reservaId}:lembrete:0`);
-    expect(ch.parametros.contato).toBe(comLink ? `(71) 99999-0000 ou ${LINK}` : '(71) 99999-0000');
+    expect(ch.parametros.contato).toBe(comLink ? `(71) 99999-0000 ou mude pelo link ${LINK}` : '(71) 99999-0000');
     expect(await tudoGravado()).not.toContain(LINK);
     expect(JSON.stringify(logs)).not.toContain(LINK);
   });

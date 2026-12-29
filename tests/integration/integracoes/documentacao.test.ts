@@ -174,7 +174,7 @@ describe('CA-25: README × .env.example × env.ts', () => {
     }
     for (const n of ['{{1}}', '{{4}}']) expect(doc).toContain(n);
     expect(doc).not.toContain('{{5}}');
-    expect(doc).toContain('Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}.');
+    expect(doc).toContain('Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}\n\nAté lá!');
     expect(doc).toContain('UTILITY');
     expect(doc).toContain('pt_BR');
     for (const codigo of CODIGOS_ERRO_WHATSAPP) expect(doc, codigo).toContain(`\`${codigo}\``);

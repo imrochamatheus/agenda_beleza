@@ -200,6 +200,7 @@ model Salao {
   avaliacoes           Avaliacao[]
   avaliacaoConvites    AvaliacaoConvite[]
   avaliacaoDenuncias   AvaliacaoDenuncia[]
+  remarcacoesCliente   ReservaRemarcacaoCliente[]
 
   @@map("salao")
 }
@@ -496,12 +497,13 @@ model Reserva {
   criadoEm        DateTime      @default(now()) @map("criado_em") @db.Timestamptz(6)
   atualizadoEm    DateTime      @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
-  salao             Salao              @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  cliente           Cliente            @relation(fields: [salaoId, clienteId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
-  itens             ReservaItem[]
-  mensagens         Mensagem[]
-  avaliacoes        Avaliacao[]
-  convitesAvaliacao AvaliacaoConvite[]
+  salao              Salao                      @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cliente            Cliente                    @relation(fields: [salaoId, clienteId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
+  itens              ReservaItem[]
+  mensagens          Mensagem[]
+  avaliacoes         Avaliacao[]
+  convitesAvaliacao  AvaliacaoConvite[]
+  remarcacoesCliente ReservaRemarcacaoCliente[]
 
   @@unique([salaoId, id])
   @@unique([salaoId, chaveRequisicao])
@@ -550,6 +552,27 @@ model ReservaItem {
   @@index([salaoId, profissionalId, inicio])
   @@index([salaoId, inicio])
   @@map("reserva_item")
+}
+
+/// D-058: uma linha por remarcação gravada pelo link da pessoa (marca do painel, limite diário e e-mail).
+/// Só ids e instantes, sem dado pessoal. CHECKs reserva_remarcacao_cliente_*_chk no SQL bruto.
+model ReservaRemarcacaoCliente {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  salaoId   String   @map("salao_id") @db.Uuid
+  reservaId String   @map("reserva_id") @db.Uuid
+  /// reserva.revisao depois da mudança.
+  revisao   Int
+  /// Itens movidos: [{ itemId, servicoId, profissionalId, inicio, fim }].
+  antes     Json
+  depois    Json
+  /// A aplicação sempre informa (relógio injetado).
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  salao   Salao   @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reserva Reserva @relation(fields: [salaoId, reservaId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([salaoId, reservaId, revisao])
+  @@map("reserva_remarcacao_cliente")
 }
 
 // ---------------------------------------------------------------------------

@@ -19,6 +19,8 @@ export const ROTAS = {
   salaoPublico: (slug: string) => `/${seg(slug)}`,
   /** Link individual do convite de avaliação (D-032): o token vai no caminho. */
   avaliar: (slug: string, token: string) => `/${seg(slug)}/avaliar/${seg(token)}`,
+  /** Link individual para remarcar (D-058): o token vai no caminho. */
+  remarcar: (slug: string, token: string) => `/${seg(slug)}/remarcar/${seg(token)}`,
   // painel
   painel: '/painel',
   agenda: '/painel/agenda',
@@ -80,6 +82,7 @@ export const ROTAS = {
   devMensagensReserva: '/dev/mensagens-reserva',
   devReservaNova: '/dev/reserva-nova',
   devReservaAcoes: '/dev/reserva-acoes',
+  devRemarcar: '/dev/remarcar',
 } as const;
 
 export type ItemNavegacao = {
@@ -166,13 +169,13 @@ function primeiroSegmento(caminho: string): string {
 
 /**
  * Primeiros segmentos de todas as rotas (exceto /[slug]) + 'api' + '_next' (RN-15).
- * Para E1.1/E2.5 recusarem slugs de salão que colidiriam com uma rota. `salaoPublico` e `avaliar`
- * (D-032) começam pelo slug do salão, não por um segmento fixo: ficam de fora.
+ * Para E1.1/E2.5 recusarem slugs de salão que colidiriam com uma rota. `salaoPublico`, `avaliar`
+ * (D-032) e `remarcar` (D-058) começam pelo slug do salão, não por um segmento fixo: ficam de fora.
  */
 export const SEGMENTOS_RESERVADOS: ReadonlySet<string> = new Set(
   [
     ...Object.entries(ROTAS)
-      .filter(([chave]) => chave !== 'salaoPublico' && chave !== 'avaliar')
+      .filter(([chave]) => chave !== 'salaoPublico' && chave !== 'avaliar' && chave !== 'remarcar')
       .map(([, rota]) => (typeof rota === 'function' ? (rota as (x: string) => string)('x') : rota))
       .map(primeiroSegmento)
       .filter((s) => s !== ''),

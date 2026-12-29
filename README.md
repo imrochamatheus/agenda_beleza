@@ -460,6 +460,16 @@ Entrega da D-030 (E3.5), refeita **por serviço** na D-050 (E3.6): cada serviço
 - **E2E:** `npx playwright test e2e/termos-privacidade.spec.ts e2e/consentimento.spec.ts e2e/consentimento-sem-js.spec.ts` (build prévio e porta 3000 livre).
 - **Estabilidade:** `for i in $(seq 10); do npx vitest run --project integration tests/integration/consentimento/concorrencia.test.ts || break; done`; fuso: `for tz in UTC America/Sao_Paulo; do TZ=$tz npx vitest run src/server/consentimento src/config/termos.test.ts || break; done`.
 
+## Remarcar pelo link
+
+Entrega da D-058. Migração `20261230120000_reserva_remarcacao_cliente` (parecer em `docs/demandas/D-058/dba.md`).
+
+- **Link:** `APP_URL/<slug>/remarcar/<token>`, individual por reserva, sempre o mesmo e sem tabela (HMAC com `AVALIACAO_SEGREDO`). `gerarLinkRemarcacao` (`src/server/remarcacao-publica/link.ts`) o monta; ele vai no lembrete por WhatsApp (D-056) e em nenhuma outra mensagem.
+- **Página:** mostra o agendamento e deixa escolher outro dia, horário e profissional para os mesmos serviços, com a mesma disponibilidade da página do salão; funciona sem JavaScript. Preço e duração não mudam. Até 2 horas antes, até 5 vezes por dia, e só com o salão podendo agendar; fora disso, a página só consulta. Cancelar e trocar serviços seguem com o salão.
+- **Equipe:** a reserva ganha a marca "Remarcado pelo link" na agenda e no detalhe, e o worker avisa o gestor por e-mail (fila `aviso-remarcacao`).
+- **Demonstração:** `/dev/remarcar` (`VITRINE_COMPONENTES=true`; `?vista=…`). **E2E:** `e2e/remarcar*.spec.ts` (vitrine) e `e2e/publico-remarcar.spec.ts` (banco).
+- **Estabilidade:** `for i in $(seq 10); do npx vitest run --project integration tests/integration/reservas/visita/concorrencia.test.ts || break; done`.
+
 ## Avaliações verificadas
 
 Entrega da D-032 (E4.5). Migração `20261122000000_avaliacao` (tabelas `avaliacao_convite` e `avaliacao`; parecer em `docs/demandas/D-032/dba.md`).
@@ -615,6 +625,7 @@ O worker (`src/worker/main.ts` → `src/worker/iniciar.ts`) é um processo separ
   | `assinatura-prazos` | `exclusive` | `{}` | `*/5 * * * *` | stub (E6.3) |
   | `reconciliar-mensagens` | `exclusive` | `{}` | `* * * * *` | funcional (D-024) |
   | `lembretes` | `exclusive` | `{}` | `*/5 * * * *` | funcional (D-056, ver "Mensagens para a cliente") |
+  | `aviso-remarcacao` | `exclusive` | `{ salaoId, remarcacaoId }` | — | funcional (D-058): e-mail ao gestor |
 
   No início, o worker cria as filas que faltam, recusa iniciar se a política de uma fila existente divergir (`worker.falha_inicio`, `motivo: politica_divergente`; a política é imutável), aplica o retry do ambiente (`updateQueue`), registra um consumidor por fila e sincroniza os agendamentos: cria ou atualiza os crons e remove os que não estão mais no registro. Reiniciar não duplica nada.
 - **Enfileirar** (`enfileirar(fila, payload, { chave })` de `src/server/queue/client.ts`):
@@ -679,7 +690,7 @@ Pipeline da D-024 (E7.1), com os canais da D-056. O pipeline não tem tela nem r
 
   O canal é decidido no registro, gravado em `mensagem.canal` e não muda depois. O endereço é o da cliente no momento do envio. A falta de e-mail nunca impede a operação: o detalhe da reserva mostra o motivo, para a equipe avisar por telefone. Dois lembretes registrados ao mesmo tempo na borda do limite podem passar juntos: a trava é de custo, não exata.
 - **Linhas antigas:** `confirmacao` não é mais registrada (`registrarMensagem` recusa com `RangeError`); uma `confirmacao`, `remarcacao`, `cancelamento` ou `convite_avaliacao` de WhatsApp ainda na fila termina `nao_enviada` / `canal_desativado`, sem chamar o provedor.
-- **Contato do salão:** todas as mensagens dizem com quem falar para mudar algo: o WhatsApp do salão, senão o telefone, senão a página `APP_URL/<slug>`. O link de remarcação é um gerador opcional (`gerarLinkRemarcacao`), ainda não ligado; quando existir, aparece como `<número> ou <link>`.
+- **Contato do salão:** todas as mensagens dizem com quem falar para mudar algo: o WhatsApp do salão, senão o telefone, senão a página `APP_URL/<slug>`. O lembrete por WhatsApp leva também o link individual para remarcar (D-058, `gerarLinkRemarcacao`), como `<número> ou mude pelo link <link>`; ele vale até 2 horas antes e só falta quando a reserva já não pode mudar por ele. Os e-mails não levam o link, porque o e-mail da cliente não é verificado.
 
 - **Tipos e chave:** `remarcacao`, `cancelamento`, `convite_avaliacao` e `lembrete` (`confirmacao` só em linhas antigas). Uma mensagem por `reserva:tipo:revisao` (`<reservaId>:<tipo>:<revisao>`): é a `UNIQUE` do banco, a `singletonKey` do pg-boss e a chave de idempotência entregue ao adaptador. Revisões: `confirmacao` e `convite_avaliacao` = 0; `remarcacao` e `cancelamento` = `reserva.revisao` (≥ 1: desde a D-050 remarcar um serviço, cancelar um serviço e "Cancelar todos" incrementam a revisão antes de registrar, e `reserva_item.revisao` guarda a revisão da última mudança de cada serviço).
 - **Estados:** `pendente` → `enviando` → `enviada`; `falhou` (só sai por reenvio manual); `nao_enviada` (sem consentimento da finalidade, sem e-mail, limite do mês, fora do prazo ou canal desativado); `substituida` (obsoleta ou trocada por evento posterior); `cancelada_anonimizacao` (cliente anonimizada). `enviada`, `nao_enviada`, `substituida` e `cancelada_anonimizacao` são finais.
@@ -738,7 +749,7 @@ Entrega da D-027 (E4.2). Sem migração. Módulo `src/server/protecao/` sobre `r
 |---|---|---|
 | `TRUSTED_PROXY_HOPS` | `0` | 0 a 10. `0` ignora `X-Forwarded-For`; o App Router não expõe o IP do socket, então **todos caem no balde `desconhecido`** (limite global). Atrás de proxy/CDN, informe quantos (ex.: `1`): vale a N-ésima entrada de `X-Forwarded-For` contada da direita. Valor inválido falha no `check-env` |
 | `RATE_LIMIT_SEGREDO` | vazio | HMAC das chaves por número (mínimo 32 caracteres). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. Trocá-lo zera as contagens por número |
-| `AVALIACAO_SEGREDO` | vazio | HMAC dos links de avaliação enviados por e-mail (mínimo 32 caracteres; app e worker). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. **Rotação invalida os links ainda não usados** (o hash gravado deixa de casar) |
+| `AVALIACAO_SEGREDO` | vazio | HMAC dos links de avaliação enviados por e-mail e dos links para remarcar que vão no lembrete (mínimo 32 caracteres; app e worker). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. **Rotação invalida os links de avaliação ainda não usados** (o hash gravado deixa de casar) **e todos os de remarcação** |
 | `ADMIN_TOTP_CHAVE` | vazio | chave AES-256-GCM (32 bytes: base64 ou 64 hex; gere com `openssl rand -base64 32`) que cifra os segredos TOTP do super admin (D-034). **Obrigatória com `NODE_ENV=production`**; o compose local traz um valor próprio. **Perder ou trocar a chave invalida todos os TOTP**: reset manual = `UPDATE usuario SET totp_segredo_cifrado = NULL, totp_ativado_em = NULL, totp_ultimo_passo = NULL WHERE papel = 'super_admin'` e novo cadastro no próximo login |
 | `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` | vazio | lidas só por `npm run superadmin:criar` (cria o super admin se não existir, imprime `criado` ou `existente`; senha de 12 a 1024 caracteres). Não são exigidas pelo `check-env` |
 | `PROTECAO_JANELA_SEGUNDOS` | `900` | janela fixa (60 a 86400); permite rajada de até 2x na virada |

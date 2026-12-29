@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PortaWhatsApp } from '@/server/integrations/whatsapp/port';
 import { ErroEnvioTemporario } from '@/server/integrations/whatsapp/port';
 import { ErroReenvioAgendado } from '@/server/mensagens/tipos';
+import { gerarLinkRemarcacao } from '@/server/remarcacao-publica/link';
 import type { RepoMensagemSistema } from '@/server/repos/mensagem-sistema';
 import type { ResultadoInicio } from '@/server/repos/tipos';
 
 import type { ContextoJob } from './tipos';
 import { criarWhatsappReserva } from './whatsapp-reserva';
+
+// O gerador real lê o banco; aqui só interessa que o handler o usa por padrão.
+vi.mock('@/server/remarcacao-publica/link', () => ({ gerarLinkRemarcacao: vi.fn(async () => 'https://plim.exemplo/s/remarcar/abc') }));
 
 const ID = '6f1c2b8e-3d4a-4b5c-9d6e-7f8091a2b3c4';
 const RESERVA = '5d2a9b1c-3e4f-4a5b-8c6d-7e8f9a0b1c2d';
@@ -54,6 +58,13 @@ describe('whatsapp-reserva (D-024)', () => {
     await expect(h.processar({ mensagemId: ID }, c)).resolves.toBeUndefined();
     expect(s.fechamentos).toEqual([{ resultado: 'sucesso', provedorMensagemId: 'w' }]);
     expect(log).toHaveBeenCalledWith('mensagem.enviada', expect.objectContaining({ mensagemId: ID, estado: 'enviada' }));
+  });
+
+  it('por padrão, o lembrete leva o link de remarcar da D-058', async () => {
+    const enviarModelo = vi.fn<PortaWhatsApp['enviarModelo']>(async () => ({ provedorMensagemId: 'w' }));
+    await criarWhatsappReserva({ sistema: sistema().sistema, whatsapp: () => ({ enviarModelo }) }).processar({ mensagemId: ID }, ctx(1).c);
+    expect(gerarLinkRemarcacao).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'sistema' }), RESERVA);
+    expect(enviarModelo.mock.calls[0][0].parametros).toMatchObject({ contato: '(11) 91234-5678 ou mude pelo link https://plim.exemplo/s/remarcar/abc' });
   });
 
   it('falha temporária com tentativas restantes lança ErroReenvioAgendado (fixo, sem causa)', async () => {

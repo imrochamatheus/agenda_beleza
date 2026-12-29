@@ -21,12 +21,12 @@ export function linkUtilizavel(link: unknown): string | null {
   }
 }
 
-/** WhatsApp do salão, senão o telefone; com link, `<número> ou <link>`. Sem número: o link, senão a página do salão. */
+/** WhatsApp do salão, senão o telefone; com link, `<número> ou mude pelo link <link>`. Sem número: o link, senão a página do salão. */
 export function montarContato(d: DadosDeContato): string {
   const numero = d.salaoWhatsapp ?? d.salaoTelefone;
   if (numero !== null) {
     const formatado = formatarTelefone(numero);
-    return d.link === null ? formatado : `${formatado} ou ${d.link}`;
+    return d.link === null ? formatado : `${formatado} ou mude pelo link ${d.link}`;
   }
   if (d.link !== null) return d.link;
   const base = d.appUrl.replace(/\/+$/, '');

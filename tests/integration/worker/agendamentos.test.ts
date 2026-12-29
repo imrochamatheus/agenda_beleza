@@ -8,7 +8,7 @@ import { REGISTRO } from '@/worker/handlers/registry';
 import { urlDoWorker } from '../../support/db';
 import { abrirBossDeTeste, fecharBoss, iniciarWorkerDeTeste } from '../../support/fila';
 
-// CA-8 (RN-16): agendamentos idempotentes em UTC e remoção de órfãos; CA-7 (parte): as 5 filas existem.
+// CA-8 (RN-16): agendamentos idempotentes em UTC e remoção de órfãos; CA-7 (parte): as 7 filas existem.
 // Roda igual com TZ=America/Sao_Paulo (o fuso do cron é sempre UTC).
 
 let boss: PgBoss;
@@ -59,6 +59,7 @@ describe('CA-8: agendamentos', () => {
     );
     expect(filas.rows).toEqual([
       { name: 'assinatura-prazos', policy: 'exclusive' },
+      { name: 'aviso-remarcacao', policy: 'exclusive' },
       { name: 'exemplo', policy: 'standard' },
       { name: 'lembretes', policy: 'exclusive' },
       { name: 'limpar-rate-limit', policy: 'exclusive' },

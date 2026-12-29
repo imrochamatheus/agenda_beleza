@@ -316,7 +316,7 @@ describe('enviarMensagem: contato e link de remarcação (D-056 CB-10, CB-11)', 
     const m = montar({ gerarLinkRemarcacao: gerar });
     await enviarMensagem(ID, tent(1), m.deps);
     expect(gerar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'sistema', salaoId: SALAO }), RESERVA);
-    expect(contatoDe(m)).toBe(`(11) 91234-5678 ou ${LINK}`);
+    expect(contatoDe(m)).toBe(`(11) 91234-5678 ou mude pelo link ${LINK}`);
     expect(JSON.stringify([m.logs, m.concluidos])).not.toContain('SEGREDO');
   });
 
@@ -325,11 +325,12 @@ describe('enviarMensagem: contato e link de remarcação (D-056 CB-10, CB-11)', 
     ['vazio', async () => ''],
     ['não http(s)', async () => 'javascript:alert(1)'],
     ['erro com o link', async () => { throw new Error(LINK); }],
-  ])('gerador que devolve %s: sai só com o número', async (_n, gerarLinkRemarcacao) => {
+  ])('gerador que devolve %s: sai só com o número', async (nome, gerarLinkRemarcacao) => {
     const m = montar({ gerarLinkRemarcacao });
     expect(await enviarMensagem(ID, tent(1), m.deps)).toBe('concluida');
     expect(contatoDe(m)).toBe('(11) 91234-5678');
     expect(JSON.stringify([m.logs, m.concluidos])).not.toContain('SEGREDO');
+    expect(m.logs.some((l) => l.evento === 'mensagem.link_remarcacao_falhou')).toBe(nome === 'erro com o link');
   });
 
   it('por e-mail (endereço não verificado) nenhum aviso pede nem leva o link', async () => {

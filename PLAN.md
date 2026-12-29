@@ -43,7 +43,7 @@ Cada salão possui uma URL pública identificada por um slug, gerado a partir do
 - A reserva feita pela página pública entra **confirmada** imediatamente, ocupa o horário e é confirmada na própria tela, sem mensagem (D-056).
 - Um agendamento registra o preço e a duração vigentes de cada serviço no momento da reserva, preservando o histórico quando o cadastro do serviço mudar. Cada serviço da reserva tem também profissional, horário e status próprios: a equipe remarca, cancela ou marca o status de um serviço sem mexer nos outros, e o gestor pode cancelar todos de uma vez.
 - Status do agendamento: `confirmado`, `cancelado`, `concluído` e `não compareceu`. A equipe marca concluído ou não compareceu após o horário.
-- A equipe pode criar reservas manualmente, remarcar e cancelar. A equipe pode fazer **encaixe** fora da jornada, fora do funcionamento do salão ou em horário bloqueado, desde que confirme um aviso explícito. Clientes solicitam mudanças diretamente ao salão; não há portal de cliente nesta versão.
+- A equipe pode criar reservas manualmente, remarcar e cancelar. A equipe pode fazer **encaixe** fora da jornada, fora do funcionamento do salão ou em horário bloqueado, desde que confirme um aviso explícito. A cliente pode **remarcar** a própria reserva por um link individual (outro dia, horário ou profissional, com os mesmos serviços, até 2 horas antes); cancelar e trocar serviços são pedidos diretamente ao salão. Não há portal de cliente nesta versão.
 - Nenhuma reserva ativa pode se sobrepor a outra do mesmo profissional, inclusive em encaixes e em tentativas concorrentes. A proteção final fica no banco de dados: constraint de exclusão do PostgreSQL (`btree_gist`, intervalo `tstzrange` por profissional, apenas para status ativos), criada por migração SQL. A interface também valida.
 - Datas são gravadas em UTC. A agenda e os horários públicos usam o fuso configurado para cada salão. O padrão inicial é `America/Sao_Paulo`.
 
@@ -91,12 +91,12 @@ Revisado pela D-056, por decisão do usuário: antes, as cinco mensagens iam por
 
 A confirmação da reserva é a própria tela: criar a reserva não envia mensagem. As demais são automáticas:
 
-1. **Lembrete, por WhatsApp:** 24 horas antes do primeiro serviço confirmado (antecedência configurável), com salão, data, os serviços confirmados e o contato do salão, para a cliente cujo aceite já cita o lembrete. Sai pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e um modelo aprovado. Limite de 300 por salão em cada mês; acima dele, vai por e-mail.
-2. **Remarcação, por e-mail:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva.
+1. **Lembrete, por WhatsApp:** 24 horas antes do primeiro serviço confirmado (antecedência configurável), com salão, data, os serviços confirmados, o número do salão e o link individual para remarcar, para a cliente cujo aceite já cita o lembrete. Sai pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e um modelo aprovado. Limite de 300 por salão em cada mês; acima dele, vai por e-mail.
+2. **Remarcação, por e-mail:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva, ou quando a cliente remarca pelo link individual.
 3. **Cancelamento, por e-mail:** quando a equipe cancela um serviço da reserva ou todos de uma vez.
 4. **Convite de avaliação, por e-mail:** após a reserva ser marcada como concluída, com o link individual de avaliação, somente com o consentimento específico da cliente.
 
-Não há agendamento nem resposta pelo WhatsApp: para mudar algo, a cliente fala com o salão pelo contato que vai na mensagem. Sem e-mail cadastrado, o aviso por e-mail não sai, a operação conclui do mesmo jeito e a equipe vê o motivo no detalhe da reserva.
+Não há agendamento nem resposta pelo WhatsApp: para mudar algo, a cliente fala com o salão pelo contato que vai na mensagem ou abre o link do lembrete, que vale até 2 horas antes. Sem e-mail cadastrado, o aviso por e-mail não sai, a operação conclui do mesmo jeito e a equipe vê o motivo no detalhe da reserva.
 
 Solicitar consentimento para as mensagens no formulário público, com caixa separada e opcional para o convite de avaliação.
 

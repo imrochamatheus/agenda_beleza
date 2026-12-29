@@ -41,6 +41,9 @@ export type NovaPosicaoDoItem = {
   agora: Date;
 };
 
+/** Destino de um item na remarcação da visita inteira (D-058): serviço, preço e duração não mudam. */
+export type DestinoDoItem = { itemId: string; profissionalId: string; inicio: Date; fim: Date; ocupadoAte: Date };
+
 export type MudancaDeStatusDosItens = {
   itemIds: readonly string[];
   /** Só muda o item cujo status atual está aqui (guarda otimista; a reserva já está travada). */
@@ -73,6 +76,13 @@ export interface RepoReservaAlteracao {
    * transação; o 23505 (`servico_repetido` que escapou à checagem) nunca é capturado. 0 linhas → NaoEncontrado.
    */
   atualizarItem(ctx: ContextoEscopado, reservaId: string, itemId: string, d: NovaPosicaoDoItem): Promise<void>;
+  /**
+   * D-058: move vários itens `confirmado` da MESMA reserva em dois comandos (sai do predicado das exclusions,
+   * volta na posição final), para trocas de lugar entre eles não darem conflito falso. `encaixe` vira false.
+   * O estado provisório nunca sai deste método. Contagem diferente de N em qualquer comando → Error (desfaz).
+   * Pode lançar 23P01, traduzido pelo serviço FORA da transação.
+   */
+  moverItens(ctx: ContextoEscopado, reservaId: string, destinos: readonly DestinoDoItem[], d: { revisao: number; agora: Date }): Promise<void>;
   /** UM UPDATE dos itens dados cujo status atual ∈ `de`. Devolve as linhas afetadas. Lista vazia → 0 sem SQL. */
   atualizarStatusDosItens(ctx: ContextoEscopado, reservaId: string, d: MudancaDeStatusDosItens): Promise<number>;
   /** Regrava status/inicio/fim/cancelada_em (derivados) e a revisão da reserva. 0 linhas → NaoEncontrado. */
@@ -160,6 +170,29 @@ export function criarRepoReservaAlteracao(db: Executor): RepoReservaAlteracao {
          WHERE id = ${itemId}::uuid AND reserva_id = ${reservaId}::uuid AND salao_id = ${salaoId}::uuid
            AND status = 'confirmado'`;
       if (n === 0) throw new NaoEncontrado();
+    },
+
+    async moverItens(ctx, reservaId, destinos, d) {
+      const salaoId = exigirEscopo(ctx);
+      if (!ehUuid(reservaId) || !destinos.every((x) => ehUuid(x.itemId) && ehUuid(x.profissionalId))) throw new NaoEncontrado();
+      if (destinos.length === 0) throw new RangeError('moverItens: sem itens');
+      const ids = destinos.map((x) => x.itemId);
+      const sairam = await db.$executeRaw`
+        UPDATE reserva_item SET status = 'cancelado'
+         WHERE salao_id = ${salaoId}::uuid AND reserva_id = ${reservaId}::uuid
+           AND id = ANY(${ids}::uuid[]) AND status = 'confirmado'`;
+      if (sairam !== destinos.length) throw new Error('moverItens: item não confirmado');
+      const voltaram = await db.$executeRaw`
+        UPDATE reserva_item i
+           SET profissional_id = n.profissional_id, inicio = n.inicio, fim = n.fim, ocupado_ate = n.ocupado_ate,
+               encaixe = false, revisao = ${d.revisao}::int, status = 'confirmado', atualizado_em = ${d.agora}::timestamptz
+          FROM unnest(${ids}::uuid[], ${destinos.map((x) => x.profissionalId)}::uuid[],
+                      ${destinos.map((x) => x.inicio.toISOString())}::timestamptz[], ${destinos.map((x) => x.fim.toISOString())}::timestamptz[],
+                      ${destinos.map((x) => x.ocupadoAte.toISOString())}::timestamptz[])
+               AS n(id, profissional_id, inicio, fim, ocupado_ate)
+         WHERE i.id = n.id AND i.salao_id = ${salaoId}::uuid AND i.reserva_id = ${reservaId}::uuid
+           AND i.status = 'cancelado'`;
+      if (voltaram !== destinos.length) throw new Error('moverItens: contagem divergente');
     },
 
     async atualizarStatusDosItens(ctx, reservaId, d) {

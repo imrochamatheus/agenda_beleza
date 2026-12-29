@@ -59,7 +59,13 @@ type Exemplo = {
 
 /** Reservas da vitrine com falha de mensagem vigente: uma confirmada, uma cancelada (marca sem riscado) e a de 3 itens. */
 const COM_FALHA = new Set(['demo-r1', 'demo-r4', 'demo-r9']);
+/** Remarcadas pelo link (D-058): `demo-r3` só com a marca; `demo-r1` com a marca e a falha. */
+const PELO_LINK = new Set(['demo-r1', 'demo-r3']);
 const MIN = 60_000;
+
+/** Ontem, às 18:42. */
+const remarcadaEm = (r: ReservaDemo, agora: Date): Date | null =>
+  PELO_LINK.has(r.id) ? em(somarDias(partesLocais(agora, FUSO_DEMONSTRACAO).data, -1), 18 * 60 + 42) : null;
 
 function em(d: DataCivil, hhmm: number) {
   return instanteDeHoraLocal(d, hhmm, FUSO_DEMONSTRACAO);
@@ -133,6 +139,7 @@ export function exemplos(agora: Date): Exemplo {
         precoCentavos: i.servico.precoCentavos,
         duracaoMin: i.servico.duracaoMin,
         temFalhaDeMensagem: COM_FALHA.has(r.id),
+        remarcadaPeloLinkEm: remarcadaEm(r, agora),
         posicao: posicaoDe(r, i),
       })),
     )
@@ -195,6 +202,7 @@ function detalheDe(r: ReservaDemo, agora: Date, papel: DetalheDaReserva['papel']
     status,
     origem: 'equipe',
     temFalhaDeMensagem: COM_FALHA.has(r.id),
+    remarcadaPeloLinkEm: remarcadaEm(r, agora),
     itens,
     total: totalDoDetalhe(itens, status, papel),
     temItemCancelado: itens.some((i) => i.status === 'cancelado'),

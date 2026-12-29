@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validarCalculo, validarEntradaEstrutural, validarEscolhidos, validarPeriodo, validarServicos } from './validacao';
+import { validarAjuste, validarCalculo, validarEntradaEstrutural, validarEscolhidos, validarPeriodo, validarServicos } from './validacao';
 
 const D = (ano: number, mes: number, dia: number) => ({ ano, mes, dia });
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`);
@@ -78,5 +78,20 @@ describe('validarCalculo (D-050)', () => {
     expect(validarCalculo(['a'], undefined, { a: 'p', z: 'q' })).toBe(inv);
     expect(validarCalculo(['a'], undefined, { a: 1 as unknown as string })).toBe(inv);
     expect(validarCalculo(['a'], undefined, null as unknown as Record<string, string>)).toBe(inv);
+  });
+});
+
+describe('validarAjuste (D-058)', () => {
+  const uuid = '11111111-1111-4111-8111-111111111111';
+  it('ausente, reserva UUID e durações inteiras de 1 a 1440 → null', () => {
+    expect(validarAjuste(['a'], {})).toBeNull();
+    expect(validarAjuste(['a', 'b'], { ignorarReservaId: uuid, duracaoMinPorServico: { a: 1, b: 1440 } })).toBeNull();
+  });
+  it('reserva malformada, serviço estranho ou duração fora de faixa → calculo_invalido', () => {
+    const inv = 'calculo_invalido';
+    expect(validarAjuste(['a'], { ignorarReservaId: 'x' })).toBe(inv);
+    for (const duracaoMinPorServico of [{ z: 30 }, { a: 0 }, { a: 1441 }, { a: 30.5 }, { a: '30' }, null, 'x']) {
+      expect(validarAjuste(['a'], { duracaoMinPorServico: duracaoMinPorServico as unknown as Record<string, number> })).toBe(inv);
+    }
   });
 });

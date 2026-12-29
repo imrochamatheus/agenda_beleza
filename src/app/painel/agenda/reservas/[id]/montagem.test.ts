@@ -33,6 +33,7 @@ const reserva = (itens: ItemDoDetalhe[], p: Partial<DetalheDaReserva> = {}): Det
   status: 'confirmado',
   origem: 'equipe',
   temFalhaDeMensagem: false,
+  remarcadaPeloLinkEm: null,
   itens,
   total: { centavos: 9000, servicos: 1, rotulo: 'reserva' },
   temItemCancelado: false,

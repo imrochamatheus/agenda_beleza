@@ -930,7 +930,7 @@ Stack Docker isolada (`COMPOSE_PROJECT_NAME=agendaguia POSTGRES_PORT=5434 APP_PO
 |---|---|
 | `docker compose up -d --build --wait` | postgres e app `(healthy)`, worker `Up` |
 | `curl -s …/api/health` | `{"status":"ok"}` HTTP 200 |
-| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 6 filas (`assinatura-prazos`, `exemplo`, `lembretes`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
+| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 7 filas (`assinatura-prazos`, `aviso-remarcacao`, `exemplo`, `lembretes`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
 | seed no container **sem** a flag | recusa: "…Para forçar, defina SEED_PERMITIR_PRODUCAO=true." |
 | seed com `-e SEED_PERMITIR_PRODUCAO=true` | `seed: ok (2 salões; credenciais de demonstração no README)` |
 | `superadmin-criar.js` com `-e SUPERADMIN_*` (duas vezes) | `criado`, depois `existente` |

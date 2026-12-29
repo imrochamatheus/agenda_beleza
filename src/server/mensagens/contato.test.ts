@@ -18,7 +18,7 @@ describe('montarContato (D-056 E-4, CB-10)', () => {
     ['sem WhatsApp, o telefone', { salaoWhatsapp: null }, '(11) 3333-4444'],
     ['sem número, a página pública', { salaoWhatsapp: null, salaoTelefone: null }, 'https://plim.exemplo/studio-terra'],
     ['sem número nem slug, o site', { salaoWhatsapp: null, salaoTelefone: null, slugAtual: null }, 'https://plim.exemplo'],
-    ['número e link', { link: LINK }, `(11) 91234-5678 ou ${LINK}`],
+    ['número e link', { link: LINK }, `(11) 91234-5678 ou mude pelo link ${LINK}`],
     ['sem número e com link, só o link', { salaoWhatsapp: null, salaoTelefone: null, link: LINK }, LINK],
   ])('%s', (_n, o, esperado) => {
     expect(montarContato({ ...base, ...o })).toBe(esperado);

@@ -14,6 +14,7 @@ export const FILA = {
   reconciliarMensagens: 'reconciliar-mensagens',
   limparRateLimit: 'limpar-rate-limit',
   lembretes: 'lembretes',
+  avisoRemarcacao: 'aviso-remarcacao',
 } as const;
 
 export type NomeFila = (typeof FILA)[keyof typeof FILA];
@@ -50,6 +51,12 @@ export const CONTRATOS = {
   'limpar-rate-limit': { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
   // D-056: varredura dos lembretes de horário, a cada 5 min.
   lembretes: { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
+  // D-058: e-mail ao gestor; a chave é o id da remarcação (uma linha, um job).
+  'aviso-remarcacao': {
+    politica: 'exclusive',
+    chave: 'obrigatoria',
+    payload: z.strictObject({ salaoId: z.uuid(), remarcacaoId: z.uuid() }),
+  },
 } as const satisfies Record<NomeFila, ContratoFila>;
 
 export type PayloadDe<F extends NomeFila> = z.infer<(typeof CONTRATOS)[F]['payload']>;

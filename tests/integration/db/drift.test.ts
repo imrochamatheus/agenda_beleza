@@ -48,6 +48,8 @@ const TABELAS = [
   'rate_limit_janela',
   'reserva',
   'reserva_item',
+  // D-058: remarcações feitas pela pessoa, pelo link.
+  'reserva_remarcacao_cliente',
   'salao',
   'salao_slug',
   // D-020: horário de funcionamento do salão.
@@ -176,6 +178,9 @@ const CONSTRAINTS_SQL_BRUTO: [string, string, 'x' | 'c'][] = [
   // D-034 (migração 20261123000000_totp_ultimo_passo)
   ['usuario_totp_ativado_chk', 'usuario', 'c'],
   ['usuario_totp_passo_chk', 'usuario', 'c'],
+  // D-058 (migração 20261230120000_reserva_remarcacao_cliente)
+  ['reserva_remarcacao_cliente_revisao_chk', 'reserva_remarcacao_cliente', 'c'],
+  ['reserva_remarcacao_cliente_itens_chk', 'reserva_remarcacao_cliente', 'c'],
 ];
 
 // [nome, tabela, único]
@@ -220,6 +225,7 @@ const FKS_COMPOSTAS = [
   'convite_salao_id_profissional_id_fkey',
   'profissional_salao_id_usuario_id_fkey',
   'avaliacao_denuncia_salao_id_avaliacao_id_fkey',
+  'reserva_remarcacao_cliente_salao_id_reserva_id_fkey',
 ];
 
 describe('CA-1: catálogo depois do migrate deploy', () => {
@@ -416,14 +422,14 @@ describe('CA-1: o Prisma não acusa drift', () => {
 });
 
 describe('CA-15: integridade referencial e identificadores', () => {
-  it('CA-15: as 47 FKs de public são ON DELETE RESTRICT e ON UPDATE RESTRICT', async () => {
+  it('CA-15: as 49 FKs de public são ON DELETE RESTRICT e ON UPDATE RESTRICT', async () => {
     const r = await linhas<{ nome: string; del: string; upd: string }>(
       `SELECT conname AS nome, confdeltype::text AS del, confupdtype::text AS upd
        FROM pg_constraint WHERE contype = 'f' AND connamespace = 'public'::regnamespace`,
     );
     // 37 até a D-007 + salao_funcionamento_salao_id_fkey (D-020) + salao_foto_salao_id_fkey (D-021) + 5 da D-032 + 2 da D-035
     // + D-050: sai reserva_salao_id_profissional_id_fkey; entram reserva_item_salao_id_profissional_id_fkey e a de mensagem → item.
-    expect(r).toHaveLength(47);
+    expect(r).toHaveLength(49);
     expect(r.filter((f) => f.del !== 'r' || f.upd !== 'r')).toEqual([]);
   });
 
@@ -518,6 +524,7 @@ describe('CA-22: o reset desta execução não depende de TRUNCATE', () => {
       { migration_name: '20261229000000_tipo_mensagem_lembrete', antes: false, ok: true },
       { migration_name: '20261229000100_reserva_confirmada_inicio', antes: false, ok: true },
       { migration_name: '20261229000200_mensagem_canal', antes: false, ok: true },
+      { migration_name: '20261230120000_reserva_remarcacao_cliente', antes: false, ok: true },
     ]);
     const [velhas] = await linhas<{ n: number }>('SELECT count(*)::int AS n FROM auditoria WHERE ocorrido_em < $1', [
       inicio,

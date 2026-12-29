@@ -203,7 +203,8 @@ describe('marca de falha de mensagem (D-043 CA-8, CA-14; D-050 CA-34)', () => {
       '/r/demo-r9#item-demo-r9-i3',
     ]);
     // O texto acessível vem antes do horário e fica dentro do link.
-    expect(comFalha[0].textContent).toMatch(/^Falha ao enviar mensagem\. 10:00–11:00 Maria Souza/);
+    expect(comFalha[0].textContent).toMatch(/^Falha ao enviar mensagem\. Remarcado pelo link\. 10:00–11:00 Maria Souza/);
+    expect(comFalha[1].textContent).toMatch(/^Falha ao enviar mensagem\. 11:00–/);
     expect(comFalha[0].querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
     expect(comFalha[0].querySelectorAll('a, button, [tabindex]')).toHaveLength(0);
     // Sem a falha, o nome do link não muda.
@@ -219,8 +220,33 @@ describe('marca de falha de mensagem (D-043 CA-8, CA-14; D-050 CA-34)', () => {
     expect(links).toHaveLength(5);
     for (const l of links) {
       expect(l.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
-      expect(l.textContent).toMatch(/Falha ao enviar mensagem$/);
+      // A demo-r1 também foi remarcada pelo link (D-058): as duas marcas, a falha primeiro.
+      const duas = l.textContent!.includes('Maria Souza');
+      expect(l.textContent).toMatch(duas ? /Falha ao enviar mensagemRemarcado pelo link$/ : /Falha ao enviar mensagem$/);
     }
     expect(within(terca).getByRole('link', { name: /15:00–16:00 Joana Lima/ }).textContent).not.toContain('Falha');
+  });
+});
+
+describe('remarcado pelo link (D-058)', () => {
+  it('dia: seta e texto de leitor dentro do link; com falha, as duas marcas; cancelado não leva', () => {
+    renderizar();
+    const so = screen.getByRole('link', { name: /Paula Encaixe/ });
+    expect(so.textContent!.startsWith('Remarcado pelo link. ')).toBe(true);
+    expect(so.className).toContain('comFalha');
+    const duas = within(screen.getByRole('region', { name: 'Ana Demonstração' })).getByRole('link', { name: /10:00–11:00 Maria Souza/ });
+    expect(duas.textContent).toMatch(/^Falha ao enviar mensagem\. Remarcado pelo link\. /);
+    expect(duas.className).toContain('comDuasMarcas');
+    expect(duas.querySelectorAll('svg')).toHaveLength(2);
+    const vista = vistaDemonstracao({}, AGORA)!;
+    const cancelada = vista.colunas.map((c) => ({ ...c, blocos: c.blocos.map((b) => ({ ...b, status: 'cancelado' as const })) }));
+    const { container } = render(<VistaDaAgenda vista={{ ...vista, colunas: cancelada }} base="/x" hrefReserva={hrefReserva} baseNovaReserva="/nova" />);
+    expect(container.textContent).not.toContain('Remarcado pelo link');
+  });
+
+  it('semana: texto visível, depois da falha', () => {
+    renderizar({ visao: 'semana' });
+    expect(screen.getAllByText('Remarcado pelo link')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /10:00–11:00 Maria Souza/ })[0].textContent).toMatch(/Falha ao enviar mensagemRemarcado pelo link$/);
   });
 });

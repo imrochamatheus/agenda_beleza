@@ -113,6 +113,7 @@ export function detalheDemo(vista: Vista, agora: Date): DetalheDaReserva {
     status,
     origem: 'equipe',
     temFalhaDeMensagem: false,
+    remarcadaPeloLinkEm: null,
     itens,
     total: totalDoDetalhe(itens, status, papel),
     temItemCancelado: itens.some((i) => i.status === 'cancelado'),

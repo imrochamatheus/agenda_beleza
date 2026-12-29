@@ -58,8 +58,13 @@ export interface RepoDisponibilidade {
   jornadas(ctx: ContextoDeLeituraDeAgenda, profissionalIds: readonly string[]): Promise<LinhaJornadaDeAgenda[]>;
   /** 1 SQL: bloqueios do salão (profissional nulo) e dos informados que intersectam [de, ate). */
   bloqueios(ctx: ContextoDeLeituraDeAgenda, profissionalIds: readonly string[], periodo: Periodo): Promise<BloqueioDeAgenda[]>;
-  /** 1 SQL (`consultaOcupacoes`); lista vazia → [] sem SQL. */
-  ocupacoes(ctx: ContextoDeLeituraDeAgenda, profissionalIds: readonly string[], periodo: Periodo): Promise<OcupacaoDeAgenda[]>;
+  /** 1 SQL (`consultaOcupacoes`); lista vazia → [] sem SQL. `ignorarReservaId` (D-058): itens dela não ocupam. */
+  ocupacoes(
+    ctx: ContextoDeLeituraDeAgenda,
+    profissionalIds: readonly string[],
+    periodo: Periodo,
+    ignorarReservaId?: string,
+  ): Promise<OcupacaoDeAgenda[]>;
 }
 
 type LinhaRegras = ColunasFuncionamento & {
@@ -75,9 +80,16 @@ const soUuids = (ids: readonly string[]): string[] => ids.filter((id) => ehUuid(
 /**
  * Ocupação por profissional sobre os ITENS (D-050, dba.md Q6; forma da D-018 A-5): `unnest` + `CROSS
  * JOIN LATERAL` dá um acesso ao índice por profissional, numa única instrução. Exportada para o teste de
- * plano (CA-3).
+ * plano (CA-3). Com `ignorarReservaId` (D-058), só um filtro a mais no heap: o índice usado é o mesmo; sem
+ * ele, o texto e os valores ficam idênticos.
  */
-export function consultaOcupacoes(salaoId: string, profissionalIds: readonly string[], periodo: Periodo): Prisma.Sql {
+export function consultaOcupacoes(
+  salaoId: string,
+  profissionalIds: readonly string[],
+  periodo: Periodo,
+  ignorarReservaId?: string,
+): Prisma.Sql {
+  const semAReserva = ignorarReservaId === undefined ? Prisma.empty : Prisma.sql` AND i.reserva_id <> ${ignorarReservaId}::uuid`;
   return Prisma.sql`
     SELECT x.pid::text AS profissional_id, o.inicio, o.ocupado_ate
       FROM unnest(${soUuids(profissionalIds)}::uuid[]) AS x(pid)
@@ -87,7 +99,7 @@ export function consultaOcupacoes(salaoId: string, profissionalIds: readonly str
          WHERE i.profissional_id = x.pid
            AND i.salao_id = ${salaoId}::uuid
            AND i.status IN ('confirmado', 'concluido', 'nao_compareceu')
-           AND tstzrange(i.inicio, i.ocupado_ate, '[)') && tstzrange(${periodo.de}::timestamptz, ${periodo.ate}::timestamptz, '[)')
+           AND tstzrange(i.inicio, i.ocupado_ate, '[)') && tstzrange(${periodo.de}::timestamptz, ${periodo.ate}::timestamptz, '[)')${semAReserva}
       ) o
      ORDER BY x.pid, o.inicio, o.id`;
 }
@@ -177,14 +189,14 @@ export function criarRepoDisponibilidade(db: Executor): RepoDisponibilidade {
       return linhas.map((l) => ({ profissionalId: l.profissional_id, inicio: l.inicio, fim: l.fim }));
     },
 
-    async ocupacoes(ctx, profissionalIds, periodo) {
+    async ocupacoes(ctx, profissionalIds, periodo, ignorarReservaId) {
       const salaoId = exigirLeituraDeAgenda(ctx);
       const ids = soUuids(profissionalIds);
       if (ids.length === 0) {
         return [];
       }
       const linhas = await db.$queryRaw<{ profissional_id: string; inicio: Date; ocupado_ate: Date }[]>(
-        consultaOcupacoes(salaoId, ids, periodo),
+        consultaOcupacoes(salaoId, ids, periodo, ignorarReservaId),
       );
       return linhas.map((l) => ({ profissionalId: l.profissional_id, inicio: l.inicio, ocupadoAte: l.ocupado_ate }));
     },
