@@ -7,6 +7,7 @@ import { PanelLayout } from '@/components/layout/PanelLayout';
 import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { ROTAS } from '@/config/navegacao';
 import type { SituacaoOperacional } from '@/domain/assinatura';
+import { siteConfig } from '@/lib/site';
 import { mensagemDeCancelar } from '@/server/assinatura/cancelar-tipos';
 import type { ResultadoCancelar } from '@/server/assinatura/cancelar-tipos';
 import { LIMITE_PAGAMENTOS, acoesDoEstado } from '@/server/assinatura/tela-tipos';
@@ -22,7 +23,7 @@ import { demonstrarAssinarAcao, demonstrarCancelarAcao, demonstrarRegularizarAca
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Assinatura (demonstração) · Agenda Beleza',
+  title: `Assinatura (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

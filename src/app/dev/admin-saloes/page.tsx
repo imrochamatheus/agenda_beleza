@@ -6,6 +6,7 @@ import { CabecalhoDoSalao } from '@/app/admin/saloes/_componentes/CabecalhoDoSal
 import { ListaDeSaloes } from '@/app/admin/saloes/_componentes/ListaDeSaloes';
 import { PainelDoSalao } from '@/app/admin/saloes/_componentes/PainelDoSalao';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { POR_PAGINA_SALOES } from '@/server/admin/saloes-tipos';
 import { lerFiltros, recusaDaExtensao } from '@/server/admin/saloes-validacao';
 import { vitrineHabilitada } from '@/server/env';
@@ -21,7 +22,7 @@ import { detalheDeDemonstracao, SALOES_DEMONSTRACAO } from './demonstracao';
 // 404 sem VITRINE_COMPONENTES=true (exceto em next dev), lido na requisição.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Salões (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Salões (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

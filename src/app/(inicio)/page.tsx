@@ -12,7 +12,7 @@ import estilos from './inicio.module.css';
 import { Marca } from './Marca';
 
 export const metadata: Metadata = {
-  title: siteConfig.name,
+  title: siteConfig.nomeCompleto,
   description: siteConfig.inicio.descricao,
 };
 
@@ -46,25 +46,25 @@ const EQUIPE = [
   },
 ];
 
-// Seguem os modelos de docs/whatsapp-templates.md, exceto a abertura da confirmação (siteConfig.inicio.confirmacao).
+// Os modelos de docs/whatsapp-templates.md preenchidos (conferido em page.test.tsx).
 const MENSAGENS = [
   {
     evento: 'Marcou',
-    texto: `${siteConfig.inicio.confirmacao} Seu horário no Espaço Lume é em 12/01: 10:00 Barba com Davi. Até lá!`,
+    texto: `${siteConfig.confirmacao} Seu horário no Espaço Lume está confirmado para 12/01/2027: 10:00 Barba com Davi. Até lá!`,
   },
   {
     evento: 'Remarcou',
-    texto: 'Olá! Seu horário no Espaço Lume foi remarcado: Barba com Davi, agora em 12/01 às 15:00.',
+    texto: 'Olá! Seu horário no Espaço Lume foi remarcado: Barba com Davi, agora em 12/01/2027 às 15:00.',
   },
   {
     evento: 'Cancelou',
-    texto: 'Olá! Seu horário no Espaço Lume foi cancelado: Barba, que seria em 12/01 às 15:00.',
+    texto: 'Olá! Seu horário no Espaço Lume foi cancelado: Barba, que seria em 12/01/2027 às 15:00.',
   },
 ];
 
 /**
  * Página inicial (D-053): estática, só servidor, HTML e CSS. O que muda com a marca fica em um lugar
- * por assunto: textos em `src/lib/site.ts`, cores em `--cor-inicio-*`, fonte em `fonte.ts`, logo em `Marca`.
+ * por assunto: textos em `src/lib/site.ts`, cores em `--cor-inicio-*`, fonte em `fonte.ts`, desenho da marca em `src/lib/marca.ts`.
  */
 export default function Home() {
   const preco = formatarMoeda(PRECO_MENSAL_CENTAVOS);
@@ -167,7 +167,7 @@ export default function Home() {
             <ul className={estilos.pedidos}>
               <li className={estilos.pedidoMarcado}>
                 <strong>Rafael</strong>
-                <span>{siteConfig.inicio.confirmacao} Até terça, às 10:00.</span>
+                <span>{siteConfig.confirmacao} Até terça, às 10:00.</span>
               </li>
               <li>
                 <strong>Caio</strong>

@@ -27,6 +27,7 @@ describe('Vitrine (RN-17)', () => {
       'Campos',
       'Seleção',
       'Caixas de seleção',
+      'Marca',
       'Alertas',
       'Estados',
       'Lista de dados',

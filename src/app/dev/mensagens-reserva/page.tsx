@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SituacaoMensagens } from '@/components/agenda/SituacaoMensagens';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { rotuloDaMensagem } from '@/server/mensagens/rotulos';
 import type { MensagemSituacao } from '@/server/mensagens/situacao-tipos';
 import type { EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
@@ -16,7 +17,7 @@ import { vitrineHabilitada } from '@/server/env';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Mensagens da reserva (demonstração) · Agenda Beleza',
+  title: `Mensagens da reserva (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

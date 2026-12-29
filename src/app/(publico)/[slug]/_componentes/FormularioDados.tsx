@@ -10,6 +10,7 @@ import { Field } from '@/components/ui/Field';
 import { RoteiroDoDia } from '@/components/ui/RoteiroDoDia';
 import type { ParadaDoRoteiro } from '@/components/ui/RoteiroDoDia';
 import { formatarHora, formatarMoeda } from '@/lib/format';
+import { siteConfig } from '@/lib/site';
 import type { DadosDoWidget } from '@/server/protecao/widget-tipos';
 import { hrefOutroDia, hrefSeguirSem } from '@/server/reserva-publica/passos';
 import { MENSAGENS_PASSO, MENSAGENS_RESERVA_PUBLICA } from '@/server/reserva-publica/tipos';
@@ -175,8 +176,8 @@ export function FormularioDados({
   if (estado.status === 'confirmada' && estado.resumo) {
     return (
       <section className={estilos.reserva} aria-labelledby="reserva-titulo">
-        <h2 id="reserva-titulo">Sua reserva</h2>
         <div ref={foco} tabIndex={-1} id="confirmacao">
+          <h2 id="reserva-titulo">{siteConfig.confirmacao}</h2>
           <Alert variante="sucesso">{estado.repetida ? 'Esta reserva já estava confirmada.' : 'Reserva confirmada!'}</Alert>
         </div>
         <Confirmacao resumo={estado.resumo} />

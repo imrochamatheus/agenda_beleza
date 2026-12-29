@@ -8,6 +8,7 @@ import { lerAbertura, lerResultadoPrg, mensagemDoResultado } from '@/app/painel/
 import { montarAcoes } from '@/app/painel/agenda/reservas/[id]/montagem';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 
 import { demonstrarCancelarAcao, demonstrarCancelarTodosAcao, demonstrarMarcarAcao, demonstrarRemarcarAcao } from './acoes';
@@ -19,7 +20,7 @@ import { baseDaVista, detalheDemo, lerVista, NOME_SALAO_DEMO, PROFISSIONAIS_DEMO
 // `?remarcar=<itemId>`, `?cancelar=<itemId>` e `?cancelar=todos` abrem os formulários; `?resultado=` é o PRG.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Ações da reserva (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Ações da reserva (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

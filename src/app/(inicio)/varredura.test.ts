@@ -25,11 +25,10 @@ const DA_PAGINA = ARQUIVOS.filter((a) => a.rel.startsWith(PASTA));
 /** Regras quebradas num arquivo da página. */
 function problemas(texto: string): string[] {
   const regras: [string, boolean][] = [
-    ['plim', /plim/i.test(texto)],
-    ['nome da marca', texto.toLowerCase().includes(siteConfig.name.toLowerCase())],
+    ['plim', /plim/i.test(texto.replace(/^import .*$/gm, ''))],
     ['componente cliente', /['"]use client['"]/.test(texto)],
     ['next/link', /['"]next\/link['"]/.test(texto)],
-    ['foto', /<img\b|['"]next\/image['"]/.test(texto)],
+    ['foto', /<img\b(?! src=\{mascote\.src\})|['"]next\/image['"]/.test(texto)],
     ['preço ou prazo literal', /79|30 dias/.test(texto)],
   ];
   return regras.filter(([, quebrada]) => quebrada).map(([nome]) => nome);
@@ -52,7 +51,7 @@ function fundosSemPar(css: string): string[] {
 describe('sanidade: cada regra recusa um caso ruim', () => {
   it.each([
     ['<p>Tocou, Plim</p>', 'plim'],
-    [`<p>${siteConfig.name.toUpperCase()}</p>`, 'nome da marca'],
+    [`<p>${siteConfig.name.toUpperCase()}</p>`, 'plim'],
     ["'use client';", 'componente cliente'],
     ["import Link from 'next/link';", 'next/link'],
     ['<img src="/x.png" />', 'foto'],
@@ -60,6 +59,10 @@ describe('sanidade: cada regra recusa um caso ruim', () => {
     ['<p>30 dias grátis</p>', 'preço ou prazo literal'],
   ])('%s', (texto, regra) => {
     expect(problemas(texto)).toEqual([regra]);
+  });
+
+  it('importação do arquivo da marca e o mascote passam', () => {
+    expect(problemas("import mascote from './plim-atendendo.svg';\n<img src={mascote.src} alt=\"\" />")).toEqual([]);
   });
 
   it('horários com 30 minutos passam', () => {
@@ -98,10 +101,12 @@ describe('página inicial', () => {
     expect(DA_PAGINA.flatMap((a) => problemas(a.texto).map((p) => `${a.rel}: ${p}`))).toEqual([]);
   });
 
-  it('tokens e fonte da página não são usados fora dela', () => {
+  it('tokens e fonte da página não são usados fora dela, salvo na demonstração da marca', () => {
     const fora = ARQUIVOS.filter((a) => !a.rel.startsWith(PASTA) && a.rel !== 'app/globals.css');
+    const usos = fora.filter((a) => TOKENS_DA_PAGINA.test(a.texto));
     expect(fora.length).toBeGreaterThan(100);
-    expect(fora.filter((a) => TOKENS_DA_PAGINA.test(a.texto)).map((a) => a.rel)).toEqual([]);
+    expect(usos.map((a) => a.rel)).toEqual(['app/dev/componentes/Vitrine.module.css']);
+    expect(usos[0].texto.match(/--(?:cor|fonte)-inicio[a-z-]*/g)).toEqual(['--cor-inicio-principal']);
   });
 
   it('todo fundo colorido declara o texto que faz par com ele', () => {

@@ -77,7 +77,7 @@ describe('CA-3: respostas HTTP reais', () => {
     const r = await pegar(`/${c.s.slugAtual}`);
     expect(r.status).toBe(200);
     expect(await r.text()).toContain(c.s.nome);
-    for (const caminho of ['/nao-existe-xyz', '/Maiuscula', '/painel-que-nao-existe', '/favicon.ico']) {
+    for (const caminho of ['/nao-existe-xyz', '/Maiuscula', '/painel-que-nao-existe', '/nao-existe.ico']) {
       expect((await pegar(caminho)).status, caminho).toBe(404);
     }
   });

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 
 import { demonstrarConsentimentoAcao } from './acoes';
@@ -13,7 +14,7 @@ import { FormularioConsentimento } from './FormularioConsentimento';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Consentimento (demonstração) · Agenda Beleza',
+  title: `Consentimento (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

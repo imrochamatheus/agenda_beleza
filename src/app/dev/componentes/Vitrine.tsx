@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { PalavraDaMarca } from '@/components/layout/PalavraDaMarca';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -39,6 +40,12 @@ const SERVICOS: readonly ServicoExemplo[] = [
     contato: 'contato.muito.longo.para.testar.quebra@exemplo.com.br',
   },
   { id: 's3', nome: 'Manicure', duracao: '40 min', precoCentavos: 4000, contato: 'unhas@exemplo.com.br' },
+];
+
+const ICONES = [
+  { arquivo: '/icon.svg', lado: 16 },
+  { arquivo: '/icon.svg', lado: 32 },
+  { arquivo: '/apple-icon.png', lado: 180 },
 ];
 
 const COLUNAS: readonly Coluna<ServicoExemplo>[] = [
@@ -225,6 +232,21 @@ export function Vitrine() {
             </>
           }
         />
+      </section>
+
+      <section aria-labelledby="secao-marca" className={estilos.secao}>
+        <h2 id="secao-marca">Marca</h2>
+        <p className={estilos.nota}>A palavra nas telas internas e na página inicial; o ícone a 16, 32 e 180 px.</p>
+        <div className={estilos.marcas}>
+          <PalavraDaMarca />
+          <span className={estilos.marcaDoInicio}>
+            <PalavraDaMarca />
+          </span>
+          {ICONES.map((i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- arquivos estáticos de ícone, sem otimização
+            <img key={i.lado} src={i.arquivo} width={i.lado} height={i.lado} alt={`Ícone a ${i.lado} px`} />
+          ))}
+        </div>
       </section>
 
       <section aria-labelledby="secao-alertas" className={estilos.secao}>

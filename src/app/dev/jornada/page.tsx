@@ -7,6 +7,7 @@ import { VisaoJornada } from '@/app/painel/profissionais/[id]/jornada/VisaoJorna
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { Alert } from '@/components/ui/Alert';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import { montarSemana } from '@/server/jornadas/semana';
 import { MENSAGENS_JORNADA } from '@/server/jornadas/tipos';
@@ -19,7 +20,7 @@ import { demonstrarJornadaAcao } from './acoes';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Jornada (demonstração) · Agenda Beleza',
+  title: `Jornada (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

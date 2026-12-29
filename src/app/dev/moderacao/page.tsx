@@ -11,6 +11,7 @@ import { lerFiltrosDaFila } from '@/server/denuncias/validacao';
 import { DetalheDaModeracao } from '@/app/admin/avaliacoes/_componentes/DetalheDaModeracao';
 import { FilaDeAvaliacoes } from '@/app/admin/avaliacoes/_componentes/FilaDeAvaliacoes';
 import { lerResultado } from '@/app/admin/avaliacoes/resultado';
+import { siteConfig } from '@/lib/site';
 
 import { arquivarDemonstracao, restaurarDemonstracao, retirarDemonstracao } from './acoes';
 
@@ -19,7 +20,7 @@ import { arquivarDemonstracao, restaurarDemonstracao, retirarDemonstracao } from
 // VITRINE_COMPONENTES=true (exceto em next dev), lido na requisição.
 export const dynamic = 'force-dynamic';
 
-const METADADOS: Metadata = { title: 'Moderação (demonstração) · Agenda Beleza', robots: { index: false, follow: false } };
+const METADADOS: Metadata = { title: `Moderação (demonstração) · ${siteConfig.name}`, robots: { index: false, follow: false } };
 
 export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};

@@ -1,7 +1,10 @@
+import { siteConfig } from '@/lib/site';
+
 /**
  * Texto próprio e PROVISÓRIO dos Termos de Uso e da Política de Privacidade (D-023 RN-16, RN-17,
  * D-11). Dados tipados para permitir o hash de guarda por versão e o teste por termo. Pendência:
- * revisão jurídica antes de produção; a troca por texto definitivo exige nova `VERSAO_TERMOS`.
+ * revisão jurídica antes de produção; a troca por texto definitivo exige nova `VERSAO_TERMOS`. O nome vem de
+ * `siteConfig.name`: trocá-lo também muda o texto e exige nova versão.
  */
 export type SecaoDeDocumento = {
   readonly id: string;
@@ -25,7 +28,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'quem-somos',
         titulo: 'Quem somos e o que fazemos',
         paragrafos: [
-          'A Agenda Beleza é uma plataforma de agendamento online para salões de beleza. Cada salão usa a plataforma para divulgar seus serviços, horários e profissionais e para receber reservas.',
+          `O ${siteConfig.name} é uma plataforma de agendamento online para salões de beleza. Cada salão usa a plataforma para divulgar seus serviços, horários e profissionais e para receber reservas.`,
           'A plataforma organiza a agenda e envia mensagens sobre as reservas. O atendimento, o preço e a prestação do serviço são de responsabilidade do salão escolhido.',
         ],
       },
@@ -80,7 +83,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Para que usamos os dados',
         paragrafos: [
           'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, remarcação e cancelamento.',
-          'O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. A Agenda Beleza opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.',
+          `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },
       {
@@ -97,7 +100,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'seus-direitos',
         titulo: 'Seus direitos e como pedir a anonimização ou a remoção',
         paragrafos: [
-          'Você pode pedir acesso, correção, anonimização ou remoção dos seus dados. Peça pelo contato informado na página do salão ou pelo canal de contato da Agenda Beleza.',
+          `Você pode pedir acesso, correção, anonimização ou remoção dos seus dados. Peça pelo contato informado na página do salão ou pelo canal de contato do ${siteConfig.name}.`,
           'A anonimização apaga seu nome e seu telefone e mantém o histórico das reservas sem identificar você. Você também pode pedir para deixar de receber o convite de avaliação.',
         ],
       },

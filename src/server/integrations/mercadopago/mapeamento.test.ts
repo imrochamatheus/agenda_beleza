@@ -47,7 +47,7 @@ describe('montarCorpoCriacao (CA-1)', () => {
     const c = montarCorpoCriacao('com_plano', ENTRADA);
     expect(c).toEqual({
       preapproval_plan_id: 'plano1',
-      reason: 'Assinatura Agenda Beleza',
+      reason: 'Assinatura Plim',
       external_reference: SALAO,
       payer_email: 'g@exemplo.com',
       back_url: 'https://a.com.br/retorno',

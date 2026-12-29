@@ -76,6 +76,25 @@ for (const viewport of LARGURAS) {
     await analisarComAxe(page, `/ em ${viewport.width}, dúvidas abertas`);
   });
 
+  test(`${viewport.width} px: marca e mascote sem deformar, mascote junto do título das dúvidas`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await abrir(page);
+    const desktop = viewport.width >= 768;
+    for (const palavra of await page.getByRole('img', { name: siteConfig.name, exact: true }).all()) {
+      const caixa = (await palavra.boundingBox())!;
+      expect(caixa.height).toBeCloseTo(desktop ? 68 : 48, 0);
+      expect(caixa.width / caixa.height).toBeCloseTo(227 / 144, 1);
+    }
+    const mascote = page.locator('#duvidas img');
+    await mascote.scrollIntoViewIfNeeded();
+    await expect.poll(() => mascote.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    const imagem = (await mascote.boundingBox())!;
+    const titulo = (await page.getByRole('heading', { name: 'Dúvidas frequentes' }).boundingBox())!;
+    expect(imagem.width).toBeCloseTo(desktop ? 224 : 96, 0);
+    if (desktop) expect(imagem.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
+    else expect(imagem.x).toBeGreaterThanOrEqual(titulo.x + titulo.width);
+  });
+
   test(`${viewport.width} px: alvos de toque com pelo menos 44 px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await abrir(page);
@@ -91,13 +110,13 @@ for (const viewport of LARGURAS) {
   });
 }
 
-test('CA-22: em 375×812, h1 em até três linhas e botão principal inteiro na tela', async ({ page }) => {
+test('CA-22: em 375×812, h1 em duas linhas e botão principal inteiro na tela', async ({ page }) => {
   await abrir(page);
   const h1 = page.getByRole('heading', { level: 1 });
   const linhas = await h1.evaluate(
     (e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight),
   );
-  expect(Math.round(linhas)).toBeLessThanOrEqual(3);
+  expect(Math.round(linhas)).toBe(2);
   await expect(h1).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('link', { name: 'Criar minha conta' }).first()).toBeInViewport({ ratio: 1 });
 });
@@ -105,7 +124,9 @@ test('CA-22: em 375×812, h1 em até três linhas e botão principal inteiro na 
 test('CA-21: ordem do Tab, foco visível e cadastro por Enter', async ({ page }) => {
   await abrir(page);
   await page.locator('a[href], summary').evaluateAll((elementos) =>
-    elementos.forEach((e, i) => ((e as HTMLElement).dataset.e2eChave = `${i}:${e.textContent}`)),
+    elementos.forEach((e, i) => ((e as HTMLElement).dataset.e2eChave = `${i}:${
+      e.textContent || e.querySelector('[role="img"]')?.getAttribute('aria-label')
+    }`)),
   );
   const paradas = await percorrerComTab(page);
   expect(paradas.map((p) => p.chave.replace(/^\d+:/, ''))).toEqual([
@@ -198,11 +219,11 @@ test('R2-CA-4: /cadastro não baixa a fonte da página inicial e mantém tema e 
   expect(await familia(cadastro.page, 'h1')).toMatch(/fonteTitulo/i);
   expect(await familia(cadastro.page, 'body')).toMatch(/fonteCorpo/i);
   await expect(cadastro.page.locator('body')).toHaveCSS('background-color', 'rgb(250, 246, 241)');
-  await expect(cadastro.page.getByRole('banner').getByRole('link')).toHaveText([
-    siteConfig.name,
-    'Entrar',
-    'Criar conta',
-  ]);
+  const links = cadastro.page.getByRole('banner').getByRole('link');
+  await expect(links).toHaveCount(3);
+  for (const [i, nome] of [siteConfig.name, 'Entrar', 'Criar conta'].entries()) {
+    await expect(links.nth(i)).toHaveAccessibleName(nome);
+  }
   await inicio.fechar();
   await cadastro.fechar();
 });

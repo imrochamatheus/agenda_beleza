@@ -7,6 +7,7 @@ import { FormularioBloqueio } from '@/app/painel/bloqueios/FormularioBloqueio';
 import { AlertaDeRemocao, ListaBloqueios } from '@/app/painel/bloqueios/ListaBloqueios';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { opcoesDeAlvo, paraItem, valoresDeEdicao } from '@/server/bloqueios/apresentacao';
 import { vitrineHabilitada } from '@/server/env';
 import type { BloqueioDTO } from '@/server/repos/tipos';
@@ -21,7 +22,7 @@ import { demonstrarCriacaoAcao, demonstrarEdicaoAcao, demonstrarRemocaoAcao } fr
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Bloqueios (demonstração) · Agenda Beleza',
+  title: `Bloqueios (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

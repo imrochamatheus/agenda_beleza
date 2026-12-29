@@ -149,16 +149,10 @@
 }
 
 .marca {
+  --altura-da-palavra: 3rem;
+
   display: inline-flex;
-  align-items: center;
-  min-height: var(--alvo-minimo);
-  color: var(--cor-inicio-tinta);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  overflow-wrap: normal;
-  text-decoration: none;
+  color: var(--cor-inicio-principal);
 }
 
 .acesso {
@@ -563,6 +557,20 @@
   letter-spacing: 0;
 }
 
+/* Mascote: só ilustração. No celular fica ao lado do título; no desktop, abaixo dele. */
+.tituloComMascote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.mascote {
+  flex: none;
+  width: 6rem;
+  height: auto;
+}
+
 /* Dúvidas: <details> nativo, com sinal de abrir/fechar em CSS. */
 .duvidas details {
   border-block-start: 1px solid var(--cor-inicio-suave);
@@ -619,6 +627,10 @@
     padding-block: 1.5rem;
   }
 
+  .marca {
+    --altura-da-palavra: 4.25rem;
+  }
+
   .secao {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
@@ -669,6 +681,17 @@
 
   .equipe .amostra + div {
     flex: 1 1 14rem;
+  }
+
+  .tituloComMascote {
+    flex-direction: column;
+    align-items: start;
+    gap: 2rem;
+  }
+
+  .mascote {
+    width: 14rem;
+    margin-inline-start: -1.5rem; /* desconta a margem vazia do desenho e o alinha ao título */
   }
 
   .mensagens li {

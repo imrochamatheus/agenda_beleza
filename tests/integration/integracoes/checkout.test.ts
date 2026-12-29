@@ -111,7 +111,7 @@ describe('CA-19: página /dev/mp-checkout', () => {
     // Intl pt-BR separa "R$" do valor com espaço não separável (U+00A0).
     expect(html).toContain('R$ 79,00');
     expect(html).toContain(`${DIAS_TESTE} dias grátis`);
-    expect(html).toContain('Assinatura Agenda Beleza');
+    expect(html).toContain('Assinatura Plim');
     expect(html).toContain('Ambiente simulado: nenhum dado de cartão é pedido.');
     expect(tags(html, 'form').map((f) => f.atributos)).toEqual([
       { method: 'post', action: '/dev/mp-checkout/decisao' },
@@ -140,7 +140,7 @@ describe('CA-19: página /dev/mp-checkout', () => {
     expect(html).not.toContain('Autorizar assinatura');
     const botoes = tags(html, 'button');
     expect(botoes.map((b) => [b.atributos.value, b.texto, 'autofocus' in b.atributos])).toEqual([
-      ['desistir', 'Voltar ao Agenda Beleza', true],
+      ['desistir', 'Voltar ao Plim', true],
     ]);
   });
 

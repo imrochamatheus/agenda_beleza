@@ -1,6 +1,6 @@
 # Guia de testes locais
 
-Este guia mostra como configurar o ambiente do Agenda Beleza na sua máquina, conhecer as funcionalidades implementadas e testá-las passo a passo, manualmente e com os testes automatizados.
+Este guia mostra como configurar o ambiente do Plim na sua máquina, conhecer as funcionalidades implementadas e testá-las passo a passo, manualmente e com os testes automatizados.
 
 - **Base:** estado do repositório na branch `main` depois da D-048 (README completo, portas configuráveis). Quando a documentação antiga diverge do código, este guia segue o código e os testes. As divergências encontradas estão em [Divergências encontradas](#16-divergências-encontradas-na-documentação).
 - **Referências:** o [`README.md`](../README.md) detalha cada funcionalidade e as credenciais dos serviços reais. O `CLAUDE.md` lista todos os comandos, inclusive os laços de estabilidade. O `PLAN.md` é a especificação, mas nem tudo o que ele descreve foi implementado.
@@ -577,14 +577,14 @@ Entre com a gestora do salão A (seção 8.0) ou com um gestor criado em 11.1.
 ### 11.3 Recuperação de senha
 
 - **URL:** `$APP/recuperar-senha` → `$APP/redefinir-senha?token=…`.
-- **Passos:** peça o link e leia `email_log`, onde o assunto é "Redefinição de senha no Agenda Beleza". O e-mail aparece logo **depois** da resposta da tela. Abra o link, defina a nova senha e entre.
+- **Passos:** peça o link e leia `email_log`, onde o assunto é "Redefinição de senha no Plim". O e-mail aparece logo **depois** da resposta da tela. Abra o link, defina a nova senha e entre.
 - **Esperado:** a resposta é a mesma para qualquer e-mail. O link vale 1 h e é de uso único, e um pedido novo invalida os anteriores. Redefinir encerra **todas** as sessões do usuário.
 - **Evidência:** `src/server/auth/recuperacao-senha.ts`, `tests/integration/auth/recuperacao-senha*.test.ts`, `e2e/recuperar-senha.spec.ts`.
 
 ### 11.4 Profissionais e convite
 
 - **URL:** `$APP/painel/profissionais`, `/novo` e `/<id>` (seção "Acesso ao painel").
-- **Passos:** cadastre um profissional com o nome e um e-mail fictício. Na página dele, use "Enviar convite". Leia o link: `q "select corpo from email_log where assunto = 'Seu convite para o Agenda Beleza' order by criado_em desc limit 1"`. Em seguida, teste desativar o profissional (ele tem reserva confirmada futura?), reativá-lo e a ação "Eu também atendo".
+- **Passos:** cadastre um profissional com o nome e um e-mail fictício. Na página dele, use "Enviar convite". Leia o link: `q "select corpo from email_log where assunto = 'Seu convite para o Plim' order by criado_em desc limit 1"`. Em seguida, teste desativar o profissional (ele tem reserva confirmada futura?), reativá-lo e a ação "Eu também atendo".
 - **Esperado:** a lista mostra "Sem acesso (convite pendente)". Reenviar invalida o convite anterior (limite de 3 a cada 15 min). A desativação é **recusada** se houver uma reserva confirmada que ainda não terminou, e a tela lista essas reservas. Profissionais nunca são apagados.
 - **Persistência:** `q "select nome, ativo from profissional order by criado_em desc limit 3"`; `convite` guarda só o hash do token.
 - **Simulador:** e-mail. A aceitação está em 12.1.

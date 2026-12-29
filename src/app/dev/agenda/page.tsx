@@ -6,6 +6,7 @@ import { hrefAgenda } from '@/app/painel/agenda/_componentes/links';
 import { VistaDaAgenda } from '@/app/painel/agenda/_componentes/VistaDaAgenda';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 
 import { exemplos, NOME_SALAO_DEMONSTRACAO, vistaDemonstracao } from './demonstracao';
@@ -16,7 +17,7 @@ import { exemplos, NOME_SALAO_DEMONSTRACAO, vistaDemonstracao } from './demonstr
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Agenda (demonstração) · Agenda Beleza',
+  title: `Agenda (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

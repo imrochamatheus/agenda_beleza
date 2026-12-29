@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { anonimizarCliente } from '@/server/clientes/anonimizar';
 import { cancelarItem } from '@/server/reservas/cancelar';
@@ -22,6 +22,9 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 afterAll(() => {
   vi.restoreAllMocks();
@@ -69,6 +72,8 @@ describe('CA-30: profissional só opera os próprios itens', () => {
   });
 
   it('pelas ações (defineAcao, sessão real): Ana recebe 403 no item da Bia e em cancelar todos; no próprio item funciona', async () => {
+    // As ações leem o relógio do processo: ele precisa ser o do cenário, ou a reserva vira passado.
+    vi.useFakeTimers({ toFake: ['Date'], now: AGORA });
     const c = await criarCenario();
     const { id, itens: [x, y] } = await reservaDeDois(c);
     const cred = await credencialDoProfissional(c.s);

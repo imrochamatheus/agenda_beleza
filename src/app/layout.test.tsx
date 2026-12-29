@@ -34,7 +34,7 @@ describe('RootLayout', () => {
   });
 
   it('exporta título e descrição da marca', () => {
-    expect(metadata.title).toBe('Agenda Beleza');
+    expect(metadata.title).toBe('Plim');
     expect(metadata.description).toBe('Agendamento online para salões de beleza.');
   });
 

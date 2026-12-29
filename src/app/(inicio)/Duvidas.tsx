@@ -2,6 +2,7 @@ import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { formatarMoeda } from '@/lib/format';
 
 import estilos from './inicio.module.css';
+import mascote from './plim-atendendo.svg';
 
 const DUVIDAS = [
   {
@@ -48,9 +49,10 @@ export function Duvidas() {
       aria-labelledby="titulo-duvidas"
       className={`${estilos.faixa} ${estilos.secao} ${estilos.noTopo} ${estilos.faixaClara}`}
     >
-      <div className={estilos.texto}>
+      <div className={estilos.tituloComMascote}>
         <h2 id="titulo-duvidas">Dúvidas frequentes</h2>
-        {/* lugar reservado ao mascote */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- SVG estático; next/image é componente cliente e não otimiza SVG */}
+        <img src={mascote.src} width={mascote.width} height={mascote.height} alt="" loading="lazy" className={estilos.mascote} />
       </div>
       <div className={estilos.duvidas}>
         {DUVIDAS.map((d) => (

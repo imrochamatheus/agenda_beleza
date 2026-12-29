@@ -91,8 +91,8 @@ describe('email/ambiente (RN-13, D-10 com ajuste)', () => {
 
   it.each([
     'nao-responda@exemplo.com',
-    'Agenda Beleza <nao-responda@exemplo.com>',
-    '"Agenda Beleza" <nao-responda@exemplo.com>',
+    'Plim Agenda <nao-responda@exemplo.com>',
+    '"Plim Agenda" <nao-responda@exemplo.com>',
     '<nao-responda@exemplo.com>',
   ])('aceita EMAIL_FROM=%j', (remetente) => {
     expect(configDe({ ...MINIMO, EMAIL_FROM: remetente }).remetente).toBe(remetente);

@@ -8,6 +8,7 @@ import { ResultadoFotos } from '@/app/painel/configuracoes/fotos/Resultado';
 import { resultadoDaAcao, resultadoDoEnvio, TEXTOS_FOTOS } from '@/app/painel/configuracoes/fotos/estado';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import { ehCodigoAcao, ehCodigoEnvio, LIMITES_FOTO } from '@/server/fotos/tipos';
 
@@ -21,7 +22,7 @@ import { fotosDeExemplo, NOME_DEMONSTRACAO, URL_FOTO_EXEMPLO } from './demonstra
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Fotos do salão (demonstração) · Agenda Beleza',
+  title: `Fotos do salão (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

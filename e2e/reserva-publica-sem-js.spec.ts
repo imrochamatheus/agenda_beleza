@@ -74,7 +74,7 @@ test.describe('CA-12: reserva sem JavaScript', () => {
     expect((await envio2).status()).toBe(200);
     await expect(page.getByText('Reserva confirmada!')).toBeVisible();
     expect(await paradasDoRoteiro(page)).toHaveLength(3);
-    await expect(page.getByRole('region', { name: 'Sua reserva' }).getByText('R$ 205,00')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Plim, marcado!' }).getByText('R$ 205,00')).toBeVisible();
     await semRolagemHorizontal(page, 'confirmação sem JS');
   });
 

@@ -1,4 +1,7 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +9,8 @@ import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { formatarMoeda } from '@/lib/format';
 import { siteConfig } from '@/lib/site';
 
+// No Next, importar um SVG devolve { src, width, height }; no Vite, só o endereço.
+vi.mock('./plim-atendendo.svg', () => ({ default: { src: '/mascote.svg', width: 328, height: 340 } }));
 vi.mock('next/font/local', () => ({ default: () => ({ className: 'cls', variable: 'var-fonte' }) }));
 
 const { default: Home, metadata } = await import('./page');
@@ -28,8 +33,8 @@ function textoSemMarca(container: HTMLElement): string {
 describe('página inicial (D-053)', () => {
   it('R2-5: h1 exato e metadados', () => {
     render(<Home />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Você atende, a agenda marca.');
-    expect(metadata).toEqual({ title: siteConfig.name, description: siteConfig.inicio.descricao });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tocou, plim, marcou.');
+    expect(metadata).toEqual({ title: 'Plim, marcou!', description: siteConfig.inicio.descricao });
   });
 
   it('RN-11: a primeira seção cita salão, barbearia e studio', () => {
@@ -46,13 +51,12 @@ describe('página inicial (D-053)', () => {
     niveis.slice(1).forEach((n, i) => expect(n - niveis[i]).toBeLessThanOrEqual(1));
   });
 
-  it('CA-17, R2-4: nenhum termo proibido, travessão ou nome da marca fora de Marca', () => {
+  it('CA-17, R2-4: nenhum termo proibido, travessão ou nome da marca fora da marca, do título e da confirmação', () => {
     const { container } = render(<Home />);
-    const texto = textoSemMarca(container).replaceAll(siteConfig.inicio.confirmacao, '');
+    const texto = textoSemMarca(container).replaceAll(siteConfig.confirmacao, '').replace(siteConfig.inicio.titulo, '');
     expect(texto).not.toMatch(
       /plim|suas clientes|sozinhas|telegram|lembrete|notificação|agente|robô|assistente|inteligência artificial|sem cartão|sem compromisso|trinks|appbarber|appbeleza/i,
     );
-    expect(texto.toLowerCase()).not.toContain(siteConfig.name.toLowerCase());
     expect(texto).not.toMatch(/[—–]/);
   });
 
@@ -72,8 +76,31 @@ describe('página inicial (D-053)', () => {
     render(<Home />);
     const pedido = regiao('Dois toques no mesmo horário. Só um marca.').getByText('Rafael').closest('li');
     expect(pedido?.querySelector('span')?.textContent).toBe('Plim, marcado! Até terça, às 10:00.');
-    const marcou = regiao('Mudou o horário? Quem marcou fica sabendo.').getAllByRole('listitem')[0];
-    expect(marcou.querySelector('p')?.textContent).toMatch(/^Plim, marcado! /);
+  });
+
+  it('R3-6: as três mensagens são os modelos do WhatsApp preenchidos', () => {
+    const doc = readFileSync(join(process.cwd(), 'docs/whatsapp-templates.md'), 'utf8');
+    const preencher = (modelo: string, valores: string[]) => {
+      const texto = new RegExp(`### \`${modelo}\`[^\\n]*\\nTexto: \`([^\\n]*)\`\\n`).exec(doc)![1];
+      return valores.reduce((t, v, i) => t.replace(`{{${i + 1}}}`, v), texto);
+    };
+    const salao = 'Espaço Lume';
+    render(<Home />);
+    const mensagens = regiao('Mudou o horário? Quem marcou fica sabendo.').getAllByRole('listitem');
+    expect(mensagens.map((m) => m.querySelector('p')?.textContent)).toEqual([
+      preencher('confirmacao', [salao, '12/01/2027', '10:00 Barba com Davi']),
+      preencher('remarcacao', [salao, 'Barba', 'Davi', '12/01/2027', '15:00']),
+      preencher('cancelamento', [salao, 'Barba', '12/01/2027', '15:00']),
+    ]);
+    expect(mensagens[0].querySelector('p')?.textContent).toMatch(/^Plim, marcado! /);
+  });
+
+  it('R3-7: mascote só como ilustração, ao lado do título das dúvidas', () => {
+    const { container } = render(<Home />);
+    const imagens = container.querySelectorAll('img');
+    expect(imagens).toHaveLength(1);
+    expect(imagens[0].getAttribute('alt')).toBe('');
+    expect(imagens[0].previousElementSibling?.textContent).toBe('Dúvidas frequentes');
   });
 
   it('CA-19: preço, dias de teste, equipe sem limite e meio de pagamento', () => {
@@ -119,7 +146,7 @@ describe('página inicial (D-053)', () => {
 
   it('CA-25: ilustrações descritas como exemplo e sem nada focável', () => {
     render(<Home />);
-    const imagens = screen.getAllByRole('img');
+    const imagens = screen.getAllByRole('img').filter((i) => i.tagName !== 'svg');
     expect(imagens).toHaveLength(2);
     for (const imagem of imagens) {
       expect(imagem.getAttribute('aria-label')).toMatch(/^Exemplo d/);

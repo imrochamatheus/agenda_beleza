@@ -21,7 +21,7 @@ describe('CA-3: /termos e /privacidade', () => {
     render(<Pagina />);
     expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeTruthy();
     expect(screen.getByText(new RegExp(`Versão ${VERSAO_TERMOS}`))).toBeTruthy();
-    expect(screen.getByText(/Vigência a partir de 21\/11\/2026/)).toBeTruthy();
+    expect(screen.getByText(/Vigência a partir de 29\/12\/2026/)).toBeTruthy();
     const aviso = screen.getByRole('status');
     expect(aviso.textContent).toContain('provisório');
     const rodape = screen.getByRole('navigation', { name: 'Informações legais' });

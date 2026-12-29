@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
 import { ROTAS } from '@/config/navegacao';
-import { siteConfig } from '@/lib/site';
 
 import { Estrutura } from './Estrutura';
 import estilos from './Layout.module.css';
+import { PalavraDaMarca } from './PalavraDaMarca';
 
 export type PublicLayoutProps =
   | { variante?: 'plataforma'; children: ReactNode }
@@ -35,7 +35,7 @@ export function PublicLayout(props: PublicLayoutProps) {
         variante="publico"
         marca={
           <>
-            <span className={estilos.nomeMarca}>{siteConfig.name}</span>
+            <PalavraDaMarca />
             <span className={estilos.nomeSalao}>{props.nomeSalao}</span>
           </>
         }
@@ -51,7 +51,7 @@ export function PublicLayout(props: PublicLayoutProps) {
       variante="publico"
       marca={
         <a className={estilos.linkMarca} href={ROTAS.inicio}>
-          {siteConfig.name}
+          <PalavraDaMarca />
         </a>
       }
       complementoCabecalho={

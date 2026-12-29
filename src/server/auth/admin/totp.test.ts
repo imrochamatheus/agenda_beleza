@@ -82,7 +82,7 @@ describe('segredo e URI', () => {
   });
   it('monta a URI otpauth', () => {
     expect(uriOtpauth('a+b@x.test', 'ABC')).toBe(
-      'otpauth://totp/Agenda%20Beleza:a%2Bb%40x.test?secret=ABC&issuer=Agenda%20Beleza&algorithm=SHA1&digits=6&period=30',
+      'otpauth://totp/Plim:a%2Bb%40x.test?secret=ABC&issuer=Plim&algorithm=SHA1&digits=6&period=30',
     );
   });
 });

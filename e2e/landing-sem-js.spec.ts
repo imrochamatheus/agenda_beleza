@@ -10,7 +10,9 @@ test('conteúdo visível, dúvidas por clique e teclado, links funcionando', asy
   await expect(page.getByRole('heading', { level: 1, name: siteConfig.inicio.titulo })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(9);
   for (const titulo of await page.getByRole('heading', { level: 2 }).all()) await expect(titulo).toBeVisible();
-  await expect(page.getByRole('img')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: /^Exemplo d/ })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: siteConfig.name, exact: true })).toHaveCount(2);
+  await expect(page.locator('#duvidas img')).toBeVisible();
 
   const duvidas = page.locator('#duvidas');
   const primeira = duvidas.getByText('usam o navegador do celular', { exact: false });

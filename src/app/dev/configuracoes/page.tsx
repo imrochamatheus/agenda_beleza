@@ -6,6 +6,7 @@ import { FormularioRegras } from '@/app/painel/configuracoes/FormularioRegras';
 import { FormularioSlug } from '@/app/painel/configuracoes/FormularioSlug';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 import { opcoesDeFuso } from '@/server/salao/fusos';
 import type { ValoresRegras } from '@/server/salao/tipos';
@@ -26,7 +27,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Configurações (demonstração) · Agenda Beleza',
+  title: `Configurações (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

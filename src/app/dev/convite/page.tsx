@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { FormularioConvite } from '@/app/(publico)/convite/[token]/FormularioConvite';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { siteConfig } from '@/lib/site';
 import { MENSAGENS_CONVITE } from '@/server/auth/convite';
 import { vitrineHabilitada } from '@/server/env';
 
@@ -14,7 +15,7 @@ import { demonstrarConviteAcao } from './acoes';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Convite (demonstração) · Agenda Beleza',
+  title: `Convite (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

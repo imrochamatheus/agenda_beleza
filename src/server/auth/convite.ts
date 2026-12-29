@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { MENSAGENS_CONVITE } from '@/server/convites/tipos';
 import { validarEnv } from '@/server/env';
 import type { MensagemEmail, PortaEmail } from '@/server/integrations/email/port';
@@ -24,7 +25,7 @@ export { MENSAGENS_CONVITE };
 export const VALIDADE_CONVITE_MS = 7 * 24 * 60 * 60 * 1000;
 /** Envios por profissional numa janela fixa de 15 min (JANELA_MS do login; RN-12). */
 export const LIMITE_ENVIOS = 3;
-export const ASSUNTO_CONVITE = 'Seu convite para o Agenda Beleza';
+export const ASSUNTO_CONVITE = `Seu convite para o ${siteConfig.name}`;
 
 export type EstadoDoLink = 'valido' | 'ja_utilizado' | 'invalidado' | 'expirado';
 
@@ -67,7 +68,7 @@ export function montarEmailConvite(d: {
   const texto = [
     `Olá, ${d.nome}!`,
     '',
-    `Você foi convidada(o) para acessar a agenda de ${salao} no Agenda Beleza. Para definir a sua senha e ativar o acesso, abra o link abaixo:`,
+    `Você foi convidada(o) para acessar a agenda de ${salao} no ${siteConfig.name}. Para definir a sua senha e ativar o acesso, abra o link abaixo:`,
     '',
     d.link,
     '',
