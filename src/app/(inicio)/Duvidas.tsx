@@ -2,7 +2,11 @@ import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { formatarMoeda } from '@/lib/format';
 
 import estilos from './inicio.module.css';
-import mascote from './plim-atendendo.svg';
+import arquivoDoMascote from './plim-atendendo.svg';
+
+// O Next entrega { src, width, height }. Sem o next-env.d.ts (não versionado, ausente na CI), o tipo de
+// `*.svg` vem do Vite e é string: por isso a conversão explícita.
+const mascote = arquivoDoMascote as unknown as { src: string; width: number; height: number };
 
 const DUVIDAS = [
   {
