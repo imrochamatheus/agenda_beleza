@@ -87,11 +87,11 @@ describe('CA-1: as portas do registro são os simulados (efeito no banco)', () =
 
   it('CA-1: WhatsApp do registro registra a chamada em sim_whatsapp_chamada', async () => {
     const destinatario = telefoneNovo();
-    const chave = `${randomUUID()}:confirmacao:1`;
+    const chave = `${randomUUID()}:lembrete:1`;
 
     const { provedorMensagemId } = await registro.whatsapp.enviarModelo({
       destinatarioE164: destinatario,
-      modelo: 'confirmacao',
+      modelo: 'lembrete',
       parametros: { nome: 'Ana' },
       chaveIdempotencia: chave,
     });

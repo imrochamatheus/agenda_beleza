@@ -46,7 +46,7 @@ test.describe('CA-36: reserva manual sem JavaScript', () => {
     await preencherLinha(page, 1, { servico: 'Escova', profissional: 'Ana Demonstração', hora: '09:00' });
     await page.getByLabel('Nome da cliente').fill('Maria Souza');
     await page.getByLabel('Telefone (WhatsApp)').fill('11912345678');
-    await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+    await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
     await page.getByLabel('E-mail da cliente (opcional)').fill('maria@exemplo.example');
 
     await enviar(page, 'Adicionar outro serviço');
@@ -66,7 +66,7 @@ test.describe('CA-36: reserva manual sem JavaScript', () => {
     await expect(page.getByLabel('Nome da cliente')).toHaveValue('Maria Souza');
     await expect(page.getByLabel('Telefone (WhatsApp)')).toHaveValue('11912345678');
     await expect(page.getByLabel('E-mail da cliente (opcional)')).toHaveValue('maria@exemplo.example');
-    await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
     // Nada foi registrado por adicionar ou remover.
     await expect(page.locator('#reserva-criada')).toHaveCount(0);
     await expect(page.locator('#reserva-resumo-erros')).toHaveCount(0);

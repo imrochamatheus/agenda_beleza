@@ -97,8 +97,17 @@ enum TipoMensagem {
   remarcacao
   cancelamento
   convite_avaliacao
+  lembrete
 
   @@map("tipo_mensagem")
+}
+
+/// D-056: decidido no registro e gravado na linha; o envio nunca o troca.
+enum CanalMensagem {
+  whatsapp
+  email
+
+  @@map("canal_mensagem")
 }
 
 enum EstadoMensagem {
@@ -191,6 +200,7 @@ model Salao {
   avaliacoes           Avaliacao[]
   avaliacaoConvites    AvaliacaoConvite[]
   avaliacaoDenuncias   AvaliacaoDenuncia[]
+  remarcacoesCliente   ReservaRemarcacaoCliente[]
 
   @@map("salao")
 }
@@ -466,6 +476,8 @@ model Consentimento {
 
 /// [inicio, fim) é o atendimento; ocupado_ate = fim + intervalo vigente (snapshot).
 /// Anti-sobreposição: exclusion reserva_sem_sobreposicao sobre tstzrange(inicio, ocupado_ate, '[)').
+/// Índices parciais em SQL bruto (WHERE status = 'confirmado'): reserva_cliente_confirmada_idx e
+/// reserva_confirmada_inicio_idx (varredura global de lembretes, D-056).
 model Reserva {
   id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   salaoId         String        @map("salao_id") @db.Uuid
@@ -485,12 +497,13 @@ model Reserva {
   criadoEm        DateTime      @default(now()) @map("criado_em") @db.Timestamptz(6)
   atualizadoEm    DateTime      @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
-  salao             Salao              @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  cliente           Cliente            @relation(fields: [salaoId, clienteId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
-  itens             ReservaItem[]
-  mensagens         Mensagem[]
-  avaliacoes        Avaliacao[]
-  convitesAvaliacao AvaliacaoConvite[]
+  salao              Salao                      @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cliente            Cliente                    @relation(fields: [salaoId, clienteId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
+  itens              ReservaItem[]
+  mensagens          Mensagem[]
+  avaliacoes         Avaliacao[]
+  convitesAvaliacao  AvaliacaoConvite[]
+  remarcacoesCliente ReservaRemarcacaoCliente[]
 
   @@unique([salaoId, id])
   @@unique([salaoId, chaveRequisicao])
@@ -539,6 +552,27 @@ model ReservaItem {
   @@index([salaoId, profissionalId, inicio])
   @@index([salaoId, inicio])
   @@map("reserva_item")
+}
+
+/// D-058: uma linha por remarcação gravada pelo link da pessoa (marca do painel, limite diário e e-mail).
+/// Só ids e instantes, sem dado pessoal. CHECKs reserva_remarcacao_cliente_*_chk no SQL bruto.
+model ReservaRemarcacaoCliente {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  salaoId   String   @map("salao_id") @db.Uuid
+  reservaId String   @map("reserva_id") @db.Uuid
+  /// reserva.revisao depois da mudança.
+  revisao   Int
+  /// Itens movidos: [{ itemId, servicoId, profissionalId, inicio, fim }].
+  antes     Json
+  depois    Json
+  /// A aplicação sempre informa (relógio injetado).
+  criadoEm  DateTime @default(now()) @map("criado_em") @db.Timestamptz(6)
+
+  salao   Salao   @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reserva Reserva @relation(fields: [salaoId, reservaId], references: [salaoId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([salaoId, reservaId, revisao])
+  @@map("reserva_remarcacao_cliente")
 }
 
 // ---------------------------------------------------------------------------
@@ -629,7 +663,7 @@ model WebhookEvento {
 }
 
 // ---------------------------------------------------------------------------
-// Mensagens (outbox do WhatsApp)
+// Mensagens (outbox: WhatsApp e e-mail)
 // ---------------------------------------------------------------------------
 
 /// Idempotência: UNIQUE (reserva_id, tipo, revisao) (decisão P1 do usuário).
@@ -642,8 +676,12 @@ model Mensagem {
   tipo               TipoMensagem
   revisao            Int
   estado             EstadoMensagem @default(pendente)
-  /// Nulo depois da anonimização da cliente.
+  /// Sem DEFAULT de propósito: quem insere sempre diz o canal.
+  canal              CanalMensagem
+  /// Só no canal whatsapp; nulo depois da anonimização da cliente.
   destinatarioE164   String?        @map("destinatario_e164")
+  /// Só no canal email; nulo depois da anonimização da cliente.
+  destinatarioEmail  String?        @map("destinatario_email")
   parametros         Json?          @db.JsonB
   /// ID devolvido pelo provedor (wamid).
   provedorMensagemId String?        @map("provedor_mensagem_id")

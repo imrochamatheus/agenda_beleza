@@ -57,8 +57,10 @@ export type BlocoDaAgenda = {
   /** Snapshot do item. */
   precoCentavos: number;
   duracaoMin: number;
-  /** Há mensagem de WhatsApp `falhou` vigente NA RESERVA (D-043; RN-37: vale para todos os blocos dela). */
+  /** Há mensagem da reserva `falhou` vigente NA RESERVA (D-043; RN-37: vale para todos os blocos dela). */
   temFalhaDeMensagem: boolean;
+  /** Última remarcação pelo link individual (D-058), da reserva inteira; null = nenhuma. */
+  remarcadaPeloLinkEm: Date | null;
   /**
    * "n de N" entre os itens NÃO cancelados da reserva, por (inicio, id). Só para o gestor e só quando a
    * reserva tem 2+ itens não cancelados e este item não está cancelado; null nos demais casos (sempre null
@@ -161,6 +163,8 @@ export type DetalheDaReserva = {
   status: StatusAgenda;
   origem: OrigemAgenda;
   temFalhaDeMensagem: boolean;
+  /** Última remarcação pelo link individual (D-058), da reserva inteira; null = nenhuma. */
+  remarcadaPeloLinkEm: Date | null;
   /** Por (inicio, id). */
   itens: ItemDoDetalhe[];
   total: TotalDoDetalhe;

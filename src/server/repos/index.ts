@@ -31,6 +31,8 @@ import { criarRepoJornada } from './jornada';
 import type { RepoJornada } from './jornada';
 import { criarRepoProfissional } from './profissional';
 import type { RepoProfissional } from './profissional';
+import { criarRepoRemarcacaoCliente } from './remarcacao-cliente';
+import type { RepoRemarcacaoCliente } from './remarcacao-cliente';
 import { criarRepoReserva } from './reserva';
 import type { RepoReserva } from './reserva';
 import { criarRepoReservaAlteracao } from './reserva-alteracao';
@@ -41,7 +43,7 @@ import { criarRepoServico } from './servico';
 import type { RepoServico } from './servico';
 import type { Executor } from './transacao';
 
-export type { RepoAgenda, RepoAssinatura, RepoAuditoria, RepoAvaliacao, RepoBloqueio, RepoCliente, RepoConsentimento, RepoConvite, RepoDenuncia, RepoDisponibilidade, RepoFoto, RepoFuncionamento, RepoJornada, RepoMensagem, RepoProfissional, RepoReserva, RepoReservaAlteracao, RepoSalao, RepoServico };
+export type { RepoAgenda, RepoAssinatura, RepoAuditoria, RepoAvaliacao, RepoBloqueio, RepoCliente, RepoConsentimento, RepoConvite, RepoDenuncia, RepoDisponibilidade, RepoFoto, RepoFuncionamento, RepoJornada, RepoMensagem, RepoProfissional, RepoRemarcacaoCliente, RepoReserva, RepoReservaAlteracao, RepoSalao, RepoServico };
 
 /** Repositórios de tenant: toda operação recebe ContextoEscopado e filtra salao_id (RN-8). */
 export interface Repos {
@@ -53,6 +55,8 @@ export interface Repos {
   reservas: RepoReserva;
   /** Remarcar, cancelar e marcar status (D-030). */
   reservasAlteracao: RepoReservaAlteracao;
+  /** Remarcação pelo link da pessoa (D-058). */
+  remarcacoesCliente: RepoRemarcacaoCliente;
   jornadas: RepoJornada;
   bloqueios: RepoBloqueio;
   /** Configurações, slugs e perfil do próprio salão (D-017, D-020). */
@@ -65,7 +69,7 @@ export interface Repos {
   disponibilidade: RepoDisponibilidade;
   /** Convites de profissional por e-mail (D-039). */
   convites: RepoConvite;
-  /** Mensagens de WhatsApp do salão (D-024): registro, substituição, reenvio e leitura. */
+  /** Mensagens da reserva (D-024): registro, substituição, reenvio e leitura. */
   mensagens: RepoMensagem;
   /** Leituras da agenda da equipe (D-028), somente leitura. */
   agenda: RepoAgenda;
@@ -88,6 +92,7 @@ export function criarRepos(db: Executor): Repos {
     consentimentos: criarRepoConsentimento(db),
     reservas: criarRepoReserva(db),
     reservasAlteracao: criarRepoReservaAlteracao(db),
+    remarcacoesCliente: criarRepoRemarcacaoCliente(db),
     jornadas: criarRepoJornada(db),
     bloqueios: criarRepoBloqueio(db),
     saloes: criarRepoSalao(db),

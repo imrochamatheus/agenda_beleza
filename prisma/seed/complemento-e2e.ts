@@ -5,6 +5,8 @@ import { dias, h, telefoneDemo, type SalaoSpec } from './dados';
 /** Quantos salões de reserva isolados existem (um por spec/teste que cria reservas). */
 export const SALOES_E2E_RESERVAS = 8;
 export const SLUG_E2E_SUSPENSO = 'e2e-suspenso';
+/** Salão da remarcação pelo link (D-058): cada teste cria a sua visita futura. */
+export const SLUG_E2E_REMARCAR = 'e2e-remarcar';
 export const slugE2eReservas = (n: number): string => `e2e-reservas-${n}`;
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
@@ -73,6 +75,10 @@ const PROFISSIONAIS = [
 export function salaoE2eReservas(n: number): SalaoSpec {
   const slug = slugE2eReservas(n);
   return { ...base(`e2e-r${n}`, `Salão E2E ${n}`, slug), servicos: SERVICOS, profissionais: PROFISSIONAIS };
+}
+
+export function salaoE2eRemarcar(): SalaoSpec {
+  return { ...base('e2e-remarcar', 'Salão E2E Remarcar', SLUG_E2E_REMARCAR), servicos: SERVICOS, profissionais: PROFISSIONAIS };
 }
 
 /** Salão suspenso manualmente (`suspenso_manual_em`): só leitura, sem formulário de reserva. */

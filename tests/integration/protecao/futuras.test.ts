@@ -23,7 +23,6 @@ afterAll(() => {
 });
 
 const db = () => obterPrisma();
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
 type Cenario = CenarioReserva & { C: string; carla: string };
 
@@ -50,7 +49,6 @@ function tresItens(c: Cenario, dia: DataCivil, h: number) {
 
 const reservar = (c: Cenario, telefone: string, itens: ReturnType<typeof tresItens>, chave: string | null = randomUUID()) =>
   criarReserva(c.ctxSistema, entradaReserva(c, { itens, chaveRequisicao: chave, cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }), {
-    enfileirar,
     antesDaReserva: criarAntesDaReserva({ chave, agora: AGORA }),
   });
 
@@ -111,6 +109,6 @@ describe('CA-15: limite de futuras conta reservas', () => {
     for (const r of rs.filter((x) => x.resultado !== 'criada')) {
       expect(r).toEqual({ resultado: 'recusado', motivo: MENSAGENS_PROTECAO.futuras });
     }
-    expect(await contarLinhas(c.s.salaoId)).toMatchObject({ reserva: 3, itens: 6, mensagem: 3 });
+    expect(await contarLinhas(c.s.salaoId)).toMatchObject({ reserva: 3, itens: 6, mensagem: 0 });
   });
 });

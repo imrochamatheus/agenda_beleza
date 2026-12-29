@@ -11,7 +11,7 @@ const verificarTela = (page: Page, contexto: string) => semRolagemHorizontal(pag
 // D-050 — spec do TESTER (independente da T-15). Cenário do usuário em /e2e-reservas-1 (nenhum outro spec usa este
 // salão): Escova com Bia 09:00 e Hidratação com Cris 09:30 (ADJACENTES, de manhã, 2 profissionais) e Manicure com
 // Duda 14:00 (à tarde, 3ª profissional). 375×812 com toque (projeto padrão), SÓ teclado E SEM JavaScript ao mesmo
-// tempo; sem rolagem horizontal em cada tela. Confere no banco os 3 itens e a confirmação de WhatsApp pendente.
+// tempo; sem rolagem horizontal em cada tela. Confere no banco os 3 itens e que nenhuma mensagem foi registrada (D-056).
 
 test.use({ javaScriptEnabled: false });
 
@@ -79,7 +79,7 @@ test('TESTER: exemplo do usuário só com teclado e sem JS em 375×812 (itens ad
   await page.keyboard.type(telefone.digitado);
   await tabAte(page, page.getByRole('textbox', { name: /^E-mail/ }));
   await page.keyboard.type('tester@exemplo.example');
-  const msg = page.getByRole('checkbox', { name: /mensagens da minha reserva/ });
+  const msg = page.getByRole('checkbox', { name: /lembrete do meu horário/ });
   await tabAte(page, msg);
   await page.keyboard.press('Space');
   await expect(msg).toBeChecked();
@@ -105,7 +105,7 @@ test('TESTER: exemplo do usuário só com teclado e sem JS em 375×812 (itens ad
     'Hidratação/Cris/confirmado',
     'Manicure/Duda/confirmado',
   ]);
-  // Exatamente 1 confirmação registrada (pendente: o E2E não tem worker), sem item.
+  // A confirmação é a própria tela: criar a reserva não registra mensagem (D-056 C-1).
   const mensagens = await comBanco((c) =>
     c.query<{ tipo: string; revisao: number; estado: string; item: string | null }>(
       `SELECT m.tipo::text, m.revisao, m.estado::text, m.reserva_item_id AS item
@@ -115,6 +115,6 @@ test('TESTER: exemplo do usuário só com teclado e sem JS em 375×812 (itens ad
       [telefone.e164],
     ),
   );
-  expect(mensagens.rows).toEqual([{ tipo: 'confirmacao', revisao: 0, estado: 'pendente', item: null }]);
+  expect(mensagens.rows).toEqual([]);
   console.log(`[TESTER] telefone=${telefone.e164} dia=${dia}`);
 });

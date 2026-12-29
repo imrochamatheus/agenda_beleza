@@ -207,7 +207,7 @@ describe('D-043: situação das mensagens no detalhe e marca na grade', () => {
     const id = await reservar(c, s, { profissionalId: s.ana, inicio: new Date('2026-12-01T12:00:00Z') });
     await comoGestor(s);
     const antes = await reserva(id);
-    expect(antes).toContain('Nenhuma mensagem de WhatsApp para esta reserva.');
+    expect(antes).toContain('Nenhuma mensagem para a cliente nesta reserva.');
     expect(botoes(antes)).not.toBe('');
     const m = await criarMensagem({
       salaoId: s.s.salaoId, reservaId: id, tipo: 'confirmacao', estado: 'falhou', erroCodigo: 'SENTINELA_CODIGO',
@@ -218,12 +218,12 @@ describe('D-043: situação das mensagens no detalhe e marca na grade', () => {
     for (const entrar of [comoGestor, comoProfissional]) {
       await entrar(s);
       const html = await reserva(id);
-      expect(html).toContain('Mensagens de WhatsApp');
+      expect(html).toContain('Mensagens para a cliente');
       expect(html).toContain('Falha ao enviar confirmação por WhatsApp');
       expect(html).toContain('Última tentativa: 22/11/2026 11:35');
       expect(html).not.toMatch(/SENTINELA|987650999|wamid/);
       expect(botoes(html)).toBe(botoes(antes));
-      expect(html.indexOf('Serviços')).toBeLessThan(html.indexOf('Mensagens de WhatsApp'));
+      expect(html.indexOf('Serviços')).toBeLessThan(html.indexOf('Mensagens para a cliente'));
     }
     await comoGestor(s);
     expect(await agenda({ data: DIA })).toContain('Falha ao enviar mensagem');
@@ -251,7 +251,7 @@ describe('D-043: situação das mensagens no detalhe e marca na grade', () => {
     await definirAssinatura(s.s.salaoId, 'suspensa');
     await comoGestor(s);
     const html = await reserva(id);
-    expect(html).toContain('Confirmação não enviada');
+    expect(html).toContain('Lembrete não enviado');
     expect(html).toContain('Cliente removida; a mensagem foi cancelada.');
     expect(html).not.toMatch(/Fulana|977770055/);
   });

@@ -66,7 +66,7 @@ describe('consultarMensagensDaReserva', () => {
     });
     const esperado = [
       { id: falhou, reservaItemId: null, estado: 'falhou', rotulo: 'Falha ao enviar confirmação por WhatsApp', motivo: 'Não foi possível confirmar se a mensagem foi entregue.', tentativas: 2, ultimaTentativaEm: t(5) },
-      { id: enviada, reservaItemId: null, estado: 'enviada', rotulo: 'Cancelamento enviado', motivo: null, tentativas: 1, ultimaTentativaEm: t(9) },
+      { id: enviada, reservaItemId: null, estado: 'enviada', rotulo: 'Cancelamento enviado por e-mail', motivo: null, tentativas: 1, ultimaTentativaEm: t(9) },
     ];
     expect(await consultarMensagensDaReserva(x.ctxEquipe, id)).toEqual(esperado);
     expect(await consultarMensagensDaReserva(ctxDaAna(x), id)).toEqual(esperado);
@@ -81,7 +81,7 @@ describe('consultarMensagensDaReserva', () => {
     expect(lista.map((m) => m.rotulo)).toEqual([
       'Confirmação substituída por alteração posterior',
       'Remarcação 1 substituída por alteração posterior',
-      'Remarcação 2 aguardando envio',
+      'Remarcação 2 aguardando envio por e-mail',
     ]);
   });
 
@@ -156,7 +156,7 @@ describe('consultarMensagensDaReserva', () => {
     const id = await reservar(c, s, { profissionalId: s.ana, inicio: hora('10:00') });
     await criarMensagem({ salaoId: s.s.salaoId, reservaId: id, estado: 'enviada' });
     await definirAssinatura(s.s.salaoId, 'suspensa');
-    expect((await consultarMensagensDaReserva(s.ctxEquipe, id)).map((m) => m.rotulo)).toEqual(['Confirmação enviada']);
+    expect((await consultarMensagensDaReserva(s.ctxEquipe, id)).map((m) => m.rotulo)).toEqual(['Lembrete enviado por WhatsApp']);
   });
 
   it('CA-12: cliente anonimizada continua listada, sem nome nem telefone', async () => {
@@ -166,7 +166,7 @@ describe('consultarMensagensDaReserva', () => {
     await anonimizarPorSql(c, cli);
     const lista = await consultarMensagensDaReserva(x.ctxEquipe, id);
     expect(lista).toHaveLength(1);
-    expect(lista[0].rotulo).toBe('Confirmação não enviada');
+    expect(lista[0].rotulo).toBe('Lembrete não enviado');
     expect(lista[0].motivo).toBe('Cliente removida; a mensagem foi cancelada.');
     expect(JSON.stringify(lista)).not.toMatch(/Fulana|977770099/);
   });

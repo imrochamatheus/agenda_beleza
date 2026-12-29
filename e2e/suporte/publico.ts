@@ -130,7 +130,7 @@ export async function preencherDados(
   await page.getByRole('textbox', { name: /Nome/ }).fill(d.nome);
   await page.getByRole('textbox', { name: /Telefone/ }).fill(d.telefone);
   await campoEmail(page).fill(d.email ?? 'cliente.e2e@exemplo.example');
-  await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+  await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
   if (d.token === 'invalido') await seletorDeCaptcha(page).selectOption({ label: 'Token inválido' });
 }
 

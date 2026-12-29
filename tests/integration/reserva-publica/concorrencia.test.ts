@@ -7,7 +7,7 @@ import type { EntradaReservaPublica } from '@/server/reserva-publica/tipos';
 import { obterPrisma } from '@/server/repos/db';
 
 import { contarLinhas } from '../../support/reservas';
-import { AGORA, DIA, criarCenarioReserva, enfileirar, entradaPublica, itemPublico, sp } from '../../support/reserva-publica';
+import { AGORA, DIA, criarCenarioReserva, entradaPublica, itemPublico, sp } from '../../support/reserva-publica';
 import { criarCenarioTres } from './apoio';
 import { telefoneNovo } from '../../support/sql';
 
@@ -23,7 +23,7 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA, { enfileirar });
+const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA);
 
 describe('CA-9: envios simultâneos', () => {
   it.each([2, 10])('%i envios com chaves e clientes diferentes: uma criada, as outras viram reescolha, sem 500', async (n) => {
@@ -37,7 +37,7 @@ describe('CA-9: envios simultâneos', () => {
     expect(outros).toHaveLength(n - 1);
     for (const r of outros) expect(r).toMatchObject({ resultado: 'reescolher' });
     const depois = await contarLinhas(c.s.salaoId);
-    expect([depois.reserva, depois.itens, depois.mensagem, depois.consentimento]).toEqual([1, 1, 1, 1]);
+    expect([depois.reserva, depois.itens, depois.mensagem, depois.consentimento]).toEqual([1, 1, 0, 1]);
     expect(depois.cliente - antes.cliente).toBe(1);
     expect(await obterPrisma().reserva.count({ where: { salaoId: c.s.salaoId, status: 'confirmado' } })).toBe(1);
   });
@@ -54,7 +54,7 @@ describe('CA-9: envios simultâneos', () => {
     expect(confirmadas.filter((r) => !r.repetida)).toHaveLength(1);
     expect(new Set(confirmadas.map((r) => JSON.stringify(r.resumo))).size).toBe(1);
     const n = await contarLinhas(c.s.salaoId);
-    expect([n.reserva, n.itens, n.mensagem]).toEqual([1, 1, 1]);
+    expect([n.reserva, n.itens, n.mensagem]).toEqual([1, 1, 0]);
   });
 
   it('horários diferentes da mesma profissional em paralelo: todas confirmadas', async () => {
@@ -83,7 +83,7 @@ describe('CA-11: N itens, a mesma chave, 10 envios em paralelo', () => {
     expect(confirmadas.filter((r) => !r.repetida)).toHaveLength(1);
     expect(new Set(confirmadas.map((r) => JSON.stringify(r.resumo))).size).toBe(1);
     const n = await contarLinhas(c.s.salaoId);
-    expect([n.reserva, n.itens, n.mensagem, n.consentimento]).toEqual([1, 3, 1, 1]);
+    expect([n.reserva, n.itens, n.mensagem, n.consentimento]).toEqual([1, 3, 0, 1]);
   });
 
   it('duas clientes disputam o mesmo item de B com itens diferentes nos outros: uma confirma, a outra reescolhe', async () => {

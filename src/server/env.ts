@@ -46,6 +46,8 @@ export const esquemaEnv = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  // Lembrete de horário (D-056): horas antes do início. Lida por `lerAntecedenciaLembreteMs`; não entra no Env.
+  LEMBRETE_ANTECEDENCIA_HORAS: inteiroEntre(1, 72).default(24),
   // Vitrine /dev/componentes (D-009 D-1). Só valida o formato (falha cedo com TRUE, 1, sim...);
   // a página lê a variável na requisição por `vitrineHabilitada`. Não entra no Env.
   VITRINE_COMPONENTES: z.enum(['true', 'false']).default('false'),
@@ -266,6 +268,16 @@ export function lerProtecao(fonte: Record<string, string | undefined>): ConfigPr
   const r = parcial.safeParse(semVazias(fonte));
   if (!r.success) throw new ErroDeAmbiente(r.error.issues.map((i) => String(i.path[0])));
   return protecaoDe(r.data);
+}
+
+/**
+ * Antecedência do lembrete em milissegundos (D-056 L-3), sem exigir o resto do ambiente: o worker a lê a
+ * cada uso. Valor inválido lança ErroDeAmbiente nomeando a variável.
+ */
+export function lerAntecedenciaLembreteMs(fonte: Record<string, string | undefined>): number {
+  const r = esquemaEnv.pick({ LEMBRETE_ANTECEDENCIA_HORAS: true }).safeParse(semVazias(fonte));
+  if (!r.success) throw new ErroDeAmbiente(['LEMBRETE_ANTECEDENCIA_HORAS']);
+  return r.data.LEMBRETE_ANTECEDENCIA_HORAS * 3_600_000;
 }
 
 export type ModosAtivos = { armazenamento: Modo; email: Modo; mercadoPago: Modo; turnstile: Modo; whatsapp: Modo };

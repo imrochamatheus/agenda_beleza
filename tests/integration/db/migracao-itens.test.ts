@@ -206,7 +206,7 @@ beforeAll(async () => {
   await c.query('CREATE SCHEMA public');
 
   dir = mkdtempSync(join(tmpdir(), 'd050-migracao-'));
-  const anteriores = readdirSync(PASTA_MIGRACOES).filter((n) => n !== MIGRACAO);
+  const anteriores = readdirSync(PASTA_MIGRACOES).filter((n) => /^\d/.test(n) && n < MIGRACAO);
   for (const n of anteriores) cpSync(join(PASTA_MIGRACOES, n), join(dir, 'migrations', n), { recursive: true });
   config = join(dir, 'prisma.config.ts');
   writeFileSync(

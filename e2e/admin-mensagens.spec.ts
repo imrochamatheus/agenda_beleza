@@ -125,7 +125,7 @@ test.describe('CA-9/CA-14: fila de mensagens (375×812)', () => {
     expect(ordem.at(-1)).toBe('Próxima');
   });
 
-  test('"Reenviar" só em falhou: abre a confirmação (tipo, salão, telefone mascarado, aviso) e Cancelar volta', async ({ page }) => {
+  test('"Reenviar" só em falhou: abre a confirmação (tipo, salão, destinatário mascarado, aviso) e Cancelar volta', async ({ page }) => {
     await abrir(page);
     const linhas = page.getByRole('table', { name: 'Fila de mensagens' }).getByRole('row');
     const comReenviar = await page.getByRole('link', { name: 'Reenviar' }).count();
@@ -138,8 +138,8 @@ test.describe('CA-9/CA-14: fila de mensagens (375×812)', () => {
     await expect(page).toHaveURL(/confirmar=/);
     const bloco = page.locator('#confirmar');
     await expect(bloco.getByRole('heading', { level: 2, name: 'Reenviar esta mensagem?' })).toBeVisible();
-    await expect(bloco.getByText('+55 (', { exact: false })).toBeVisible();
-    await expect(bloco.getByText(/Será enviada uma nova mensagem por WhatsApp para esta cliente/)).toBeVisible();
+    await expect(bloco.getByText('m***@', { exact: false })).toBeVisible(); // a primeira `falhou` é uma remarcação por e-mail
+    await expect(bloco.getByText(/Será enviada uma nova mensagem por e-mail para esta cliente/)).toBeVisible();
     await expect(bloco.getByRole('button', { name: 'Confirmar reenvio' })).toBeVisible();
     await semRolagemHorizontal(page, `${ROTA} (confirmar)`);
     await analisarComAxe(page, `${ROTA} (confirmar)`);

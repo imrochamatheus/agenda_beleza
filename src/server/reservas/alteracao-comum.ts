@@ -8,7 +8,7 @@ import { repos } from '@/server/repos';
 import { ehUuid } from '@/server/repos/ids';
 import type { ReservaTravada } from '@/server/repos/reserva-alteracao';
 import type { ItemDeReservaDTO, ReservaDTO, StatusReserva } from '@/server/repos/tipos';
-import type { TenantContext } from '@/server/tenant/context';
+import type { ContextoEscopado, TenantContext } from '@/server/tenant/context';
 import { AcessoNegado, NaoEncontrado } from '@/server/tenant/erros';
 
 import { derivarReserva } from './itens';
@@ -88,9 +88,10 @@ export type EventoDeMensagem = { tipo: 'remarcacao' | 'cancelamento'; reservaIte
  * 3. RN-33: se o status derivado PASSOU a `concluido`, registra o convite de avaliação (chave única: voltar a
  *    `concluido` nunca cria um segundo);
  * 4. RN-31: substitui as `pendente` da reserva que deixaram de ser vigentes (um UPDATE, `PREDICADO_VIGENTE`).
+ * Não confere permissão: aceita também o contexto de sistema (D-058, remarcação pelo link).
  */
 export async function fecharAlteracao(
-  ctx: TenantContext,
+  ctx: ContextoEscopado,
   r: Repos,
   atual: ReservaTravada,
   d: { revisao: number; eventos: readonly EventoDeMensagem[]; agora: Date },

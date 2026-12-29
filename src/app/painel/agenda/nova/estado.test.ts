@@ -146,7 +146,6 @@ describe('paraEstado', () => {
     const r: ResultadoReservaEquipe = {
       resultado: 'criada',
       reserva: reserva([item('s1', 'p1', 12), item('s2', 'p2', 13, true)]),
-      confirmacao: { mensagemId: 'm', estado: 'pendente' },
     };
     const c = paraEstado(r, valores, P);
     expect(c.chave).toBe('k2');

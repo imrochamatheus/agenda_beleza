@@ -6,14 +6,11 @@
 // ORDEM DE TRAVAS (D-050 §4.6, RN-13), tudo numa só `emTransacao` READ COMMITTED: salão FOR SHARE →
 // profissionais distintos dos itens FOR NO KEY UPDATE em ordem de id (`travarVariosParaReserva`) →
 // serviços FOR SHARE em ordem de id (`travarParaItens`) → cliente (upsert) → reserva → itens →
-// consentimento → mensagem. A checagem pura entre itens (`conferirItens`, RN-8/RN-9) roda ANTES de
+// consentimento. Marcar não gera mensagem: a tela já confirma e o lembrete é da varredura (D-056 C-1). A checagem pura entre itens (`conferirItens`, RN-8/RN-9) roda ANTES de
 // qualquer INSERT (dba.md M-6): dois itens cruzados do mesmo profissional nunca chegam à exclusion.
 // Todo desfecho que não é `criada` é uma exceção-sentinela (`DesfazerReserva`) lançada de dentro da
 // transação, que a desfaz inteira, e capturada FORA dela. O 23P01 também é traduzido fora.
 import { politicaDeOperacao } from '@/server/assinatura/politica-operacao';
-import { enfileirarMensagens } from '@/server/mensagens/enfileirar';
-import { registrarMensagem } from '@/server/mensagens/registrar';
-import type { ResultadoRegistro } from '@/server/mensagens/tipos';
 import { registrarConsentimentoDaReserva } from '@/server/consentimento/servico';
 import { upsertCliente } from '@/server/clientes/servico';
 import { consultarDisponibilidadePorServico, horarioOferecido } from '@/server/disponibilidade/servico';
@@ -69,8 +66,6 @@ class DesfazerReserva extends Error {
 function sair(saida: SaidaInterna): never {
   throw new DesfazerReserva(saida);
 }
-
-type Criada = { reserva: ReservaCriada; registro: ResultadoRegistro };
 
 function registrar(dados: Record<string, unknown>): void {
   // RN-21: só ids e enumerados; nunca nome, telefone, e-mail, chave, aceites nem mensagem do banco.
@@ -154,9 +149,9 @@ export async function criarReserva(
   }
 
   // --- Transação única.
-  let saida: SaidaInterna | { resultado: 'criada'; criada: Criada };
+  let saida: SaidaInterna | { resultado: 'criada'; reserva: ReservaCriada };
   try {
-    const criada = await emTransacao(async (r): Promise<Criada> => {
+    const reserva = await emTransacao(async (r): Promise<ReservaCriada> => {
       // 2. Salão FOR SHARE (fuso e intervalo vigentes).
       const { fuso, intervaloMin } = await r.saloes.travarParaLeitura(ctx);
 
@@ -251,7 +246,7 @@ export async function criarReserva(
         }
       }
 
-      // 8. Cliente → limite (E4.2) → reserva → itens → consentimento → mensagem.
+      // 8. Cliente → limite (E4.2) → reserva → itens → consentimento.
       const { nome, telefone, email } = entrada.cliente;
       const cliente = await upsertCliente(ctx, { nome, telefone, email }, r);
       if (cliente.resultado !== 'ok') throw new Error('upsert da cliente recusou uma entrada já validada');
@@ -272,7 +267,7 @@ export async function criarReserva(
         fim: env.fim,
       });
       if (!inserida.criada) return sair({ resultado: 'chave_repetida' });
-      const ids = await r.reservas.criarItens(ctx, inserida.id, itens);
+      const ids = await r.reservas.criarItens(ctx, inserida.id, itens, entrada.agora);
 
       if (!semConsentimento) {
         const consentimento = await registrarConsentimentoDaReserva(
@@ -283,23 +278,18 @@ export async function criarReserva(
         if (!consentimento.ok) throw new Error('consentimento recusou aceites já validados');
       }
 
-      const registro = await registrarMensagem(ctx, { reservaId: inserida.id, tipo: 'confirmacao' }, entrada.agora, r);
-
       return {
-        registro,
-        reserva: {
-          id: inserida.id,
-          clienteId,
-          inicio: env.inicio,
-          fim: env.fim,
-          status: 'confirmado',
-          origem,
-          revisao: 0,
-          itens: itensCriados(itens, ids),
-        },
+        id: inserida.id,
+        clienteId,
+        inicio: env.inicio,
+        fim: env.fim,
+        status: 'confirmado',
+        origem,
+        revisao: 0,
+        itens: itensCriados(itens, ids),
       };
     });
-    saida = { resultado: 'criada', criada };
+    saida = { resultado: 'criada', reserva };
   } catch (e) {
     if (e instanceof DesfazerReserva) {
       saida = e.saida;
@@ -311,22 +301,7 @@ export async function criarReserva(
     }
   }
 
-  if (saida.resultado === 'criada') {
-    const { reserva, registro } = saida.criada;
-    // Depois do commit (RN-5): a fila nunca lança nem altera a reserva.
-    await enfileirarMensagens([registro], { enfileirar: deps.enfileirar });
-    return concluir(
-      {
-        resultado: 'criada',
-        reserva,
-        confirmacao: {
-          mensagemId: registro.mensagemId,
-          estado: registro.estado === 'pendente' ? 'pendente' : 'nao_enviada',
-        },
-      },
-      { reservaId: reserva.id },
-    );
-  }
+  if (saida.resultado === 'criada') return concluir(saida, { reservaId: saida.reserva.id });
 
   // RN-14: qualquer indisponibilidade ou a chave repetida com chave relê por chave, fora da transação.
   if (saida.resultado === 'horario_indisponivel' || saida.resultado === 'chave_repetida') {

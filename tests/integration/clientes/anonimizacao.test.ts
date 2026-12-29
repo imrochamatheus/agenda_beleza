@@ -84,7 +84,7 @@ async function ocorrencias(salaoId: string, tel: string): Promise<number> {
     const like = `%${alvo}%`;
     for (const sql of [
       'SELECT count(*) AS n FROM cliente WHERE salao_id = $1 AND (telefone_e164 LIKE $2 OR nome LIKE $2)',
-      'SELECT count(*) AS n FROM mensagem WHERE salao_id = $1 AND (destinatario_e164 LIKE $2 OR parametros::text LIKE $2)',
+      'SELECT count(*) AS n FROM mensagem WHERE salao_id = $1 AND (destinatario_e164 LIKE $2 OR destinatario_email LIKE $2 OR parametros::text LIKE $2)',
       `SELECT count(*) AS n FROM mensagem_tentativa t JOIN mensagem m ON m.id = t.mensagem_id
         WHERE m.salao_id = $1 AND t.erro_detalhe LIKE $2`,
     ]) {
@@ -180,15 +180,16 @@ describe('CA-3, CA-5, CA-8: mensagens', () => {
     const k = await clienteComReserva(a);
     const nacional = k.tel.slice(3);
     const base = { salaoId: a.salaoId, reservaId: k.reservaId };
-    const pendente = await criarMensagem({ ...base, tipo: 'confirmacao', estado: 'pendente', destinatarioE164: k.tel });
-    const falhou = await criarMensagem({ ...base, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioE164: k.tel });
-    const convite = await criarMensagem({ ...base, tipo: 'convite_avaliacao', estado: 'pendente', destinatarioE164: k.tel });
+    const email = `c${nacional}@exemplo.test`; // contém o número: some na conferência por ocorrência
+    const pendente = await criarMensagem({ ...base, tipo: 'lembrete', estado: 'pendente', destinatarioE164: k.tel });
+    const falhou = await criarMensagem({ ...base, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioEmail: email });
+    const convite = await criarMensagem({ ...base, tipo: 'convite_avaliacao', estado: 'pendente', destinatarioEmail: email });
     const enviada = await criarMensagem({
       ...base,
       tipo: 'cancelamento',
       revisao: 1,
       estado: 'enviada',
-      destinatarioE164: k.tel,
+      destinatarioEmail: email,
       provedorMensagemId: 'wamid.X',
       enviadaEm: new Date('2026-11-20T10:00:00Z'),
     });
@@ -206,7 +207,7 @@ describe('CA-3, CA-5, CA-8: mensagens', () => {
     expect(r).toEqual({ resultado: 'anonimizada', canceladas: 3 });
 
     const { rows } = await c.query<Record<string, unknown>>(
-      'SELECT id::text AS id, estado::text AS estado, destinatario_e164, parametros, erro_codigo, provedor_mensagem_id, atualizado_em FROM mensagem WHERE reserva_id = $1',
+      'SELECT id::text AS id, estado::text AS estado, destinatario_e164, destinatario_email, parametros, erro_codigo, provedor_mensagem_id, atualizado_em FROM mensagem WHERE reserva_id = $1',
       [k.reservaId],
     );
     const por = Object.fromEntries(rows.map((l) => [l.id as string, l]));
@@ -217,6 +218,7 @@ describe('CA-3, CA-5, CA-8: mensagens', () => {
     expect(por[nao].estado).toBe('nao_enviada');
     for (const id of [pendente, falhou, convite, enviada]) {
       expect(por[id].destinatario_e164).toBeNull();
+      expect(por[id].destinatario_email).toBeNull();
       expect(por[id].parametros).toBeNull();
     }
     expect(por[falhou].erro_codigo).toBe('erro_x');
@@ -410,7 +412,7 @@ describe('RN-2: reservas futuras e registro posterior', () => {
     const { registrarMensagem } = await import('@/server/mensagens/registrar');
     const k = await clienteComReserva(a);
     await anonimizar(a, k.id);
-    const r = await emTransacao((t) => registrarMensagem(ctxDoGestor(a), { reservaId: k.reservaId, tipo: 'confirmacao' }, AGORA, t));
+    const r = await emTransacao((t) => registrarMensagem(ctxDoGestor(a), { reservaId: k.reservaId, tipo: 'convite_avaliacao' }, AGORA, t));
     const { rows } = await c.query<{ estado: string; destinatario_e164: string | null }>('SELECT estado::text, destinatario_e164 FROM mensagem WHERE id = $1', [r.mensagemId]);
     expect(rows[0]).toEqual({ estado: 'cancelada_anonimizacao', destinatario_e164: null });
     expect(MENSAGENS_CLIENTE.removida).toBe('Cliente removida');

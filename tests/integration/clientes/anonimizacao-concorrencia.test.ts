@@ -112,9 +112,9 @@ describe('CA-11: anonimizar × edição × upsert × registro × envio × reenvi
   it('×10: sem impasse; cliente e mensagens da reserva sem dado pessoal; mensagens pendentes/falhou canceladas', async () => {
     for (let i = 0; i < VEZES; i += 1) {
       const k = await cenario();
-      const pendente = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'confirmacao', estado: 'pendente', destinatarioE164: k.tel });
-      const falhou = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioE164: k.tel });
-      const enviando = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'convite_avaliacao', estado: 'enviando', destinatarioE164: k.tel, atualizadoEm: new Date(Date.now() - 3_600_000) });
+      const pendente = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'lembrete', estado: 'pendente', destinatarioE164: k.tel });
+      const falhou = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioEmail: `${k.clienteId}@exemplo.test` });
+      const enviando = await criarMensagem({ salaoId: s.salaoId, reservaId: k.reservaId, tipo: 'convite_avaliacao', estado: 'enviando', destinatarioEmail: `${k.clienteId}@exemplo.test`, atualizadoEm: new Date(Date.now() - 3_600_000) });
       const whatsapp = { enviarModelo: vi.fn().mockResolvedValue({ provedorMensagemId: 'wamid.T' }) };
       const log = vi.fn();
       const enfileirar = vi.fn().mockResolvedValue({ criado: true, id: 'j' });
@@ -125,19 +125,20 @@ describe('CA-11: anonimizar × edição × upsert × registro × envio × reenvi
         editar(ctxDoGestor(s), { id: k.clienteId, nome: 'Novo Nome', telefone: telefone() }),
         upsertCliente(ctxDoGestor(s), { telefone: k.tel, nome: 'Outra Pessoa' }),
         emTransacao((r) => registrarMensagem(ctxDoGestor(s), { reservaId: k.reservaId, tipo: 'cancelamento' }, AGORA, r)),
-        enviarMensagem(pendente, { atual: 1, maxima: 5 }, { whatsapp: () => whatsapp as never, agora: () => AGORA, log }),
+        enviarMensagem(pendente, { atual: 1, maxima: 5 }, { whatsapp: () => whatsapp as never, email: () => ({ enviar: vi.fn() }), appUrl: () => 'https://app.exemplo.test', agora: () => AGORA, antecedenciaLembreteMs: () => 24 * 3_600_000, log }),
         reenviarMensagem(ctxDoGestor(s), falhou, AGORA, { enfileirar }),
         repoMensagemSistema().expirarEnviandoPresas(new Date(Date.now() - 60_000), 100, AGORA),
       ]);
       semFalhaInesperada(rs);
 
       expect(await linhaCliente(c, k.clienteId)).toMatchObject({ nome: null, telefone_e164: null });
-      const { rows } = await c.query<{ id: string; estado: string; destinatario_e164: string | null; parametros: unknown }>(
-        'SELECT id::text AS id, estado::text, destinatario_e164, parametros FROM mensagem WHERE reserva_id = $1',
+      const { rows } = await c.query<{ id: string; estado: string; destinatario_e164: string | null; destinatario_email: string | null; parametros: unknown }>(
+        'SELECT id::text AS id, estado::text, destinatario_e164, destinatario_email, parametros FROM mensagem WHERE reserva_id = $1',
         [k.reservaId],
       );
       for (const m of rows) {
         expect(m.destinatario_e164, `mensagem ${m.id} (${m.estado})`).toBeNull();
+        expect(m.destinatario_email, `mensagem ${m.id} (${m.estado})`).toBeNull();
         expect(m.parametros).toBeNull();
         expect(['pendente', 'falhou']).not.toContain(m.estado);
       }
@@ -181,7 +182,8 @@ describe('casos determinísticos com pg_stat_activity', () => {
     });
     await noPonto;
     const registro = emTransacao((r) => registrarMensagem(ctxDoGestor(s), { reservaId: k.reservaId, tipo: 'cancelamento' }, AGORA, r));
-    await aguardarEsperando('FOR KEY SHARE');
+    // Marcador do começo do comando: pg_stat_activity corta a consulta em 1024 caracteres.
+    await aguardarEsperando('AS status, s.fuso, c.anonimizada_em');
     liberar();
     expect(await anon).toMatchObject({ resultado: 'anonimizada' });
     const r = await registro;

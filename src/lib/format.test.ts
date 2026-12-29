@@ -24,6 +24,7 @@ import {
   formatarCep,
   formatarPeriodoBloqueio,
   formatarTelefone,
+  mascararEmail,
   mascararTelefone,
   FUSO_PADRAO,
 } from './format';
@@ -479,6 +480,17 @@ describe('mascararTelefone (D-045 RN-2, CA-5)', () => {
       expect(mascararTelefone(v)).toBe('—');
     },
   );
+});
+
+describe('mascararEmail (D-056 CB-18)', () => {
+  it('primeira letra e domínio', () => {
+    expect(mascararEmail('ana.lima@exemplo.com.br')).toBe('a***@exemplo.com.br');
+    expect(mascararEmail('é@x.test')).toBe('é***@x.test');
+  });
+
+  it.each([null, undefined, 42, '', 'ana', 'ana@exemplo', '@exemplo.com', 'a@b@c.com', 'a b@c.com', 'a@c.com\n', {}])('malformado %j → "—"', (v) => {
+    expect(mascararEmail(v)).toBe('—');
+  });
 });
 
 describe('formatarDiaDaSemanaCurto (D-051)', () => {

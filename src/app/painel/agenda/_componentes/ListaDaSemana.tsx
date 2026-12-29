@@ -4,7 +4,7 @@ import { MENSAGENS_AGENDA } from '@/server/agenda/tipos';
 import type { AgendaVista, FaixaDoDia } from '@/server/agenda/tipos';
 
 import estilos from './Agenda.module.css';
-import { ConteudoDoBloco, hrefDoBloco, MarcaDeFalha, rotuloDoBloqueio } from './Eventos';
+import { ConteudoDoBloco, hrefDoBloco, MarcaDeFalha, MarcaDoLink, mostraMarcaDoLink, rotuloDoBloqueio } from './Eventos';
 
 type Props = { vista: AgendaVista; hrefReserva: (id: string) => string };
 
@@ -57,6 +57,7 @@ export function ListaDaSemana({ vista, hrefReserva }: Props) {
                           <a href={hrefDoBloco(hrefReserva, b)}>
                             <ConteudoDoBloco bloco={b} faixa={it.faixa} />
                             {b.temFalhaDeMensagem ? <MarcaDeFalha variante="lista" /> : null}
+                            {mostraMarcaDoLink(b) ? <MarcaDoLink variante="lista" /> : null}
                           </a>
                         </li>
                       );

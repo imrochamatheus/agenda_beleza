@@ -37,16 +37,16 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Reservas',
         paragrafos: [
           'Você reserva um ou mais serviços em um horário disponível, informando seu nome, seu número de WhatsApp e seu e-mail. Não é preciso criar conta.',
-          'A reserva fica confirmada quando a tela de confirmação é exibida. O salão pode remarcar ou cancelar a reserva e você será avisada pelo WhatsApp.',
+          'A reserva fica confirmada quando a tela de confirmação é exibida. O salão pode remarcar ou cancelar a reserva e, se houver e-mail no seu cadastro, você será avisada por ele.',
           'Os valores mostrados são os do momento da reserva e o pagamento é combinado diretamente com o salão, no atendimento.',
         ],
       },
       {
         id: 'mensagens',
-        titulo: 'Mensagens por WhatsApp',
+        titulo: 'Mensagens sobre a reserva',
         paragrafos: [
-          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: confirmação, remarcação e cancelamento. Não enviamos mensagens promocionais.',
-          'O convite para avaliar o atendimento só é enviado se você marcar essa opção, que vem desmarcada.',
+          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: o lembrete do horário, por WhatsApp ou e-mail, e os avisos de remarcação e cancelamento, por e-mail. A confirmação aparece na tela ao terminar a reserva. Não enviamos mensagens promocionais.',
+          'O convite para avaliar o atendimento vai por e-mail e só é enviado se você marcar essa opção, que vem desmarcada.',
         ],
       },
       {
@@ -82,8 +82,8 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'finalidades',
         titulo: 'Para que usamos os dados',
         paragrafos: [
-          'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, remarcação e cancelamento.',
-          'O e-mail fica no seu cadastro do salão escolhido e serve para o salão entrar em contato com você.',
+          'Usamos seus dados para registrar e administrar sua reserva, para enviar o lembrete do horário por WhatsApp ou e-mail e para avisar por e-mail sobre remarcação e cancelamento. Se você aceitar, também enviamos por e-mail o convite para avaliar o atendimento.',
+          'O e-mail fica no seu cadastro do salão escolhido e também serve para o salão entrar em contato com você.',
           `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },

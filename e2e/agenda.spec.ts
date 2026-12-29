@@ -176,3 +176,42 @@ test.describe('CA-4: teclado', () => {
     await expect(page.getByRole('heading', { level: 3, name: 'Bia Demonstração' })).toHaveCount(0);
   });
 });
+
+test.describe('D-058: marca "Remarcado pelo link"', () => {
+  test('a seta não muda altura nem topo do bloco, não encosta no triângulo e o leitor ouve o texto', async ({ page }) => {
+    await abrir(page);
+    await expect(page.getByRole('link', { name: /^Remarcado pelo link\. 16:00–17:00 Paula Encaixe/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Falha ao enviar mensagem\. Remarcado pelo link\. 10:00–11:00 Maria Souza/ })).toBeVisible();
+    const m = await page.evaluate(() => {
+      const caixa = (id: string) => document.querySelector(`a[data-item="${id}"]`)!;
+      const medir = (id: string) => {
+        const r = caixa(id).getBoundingClientRect();
+        return [r.top, r.height];
+      };
+      const ids = ['demo-r1-i1', 'demo-r3-i1'];
+      const com = ids.map(medir);
+      const [triangulo, seta] = [...caixa('demo-r1-i1').querySelectorAll('svg')].map((x) => x.getBoundingClientRect());
+      const traco = getComputedStyle(caixa('demo-r3-i1').querySelector('svg')!).stroke;
+      const cor = getComputedStyle(caixa('demo-r3-i1')).color;
+      for (const id of ids) {
+        caixa(id).querySelector('[data-marca="link"]')!.remove();
+        caixa(id).className = caixa(id).className.replace(/\S*(comDuasMarcas|comFalha)\S*/g, '');
+      }
+      return { com, sem: ids.map(medir), folga: triangulo.left - seta.right, larguras: [seta.width, seta.height], traco, cor };
+    });
+    expect(m.com).toEqual(m.sem);
+    expect(m.folga).toBeGreaterThanOrEqual(0);
+    expect(m.larguras).toEqual([18, 18]);
+    expect(m.traco).toBe(m.cor);
+  });
+
+  test('semana: texto visível; detalhe: linha própria', async ({ page }) => {
+    await abrir(page, '?visao=semana');
+    await expect(page.getByText('Remarcado pelo link', { exact: true }).first()).toBeVisible();
+    await semRolagemHorizontal(page, 'semana com a marca');
+    await analisarComAxe(page, 'semana com a marca');
+    await abrir(page, '?reserva=demo-r3');
+    await expect(page.getByText(/^Remarcado pelo link em \d{2}\/\d{2}\/\d{4} às 18:42$/)).toBeVisible();
+    await analisarComAxe(page, 'detalhe com a marca');
+  });
+});

@@ -50,7 +50,7 @@ describe('substituirNaoVigentes', () => {
     const s = await criarCenarioMensagem();
     const [x, y] = await itensDa(s.reservaId);
     await mudarItem(x.id, { revisao: 1 });
-    const remX1 = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, destinatarioE164: s.telefone });
+    const remX1 = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, destinatarioEmail: s.email });
     await mudarItem(y.id, { revisao: 2 });
     const remY2 = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 2 });
     await mudarItem(x.id, { revisao: 3 });
@@ -60,6 +60,7 @@ describe('substituirNaoVigentes', () => {
       estado: 'substituida',
       erroCodigo: 'substituida',
       destinatarioE164: null,
+      destinatarioEmail: null,
       parametros: null,
       atualizadoEm: AGORA,
     });

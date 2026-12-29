@@ -7,11 +7,8 @@ export const CHAVES = [
   'WHATSAPP_ACCESS_TOKEN',
   'WHATSAPP_API_VERSION',
   'WHATSAPP_PHONE_NUMBER_ID',
-  'WHATSAPP_TEMPLATE_CANCELAMENTO',
-  'WHATSAPP_TEMPLATE_CONFIRMACAO',
-  'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
   'WHATSAPP_TEMPLATE_IDIOMA',
-  'WHATSAPP_TEMPLATE_REMARCACAO',
+  'WHATSAPP_TEMPLATE_LEMBRETE',
 ] as const;
 
 /** Versão padrão da Graph API (única constante; sobrescrita por WHATSAPP_API_VERSION). NÃO validada na Meta. */
@@ -19,7 +16,7 @@ export const VERSAO_API_PADRAO = 'v25.0';
 export const IDIOMA_PADRAO = 'pt_BR';
 
 /** Idêntico a `ModeloWhatsApp` da porta (um teste compara); local para não importar a porta. */
-export type ModeloConfigurado = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao';
+export type ModeloConfigurado = 'lembrete';
 
 /** Configuração do adaptador real, só em memória. */
 export type ConfigWhatsAppReal = {
@@ -32,10 +29,7 @@ export type ConfigWhatsAppReal = {
 export type ConfigReal = ConfigWhatsAppReal;
 
 const VARIAVEL_DO_MODELO: Record<ModeloConfigurado, string> = {
-  confirmacao: 'WHATSAPP_TEMPLATE_CONFIRMACAO',
-  remarcacao: 'WHATSAPP_TEMPLATE_REMARCACAO',
-  cancelamento: 'WHATSAPP_TEMPLATE_CANCELAMENTO',
-  convite_avaliacao: 'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+  lembrete: 'WHATSAPP_TEMPLATE_LEMBRETE',
 };
 
 const MODELOS = Object.keys(VARIAVEL_DO_MODELO) as ModeloConfigurado[];
@@ -46,8 +40,8 @@ function valor(fonte: Record<string, string | undefined>, chave: string): string
 }
 
 /**
- * `fonte` já vem com string vazia convertida em ausente. Obrigatórias: token, phone number id e os
- * 4 nomes de modelo; versão e idioma têm padrão, mas se informados precisam ser válidos. Nunca
+ * `fonte` já vem com string vazia convertida em ausente. Obrigatórias: token, phone number id e o
+ * nome do modelo do lembrete; versão e idioma têm padrão, mas se informados precisam ser válidos. Nunca
  * devolve valores, só nomes ordenados.
  */
 export function lerConfigReal(

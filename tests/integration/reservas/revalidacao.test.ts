@@ -19,10 +19,9 @@ afterAll(() => {
 });
 
 const db = () => obterPrisma();
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 /** Um item (serviço A e Ana, salvo `o`) no público. */
 const tentar = (c: CenarioReserva, inicio: Date, o: { servicoId?: string; profissionalId?: string } = {}) =>
-  criarReserva(c.ctxSistema, entradaReserva(c, um(c, inicio, o)), { enfileirar });
+  criarReserva(c.ctxSistema, entradaReserva(c, um(c, inicio, o)));
 const REVAL = revalidacao();
 
 async function semEfeito(c: CenarioReserva, fn: () => Promise<unknown>): Promise<void> {
@@ -59,7 +58,7 @@ describe('CA-3: um caso por causa, sem gravar nada', () => {
   it('antecedência vencida (agora 09:30 local, mínimo de 2 h)', async () => {
     const c = await criarCenarioReserva();
     const entrada = entradaReserva(c, { ...um(c, sp(DIA, '10:00')), agora: sp(DIA, '09:30') });
-    await semEfeito(c, async () => expect(await criarReserva(c.ctxSistema, entrada, { enfileirar })).toEqual(REVAL));
+    await semEfeito(c, async () => expect(await criarReserva(c.ctxSistema, entrada)).toEqual(REVAL));
   });
 });
 
@@ -181,7 +180,7 @@ describe('RN-9/RN-12: os outros itens da MESMA reserva ocupam o profissional com
   it('B (Ana) às 10:30 com A (Ana) às 10:00 e intervalo 15 → entre_itens (antes da revalidação); às 10:45, aceito', async () => {
     const c = await criarCenarioReserva({ intervaloMin: 15 });
     const pedir = (hhmm: string) =>
-      criarReserva(c.ctxSistema, entradaReserva(c, { itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, hhmm), { servicoId: c.B })] }), { enfileirar });
+      criarReserva(c.ctxSistema, entradaReserva(c, { itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, hhmm), { servicoId: c.B })] }));
     await semEfeito(c, async () =>
       expect(await pedir('10:30')).toEqual({ resultado: 'horario_indisponivel', causa: 'entre_itens', itens: [1], conflitos: { 1: 0 } }),
     );

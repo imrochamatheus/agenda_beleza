@@ -130,7 +130,7 @@ describe('iniciarWorker', () => {
         {
           evento: 'worker.iniciado',
           em: '2026-11-18T12:00:00.000Z',
-          filas: ['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
+          filas: ['assinatura-prazos', 'aviso-remarcacao', 'exemplo', 'lembretes', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
         },
         { evento: 'worker.heartbeat', em: '2026-11-18T12:00:00.000Z' },
       ]);
@@ -174,14 +174,21 @@ describe('iniciarWorker', () => {
         'updateQueue:reconciliar-mensagens',
         'createQueue:limpar-rate-limit',
         'updateQueue:limpar-rate-limit',
+        'createQueue:lembretes',
+        'updateQueue:lembretes',
+        'createQueue:aviso-remarcacao',
+        'updateQueue:aviso-remarcacao',
         'work:exemplo',
         'work:assinatura-prazos',
         'work:whatsapp-reserva',
         'work:reconciliar-mensagens',
         'work:limpar-rate-limit',
+        'work:lembretes',
+        'work:aviso-remarcacao',
         'schedule:assinatura-prazos',
         'schedule:reconciliar-mensagens',
         'schedule:limpar-rate-limit',
+        'schedule:lembretes',
         'getSchedules',
       ]);
       const retry = { retryLimit: 2, retryDelay: 5, retryBackoff: false };
@@ -195,6 +202,7 @@ describe('iniciarWorker', () => {
       );
       expect(fila.schedule).toHaveBeenCalledWith('assinatura-prazos', '*/5 * * * *', {}, { tz: 'UTC', ...retry });
       expect(fila.schedule).toHaveBeenCalledWith('reconciliar-mensagens', '* * * * *', {}, { tz: 'UTC', ...retry });
+      expect(fila.schedule).toHaveBeenCalledWith('lembretes', '*/5 * * * *', {}, { tz: 'UTC', ...retry });
       expect(fila.schedule).toHaveBeenCalledWith('limpar-rate-limit', '17 * * * *', {}, { tz: 'UTC', ...retry });
     });
 
@@ -336,10 +344,7 @@ describe('iniciarWorker', () => {
         [
           'WHATSAPP_ACCESS_TOKEN',
           'WHATSAPP_PHONE_NUMBER_ID',
-          'WHATSAPP_TEMPLATE_CANCELAMENTO',
-          'WHATSAPP_TEMPLATE_CONFIRMACAO',
-          'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
-          'WHATSAPP_TEMPLATE_REMARCACAO',
+          'WHATSAPP_TEMPLATE_LEMBRETE',
         ],
       ],
     ])('D-007 CA-9: com %s=real sai com 1 nomeando as variáveis exigidas', async (seletor, nomes) => {

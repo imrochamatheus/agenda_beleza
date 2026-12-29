@@ -7,7 +7,7 @@ import { reservarPelaPagina } from '@/server/reserva-publica/servico';
 import type { EntradaReservaPublica } from '@/server/reserva-publica/tipos';
 
 import { contarLinhas } from '../../support/reservas';
-import { AGORA, DIA, criarCenarioReserva, enfileirar, entradaPublica, sp } from '../../support/reserva-publica';
+import { AGORA, DIA, criarCenarioReserva, entradaPublica, sp } from '../../support/reserva-publica';
 import type { CenarioReserva } from '../../support/reserva-publica';
 import { telefoneNovo } from '../../support/sql';
 
@@ -20,7 +20,7 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA, { enfileirar });
+const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA);
 const clienteDe = (c: CenarioReserva, telefoneE164: string) =>
   obterPrisma().cliente.findFirst({ where: { salaoId: c.s.salaoId, telefoneE164 }, select: { id: true, email: true, nome: true } });
 const as = (h: string) => sp(DIA, h).toISOString();

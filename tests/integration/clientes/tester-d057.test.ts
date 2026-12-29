@@ -7,7 +7,7 @@ import { reservarPelaPagina } from '@/server/reserva-publica/servico';
 import { criarReserva } from '@/server/reservas/criar-reserva';
 import type { EntradaCriarReserva } from '@/server/reservas/tipos';
 
-import { AGORA, criarCenarioReserva, enfileirar, entradaPublica } from '../../support/reserva-publica';
+import { AGORA, criarCenarioReserva, entradaPublica } from '../../support/reserva-publica';
 import { contarLinhas, entradaReserva } from '../../support/reservas';
 import { conectar, telefoneNovo } from '../../support/sql';
 
@@ -39,7 +39,7 @@ describe('CA-2: POST adulterado não contorna o e-mail obrigatório', () => {
     for (const v of valores) fd.append('email', v);
     const { entrada } = lerFormulario(fd, '203.0.113.9');
     const antes = await contarLinhas(cen.s.salaoId);
-    const r = await reservarPelaPagina(entradaPublica(cen, { email: entrada.email }), AGORA, { enfileirar });
+    const r = await reservarPelaPagina(entradaPublica(cen, { email: entrada.email }), AGORA);
     expect(r.resultado === 'invalido' && Object.keys(r.erros)).toEqual(['email']);
     expect(await contarLinhas(cen.s.salaoId)).toEqual(antes);
   });
@@ -57,8 +57,8 @@ it('limite exato: 254 caracteres são gravados pela página (sem erro de CHECK) 
   const cen = await criarCenarioReserva();
   const telefone = telefoneNovo();
   const de = (n: number) => `${'A'.repeat(n - 6)}@X.com`;
-  expect(await reservarPelaPagina(entradaPublica(cen, { telefone, email: de(255) }), AGORA, { enfileirar })).toMatchObject({ resultado: 'invalido' });
-  expect(await reservarPelaPagina(entradaPublica(cen, { telefone, email: de(254) }), AGORA, { enfileirar })).toMatchObject({ resultado: 'confirmada' });
+  expect(await reservarPelaPagina(entradaPublica(cen, { telefone, email: de(255) }), AGORA)).toMatchObject({ resultado: 'invalido' });
+  expect(await reservarPelaPagina(entradaPublica(cen, { telefone, email: de(254) }), AGORA)).toMatchObject({ resultado: 'confirmada' });
   const { rows } = await c.query('SELECT email FROM cliente WHERE salao_id = $1 AND telefone_e164 = $2', [cen.s.salaoId, telefone]);
   expect(rows).toEqual([{ email: de(254).toLowerCase() }]);
 });
@@ -77,7 +77,7 @@ it('corrida exclusão × reserva pública com e-mail ×10: ninguém falha e nenh
     const cen = await criarCenarioReserva();
     const { ativaId, telefoneAtiva: telefone } = cen.s.clientes;
     const [reserva, exclusao] = await Promise.all([
-      reservarPelaPagina(entradaPublica(cen, { telefone, email: 'corrida@x.com' }), AGORA, { enfileirar }),
+      reservarPelaPagina(entradaPublica(cen, { telefone, email: 'corrida@x.com' }), AGORA),
       anonimizarCliente(cen.ctxEquipe, { clienteId: ativaId }, AGORA),
     ]);
     expect([reserva.resultado, exclusao.resultado]).toEqual(['confirmada', 'anonimizada']);

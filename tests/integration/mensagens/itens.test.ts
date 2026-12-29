@@ -2,17 +2,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { enfileirarMensagens } from '@/server/mensagens/enfileirar';
 import { registrarMensagem } from '@/server/mensagens/registrar';
-import type { ResultadoRegistro, TipoMensagem } from '@/server/mensagens/tipos';
+import type { ResultadoRegistro, TipoRegistravel } from '@/server/mensagens/tipos';
 import { criarRepos } from '@/server/repos';
 import { obterPrisma } from '@/server/repos/db';
 
-import { anonimizarCliente, chamadasDaChave, criarCenarioMensagem, lerMensagem, mensagensDaReservaDireto } from '../../support/mensagens';
+import { anonimizarCliente, chamadasDaChave, criarCenarioMensagem, emailsPara, lerMensagem, mensagensDaReservaDireto } from '../../support/mensagens';
 import type { CenarioMensagem } from '../../support/mensagens';
 
-import { criarPipeline, ctxDo, esperarJob, esperarMensagem, itensDa, limparFalhasForcadas, registrar } from './apoio';
+import { APP_URL_DE_TESTE, criarPipeline, ctxDo, esperarJob, esperarMensagem, itensDa, limparFalhasForcadas, registrar } from './apoio';
 import type { Pipeline } from './apoio';
 
-// D-050 T-4: CA-37..CA-42 ponta a ponta (worker pg-boss real, WhatsApp simulado). As operações por item
+// D-050 T-4: CA-37..CA-42 ponta a ponta (worker pg-boss real, WhatsApp e e-mail simulados; D-056: só o
+// lembrete sai por WhatsApp, e ele ocupa aqui o lugar da antiga confirmação). As operações por item
 // (T-6) são imitadas aqui por SQL na MESMA ordem do design §3.6: item → derivados (revisão + 1) →
 // registrarMensagem → substituirNaoVigentes, numa transação; enfileirar só depois do commit.
 
@@ -69,7 +70,7 @@ async function operar(s: CenarioMensagem, op: Operacao): Promise<ResultadoRegist
                           WHEN bool_or(status = 'nao_compareceu') THEN 'nao_compareceu' ELSE 'cancelado' END AS status
                 FROM reserva_item WHERE reserva_id = ${s.reservaId}::uuid) d
        WHERE r.id = ${s.reservaId}::uuid`;
-    const tipo: TipoMensagem = op.tipo === 'remarcar' ? 'remarcacao' : 'cancelamento';
+    const tipo: TipoRegistravel = op.tipo === 'remarcar' ? 'remarcacao' : 'cancelamento';
     const res = await registrarMensagem(ctxDo(s), { reservaId: s.reservaId, tipo, reservaItemId: 'itemId' in op ? op.itemId : null }, new Date(), r);
     await r.mensagens.substituirNaoVigentes(ctxDo(s), s.reservaId, new Date());
     return res;
@@ -78,21 +79,29 @@ async function operar(s: CenarioMensagem, op: Operacao): Promise<ResultadoRegist
 
 const enfileirar = (rs: ResultadoRegistro[]) => enfileirarMensagens(rs, { enfileirar: p.enfileirar });
 
-describe('CA-37: confirmação consolidada', () => {
-  it('1 confirmação enviada com salao, data e itens (3, por início, hora + serviço + profissional), sem quebra de linha', async () => {
+/** Corpo do único e-mail que cita `trecho`. */
+async function corpoCom(s: CenarioMensagem, trecho: string): Promise<{ assunto: string; corpo: string }> {
+  const achados = (await emailsPara(s.email)).filter((e) => e.assunto.includes(trecho) || e.corpo.includes(trecho));
+  expect(achados, trecho).toHaveLength(1);
+  return achados[0];
+}
+
+describe('CA-37: lembrete consolidado', () => {
+  it('1 lembrete enviado com salao, data, contato e itens (3, por início, hora + serviço + profissional), sem quebra de linha', async () => {
     const s = await cenarioTresItens();
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     await enfileirar([r]);
     await esperarMensagem(r.mensagemId, 'enviada');
-    const chamadas = await chamadasDaChave(`${s.reservaId}:confirmacao:0`);
+    const chamadas = await chamadasDaChave(`${s.reservaId}:lembrete:0`);
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0].parametros).toEqual({
       salao: s.salaoNome,
       data: '10/03/2031',
       itens: `09:00 Escova com ${s.nomes[0]}; 10:00 Hidratação com Bia Itens; 15:00 Manicure com Carla Itens`,
+      contato: APP_URL_DE_TESTE,
     });
     expect(chamadas[0].parametros.itens).not.toMatch(/[\r\n]/);
-    expect((await mensagensDaReservaDireto(s.reservaId)).filter((m) => m.tipo === 'confirmacao')).toHaveLength(1);
+    expect((await mensagensDaReservaDireto(s.reservaId)).filter((m) => m.tipo === 'lembrete')).toHaveLength(1);
   });
 });
 
@@ -107,37 +116,54 @@ describe('CA-38: cancelar X e depois Y', () => {
     await esperarMensagem(c2.mensagemId, 'enviada');
     expect([c1.revisao, c2.revisao]).toEqual([1, 2]);
     expect(c1.chave).not.toBe(c2.chave);
-    const [k1] = await chamadasDaChave(c1.chave);
-    const [k2] = await chamadasDaChave(c2.chave);
-    expect(k1.parametros).toEqual({ salao: s.salaoNome, servicos: 'Escova', data: '10/03/2031', horario: '09:00' });
-    expect(k2.parametros).toEqual({ salao: s.salaoNome, servicos: 'Hidratação', data: '10/03/2031', horario: '10:00' });
+    const e1 = await corpoCom(s, `09:00 Escova com ${s.nomes[0]}`);
+    const e2 = await corpoCom(s, '10:00 Hidratação com Bia Itens');
+    for (const e of [e1, e2]) expect(e.assunto).toBe(`Horário cancelado no ${s.salaoNome} em 10/03/2031`);
+    expect(e1.corpo).not.toContain('Hidratação');
+    expect(e2.corpo).not.toMatch(/Escova|Manicure/);
+    expect(await chamadasDaChave(c1.chave)).toEqual([]);
     const linhas = await obterPrisma().mensagem.findMany({ where: { reservaId: s.reservaId, tipo: 'cancelamento' }, orderBy: { revisao: 'asc' } });
     expect(linhas.map((m) => m.reservaItemId)).toEqual([s.itens[0], s.itens[1]]);
   });
 });
 
-describe('CA-39: confirmação pendente e operações por item', () => {
-  it('remarcar X com a confirmação pendente: a confirmação é enviada com o horário novo de X e a remarcação também', async () => {
+describe('CA-39: lembrete pendente e operações por item', () => {
+  it('cancelar Y com o lembrete pendente: o lembrete sai sem Y e o cancelamento também sai', async () => {
     const s = await cenarioTresItens();
     await p.parar();
-    const conf = await registrar(s, 'confirmacao');
+    const conf = await registrar(s, 'lembrete');
     await enfileirar([conf]);
-    const rem = await operar(s, { tipo: 'remarcar', itemId: s.itens[0], inicio: new Date('2031-03-10T15:00:00Z') });
-    await enfileirar([rem]);
+    const canc = await operar(s, { tipo: 'cancelar', itemId: s.itens[1] });
+    await enfileirar([canc]);
     expect((await lerMensagem(conf.mensagemId)).estado).toBe('pendente');
     await p.iniciar();
     await esperarMensagem(conf.mensagemId, 'enviada');
-    await esperarMensagem(rem.mensagemId, 'enviada');
+    await esperarMensagem(canc.mensagemId, 'enviada');
     const [kc] = await chamadasDaChave(conf.chave);
-    expect(kc.parametros.itens).toBe(`10:00 Hidratação com Bia Itens; 12:00 Escova com ${s.nomes[0]}; 15:00 Manicure com Carla Itens`);
-    const [kr] = await chamadasDaChave(rem.chave);
-    expect(kr.parametros).toEqual({ salao: s.salaoNome, servicos: 'Escova', profissional: s.nomes[0], data: '10/03/2031', horario: '12:00' });
+    expect(kc.parametros.itens).toBe(`09:00 Escova com ${s.nomes[0]}; 15:00 Manicure com Carla Itens`);
+    expect((await corpoCom(s, 'Horário cancelado')).corpo).toContain('Os outros serviços dessa reserva continuam marcados.');
   }, 40_000);
 
-  it('cancelar todos com a confirmação pendente: a confirmação fica substituida e não é enviada; 1 cancelamento sem item', async () => {
+  it('remarcar X com o lembrete pendente: o lembrete é substituído e só a remarcação sai, com o horário novo', async () => {
     const s = await cenarioTresItens();
     await p.parar();
-    const conf = await registrar(s, 'confirmacao');
+    const lem = await registrar(s, 'lembrete');
+    await enfileirar([lem]);
+    const rem = await operar(s, { tipo: 'remarcar', itemId: s.itens[0], inicio: new Date('2031-03-10T15:00:00Z') });
+    await enfileirar([rem]);
+    expect((await lerMensagem(lem.mensagemId)).estado).toBe('substituida');
+    await p.iniciar();
+    await esperarMensagem(rem.mensagemId, 'enviada');
+    expect(await chamadasDaChave(lem.chave)).toEqual([]);
+    const e = await corpoCom(s, `12:00 Escova com ${s.nomes[0]}`);
+    expect(e.assunto).toBe(`Seu horário no ${s.salaoNome} foi remarcado para 10/03/2031`);
+    expect(e.corpo).not.toMatch(/Hidratação|Manicure/);
+  }, 40_000);
+
+  it('cancelar todos com o lembrete pendente: ele fica substituida e não é enviado; 1 cancelamento sem item', async () => {
+    const s = await cenarioTresItens();
+    await p.parar();
+    const conf = await registrar(s, 'lembrete');
     await enfileirar([conf]);
     const jobConf = p.jobs.at(-1)!;
     const todos = await operar(s, { tipo: 'cancelar_todos' });
@@ -148,8 +174,9 @@ describe('CA-39: confirmação pendente e operações por item', () => {
     expect((await esperarJob(p, 'whatsapp-reserva', jobConf)).state).toBe('completed');
     expect(await chamadasDaChave(conf.chave)).toEqual([]);
     expect((await lerMensagem(conf.mensagemId)).estado).toBe('substituida');
-    const [k] = await chamadasDaChave(todos.chave);
-    expect(k.parametros).toEqual({ salao: s.salaoNome, servicos: 'Escova, Hidratação e Manicure', data: '10/03/2031', horario: '09:00' });
+    const e = await corpoCom(s, 'Horário cancelado');
+    expect(e.corpo).toContain(`09:00 Escova com ${s.nomes[0]}\n10:00 Hidratação com Bia Itens\n15:00 Manicure com Carla Itens`);
+    expect(e.corpo).not.toContain('continuam marcados');
     const linha = await obterPrisma().mensagem.findUniqueOrThrow({ where: { id: todos.mensagemId } });
     expect(linha.reservaItemId).toBeNull();
   }, 40_000);
@@ -166,17 +193,16 @@ describe('CA-40: X remarcado duas vezes com a primeira pendente', () => {
     expect((await lerMensagem(r1.mensagemId)).estado).toBe('substituida');
     await p.iniciar();
     await esperarMensagem(r2.mensagemId, 'enviada');
-    expect(await chamadasDaChave(r1.chave)).toEqual([]);
-    const [k] = await chamadasDaChave(r2.chave);
-    expect(k.parametros).toMatchObject({ servicos: 'Manicure', profissional: 'Carla Itens', horario: '17:00' });
+    expect(await emailsPara(s.email)).toHaveLength(1);
+    await corpoCom(s, '17:00 Manicure com Carla Itens');
   }, 40_000);
 });
 
 describe('CA-41: sem duplicação', () => {
   it('registrar duas vezes o mesmo evento e enfileirar o mesmo job duas vezes → 1 linha e 1 chamada', async () => {
     const s = await cenarioTresItens();
-    const a = await registrar(s, 'confirmacao');
-    const b = await registrar(s, 'confirmacao');
+    const a = await registrar(s, 'lembrete');
+    const b = await registrar(s, 'lembrete');
     expect(b).toMatchObject({ criada: false, mensagemId: a.mensagemId, chave: a.chave });
     await enfileirar([a]);
     await enfileirar([{ ...a }]);
@@ -186,7 +212,7 @@ describe('CA-41: sem duplicação', () => {
     await enfileirar([{ ...a }]);
     if (p.jobs.length > antes) expect((await esperarJob(p, 'whatsapp-reserva', p.jobs.at(-1)!)).state).toBe('completed');
     expect(await chamadasDaChave(a.chave)).toHaveLength(1);
-    expect((await mensagensDaReservaDireto(s.reservaId)).filter((m) => m.tipo === 'confirmacao')).toHaveLength(1);
+    expect((await mensagensDaReservaDireto(s.reservaId)).filter((m) => m.tipo === 'lembrete')).toHaveLength(1);
   });
 });
 
@@ -198,7 +224,7 @@ describe('CA-42: cliente anonimizada', () => {
     const canc = await operar(s, { tipo: 'cancelar', itemId: s.itens[1] });
     for (const r of [rem, canc]) {
       expect(r).toMatchObject({ estado: 'cancelada_anonimizacao', precisaEnfileirar: false });
-      expect(await lerMensagem(r.mensagemId)).toMatchObject({ destinatarioE164: null, parametros: null });
+      expect(await lerMensagem(r.mensagemId)).toMatchObject({ destinatarioE164: null, destinatarioEmail: null, parametros: null });
     }
     const itens = await itensDa(s.reservaId);
     expect(itens.map((i) => i.status).sort()).toEqual(['cancelado', 'confirmado', 'confirmado']);

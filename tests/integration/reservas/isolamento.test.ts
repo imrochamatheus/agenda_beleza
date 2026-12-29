@@ -18,7 +18,6 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const INEXISTENTE = '00000000-0000-4000-8000-000000000000';
 
 async function fotografia(salaoId: string): Promise<string> {
@@ -41,7 +40,7 @@ describe('CA-10: ids de outro salão, inexistentes e malformados', () => {
     const b = await criarCenarioReserva();
     const antesA = await fotografia(a.s.salaoId);
     const antesB = await fotografia(b.s.salaoId);
-    const tentar = (sobre: Parameters<typeof entradaReserva>[1]) => criarReserva(a.ctxSistema, entradaReserva(a, sobre), { enfileirar });
+    const tentar = (sobre: Parameters<typeof entradaReserva>[1]) => criarReserva(a.ctxSistema, entradaReserva(a, sobre));
     const dez = sp(DIA, '10:00');
     const onze = sp(DIA, '11:00');
 
@@ -69,7 +68,7 @@ describe('CA-10: ids de outro salão, inexistentes e malformados', () => {
     const a = await criarCenarioReserva();
     const b = await criarCenarioReserva();
     const chaveRequisicao = '7f1c2a3e-8c1d-4b7a-9d11-0a1b2c3d4e5f';
-    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { chaveRequisicao }), { enfileirar });
+    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { chaveRequisicao }));
     expect(ra.resultado).toBe('criada');
     const doDia = { de: sp(DIA, '00:00'), ate: sp(DIA, '23:59') };
     expect(await repos().reservas.listarPorPeriodo(b.ctxEquipe, doDia)).toEqual([]);
@@ -83,12 +82,12 @@ describe('CA-13: clientes por salão', () => {
     const a = await criarCenarioReserva();
     const b = await criarCenarioReserva();
     const telefone = telefoneNovo();
-    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }), { enfileirar });
-    const rb = await criarReserva(b.ctxSistema, entradaReserva(b, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }), { enfileirar });
+    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
+    const rb = await criarReserva(b.ctxSistema, entradaReserva(b, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
     expect([ra.resultado, rb.resultado]).toEqual(['criada', 'criada']);
     if (ra.resultado !== 'criada' || rb.resultado !== 'criada') return;
     expect(ra.reserva.clienteId).not.toBe(rb.reserva.clienteId);
-    expect(await contarLinhas(a.s.salaoId)).toMatchObject({ reserva: 1, mensagem: 1 });
-    expect(await contarLinhas(b.s.salaoId)).toMatchObject({ reserva: 1, mensagem: 1 });
+    expect(await contarLinhas(a.s.salaoId)).toMatchObject({ reserva: 1, mensagem: 0 });
+    expect(await contarLinhas(b.s.salaoId)).toMatchObject({ reserva: 1, mensagem: 0 });
   });
 });

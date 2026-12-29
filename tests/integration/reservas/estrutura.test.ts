@@ -21,7 +21,6 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const RAIZ = process.cwd();
 
 describe('CA-25 / D-050: número de comandos SQL', () => {
@@ -42,10 +41,10 @@ describe('CA-25 / D-050: número de comandos SQL', () => {
     const contador = instalarContadorDeComandos();
     try {
       // Aquece o cliente com log (conexão e metadados), sem contar.
-      await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '08:00'))), { enfileirar });
+      await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '08:00'))));
       const medir = async (itens: ReturnType<typeof item>[]) => {
         contador.reiniciar();
-        const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { itens }), { enfileirar });
+        const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { itens }));
         expect(r.resultado).toBe('criada');
         return contador.contar();
       };
@@ -74,9 +73,9 @@ describe('CA-26: log sem dado pessoal', () => {
     const nome = 'Fulana Exclusiva Silva';
     const telefone = '(11) 97777-6655';
     const entrada = entradaReserva(c, { chaveRequisicao, cliente: { nome, telefone, email: 'Fulana.Exclusiva@exemplo.example' }, aceites: { mensagensReserva: true, conviteAvaliacao: true } });
-    await criarReserva(c.ctxSistema, entrada, { enfileirar });
-    await criarReserva(c.ctxSistema, entrada, { enfileirar });
-    await criarReserva(c.ctxSistema, { ...entrada, chaveRequisicao: undefined }, { enfileirar });
+    await criarReserva(c.ctxSistema, entrada);
+    await criarReserva(c.ctxSistema, entrada);
+    await criarReserva(c.ctxSistema, { ...entrada, chaveRequisicao: undefined });
     const linhas = [...info.mock.calls, ...erro.mock.calls].map((x) => String(x[0]));
     expect(linhas.some((l) => l.includes('"evento":"reserva.criar"'))).toBe(true);
     const eventos = linhas.filter((l) => l.includes('"evento":"reserva.criar"')).map((l) => JSON.parse(l) as Record<string, unknown>);

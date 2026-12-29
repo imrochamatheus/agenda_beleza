@@ -109,9 +109,5 @@ export function demonstrarReservaManual(e: EntradaReservaEquipe, agora: Date): R
       revisao: 0,
       itens: ordenados,
     },
-    confirmacao: {
-      mensagemId: 'demonstracao',
-      estado: ehAceite((e.aceites as { mensagensReserva?: unknown } | null)?.mensagensReserva) ? 'pendente' : 'nao_enviada',
-    },
   };
 }

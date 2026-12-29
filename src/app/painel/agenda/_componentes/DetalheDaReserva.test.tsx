@@ -117,9 +117,9 @@ describe('DetalheDaReserva', () => {
   it('seção de mensagens depois de Serviços; falha não altera o restante (D-043 CA-1, CA-7)', () => {
     render(<DetalheDaReserva reserva={d('demo-r1')} hrefVoltar="/x" mensagens={m('demo-r1')} />);
     const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titulos).toEqual(['Serviços', 'Mensagens de WhatsApp']);
-    const secao = screen.getByRole('region', { name: 'Mensagens de WhatsApp' });
-    expect(secao.textContent).toContain('Falha ao enviar confirmação por WhatsApp');
+    expect(titulos).toEqual(['Serviços', 'Mensagens para a cliente']);
+    const secao = screen.getByRole('region', { name: 'Mensagens para a cliente' });
+    expect(secao.textContent).toContain('Falha ao enviar lembrete por WhatsApp');
     expect(secao.textContent).toContain('3 tentativas');
     expect(screen.getByRole('region', { name: 'Serviços' }).textContent).toMatch(/R\$\s*90,00/);
     expect(screen.getAllByRole('link')).toHaveLength(1);
@@ -127,6 +127,13 @@ describe('DetalheDaReserva', () => {
 
   it('sem mensagens mostra o texto vazio (D-043 CA-13)', () => {
     render(<DetalheDaReserva reserva={d('demo-r2')} hrefVoltar="/x" mensagens={[]} />);
-    expect(screen.getByText('Nenhuma mensagem de WhatsApp para esta reserva.')).toBeTruthy();
+    expect(screen.getByText('Nenhuma mensagem para a cliente nesta reserva.')).toBeTruthy();
+  });
+
+  it('remarcado pelo link: linha depois de "Origem", no fuso do salão; sem marca, a linha não existe (D-058)', () => {
+    const r = { ...d('demo-r9'), remarcadaPeloLinkEm: new Date('2027-01-11T21:42:00Z') };
+    render(<DetalheDaReserva reserva={r} hrefVoltar="/x" mensagens={[]} />);
+    expect(termos().slice(-2)).toEqual(['Origem', 'Remarcação']);
+    expect(screen.getByText('Remarcado pelo link em 11/01/2027 às 18:42')).toBeTruthy();
   });
 });

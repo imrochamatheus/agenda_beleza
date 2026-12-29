@@ -25,7 +25,7 @@ test.describe('CA-13: proteção sem JavaScript', () => {
     await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
     await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
     await page.getByRole('textbox', { name: /^E-mail/ }).fill('maria@exemplo.example');
-    await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+    await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
     await page.getByLabel(/Verificação simulada/).selectOption({ label: 'Token inválido' });
     const envio = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();
@@ -35,7 +35,7 @@ test.describe('CA-13: proteção sem JavaScript', () => {
     await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria da Silva');
 
     await page.getByLabel(/Verificação simulada/).selectOption({ label: 'Token válido' });
-    await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+    await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
     const envio2 = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();
     expect((await envio2).status()).toBe(200);

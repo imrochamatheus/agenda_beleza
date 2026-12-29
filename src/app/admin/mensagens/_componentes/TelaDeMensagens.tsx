@@ -9,7 +9,7 @@ import type { CodigoReenvio, ListaMensagens, MensagemAdminDTO, TentativaAdminDTO
 import { haFiltroNaFila, hrefDaFila } from '@/server/admin/mensagens-validacao';
 import { ESTADOS_MENSAGEM, TIPOS_MENSAGEM, rotuloDoTipo, seloDaMensagem } from '@/server/admin/rotulos-admin';
 import type { Selo } from '@/server/admin/rotulos-admin';
-import { rotuloDaMensagem } from '@/server/mensagens/rotulos';
+import { nomeDoCanal, rotuloDaMensagem } from '@/server/mensagens/rotulos';
 
 import estilosAdmin from '../../_componentes/Admin.module.css';
 import { CampoDeSalao, FiltrosGet, PaginacaoAdmin, ResumoDaLista } from '../../_componentes/FiltrosGet';
@@ -52,7 +52,7 @@ function Para({ valor }: { valor: string }) {
 }
 
 const frase = (m: MensagemAdminDTO): string =>
-  rotuloDaMensagem({ tipo: m.tipo, revisao: m.revisao, estado: m.estado, erroCodigo: m.erroCodigo }).rotulo;
+  rotuloDaMensagem({ tipo: m.tipo, canal: m.canal, revisao: m.revisao, estado: m.estado, erroCodigo: m.erroCodigo }).rotulo;
 
 function textoDoResumo(l: ListaMensagens, nomeDoSalao: string | null): string {
   const n = l.itens.length;
@@ -71,7 +71,7 @@ function nomeDoSalaoFiltrado(l: ListaMensagens): string | null {
 /**
  * Corpo da tela "Mensagens" (D-045, web-design §5.2): filtros por GET, resultado do reenvio, confirmação em duas
  * etapas, tentativas, a lista (`DataList`) e a paginação. Os MESMOS componentes servem a página real e a
- * vitrine `/dev/admin-mensagens`. Nunca recebe telefone completo, parâmetros nem nome de cliente.
+ * vitrine `/dev/admin-mensagens`. Nunca recebe telefone ou e-mail completo, parâmetros nem nome de cliente.
  */
 export function TelaDeMensagens({ lista, base, hrefDoSalao, ocultos, reenvio, confirmacao, detalhe, acaoReenviar }: TelaDeMensagensProps) {
   const { filtros } = lista;
@@ -106,6 +106,8 @@ export function TelaDeMensagens({ lista, base, hrefDoSalao, ocultos, reenvio, co
               <dd>{rotuloDoTipo(confirmacao.mensagem.tipo, confirmacao.mensagem.revisao)}</dd>
               <dt>Salão</dt>
               <dd>{confirmacao.mensagem.salaoNome}</dd>
+              <dt>Canal</dt>
+              <dd>{nomeDoCanal(confirmacao.mensagem.canal)}</dd>
               <dt>Para</dt>
               <dd>
                 <Para valor={confirmacao.mensagem.paraMascarado} />
@@ -116,7 +118,7 @@ export function TelaDeMensagens({ lista, base, hrefDoSalao, ocultos, reenvio, co
               </dd>
             </dl>
             <Alert variante="aviso">
-              Será enviada uma nova mensagem por WhatsApp para esta cliente. Se a anterior chegou, ela receberá duas.
+              Será enviada uma nova mensagem por {nomeDoCanal(confirmacao.mensagem.canal)} para esta cliente. Se a anterior chegou, ela receberá duas.
             </Alert>
             <form action={acaoReenviar} method="post" className={estilos.acoesConfirmar}>
               <input type="hidden" name="mensagemId" value={confirmacao.mensagem.id} />
@@ -217,7 +219,8 @@ export function TelaDeMensagens({ lista, base, hrefDoSalao, ocultos, reenvio, co
                 <a href={hrefDoSalao(m.salaoId)} className={`${estilosAdmin.apoio} ${estilosAdmin.quebra}`}>
                   {m.salaoNome}
                 </a>
-                <span className={estilosAdmin.apoio}>
+                <span className={estilosAdmin.apoio}>Por {nomeDoCanal(m.canal)}</span>
+                <span className={`${estilosAdmin.apoio} ${estilosAdmin.quebra}`}>
                   Para: <Para valor={m.paraMascarado} />
                 </span>
                 <span className={estilosAdmin.apoio}>Criada em {quandoGlobal(m.criadaEm)}</span>

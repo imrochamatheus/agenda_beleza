@@ -3,7 +3,7 @@
 // nunca recalculados aqui: os itens já escolhidos entram como `escolhidos` e a consulta os desconta.
 import { datasDoPeriodo, limitesDaJanela } from '@/domain/disponibilidade';
 import { consultarDisponibilidadePorServico, horarioOferecido } from '@/server/disponibilidade/servico';
-import type { DisponibilidadeDoServico, ItemJaEscolhido } from '@/server/disponibilidade/tipos';
+import type { AjusteDaConsulta, DisponibilidadeDoServico, ItemJaEscolhido } from '@/server/disponibilidade/tipos';
 import { limitarPorIp } from '@/server/protecao/limite';
 import { lerFotosPublicas } from '@/server/fotos/leitura';
 import type { FotoPublica } from '@/server/fotos/tipos';
@@ -139,9 +139,10 @@ async function carregarFaixa(
   regras: RegrasDaPagina,
   agora: Date,
   selecionado: DataCivil | null,
+  ajuste?: AjusteDaConsulta,
 ): Promise<FaixaDaSemana | null> {
   const semana = limitesDaSemana(inicio, regras);
-  const r = await consultarDisponibilidadePorServico(ctx, { servicoIds: s, de: semana.de, ate: semana.ate, agora });
+  const r = await consultarDisponibilidadePorServico(ctx, { servicoIds: s, de: semana.de, ate: semana.ate, agora, ...ajuste });
   if (r.resultado !== 'ok') return null;
   return {
     hoje: chaveDeData(regras.hoje),
@@ -160,6 +161,8 @@ type Contexto = {
   equipe: readonly ProfissionalPublico[];
   regras: RegrasDaPagina;
   agora: Date;
+  /** D-058 (remarcação pelo link): repassado às três consultas; ausente no fluxo público. */
+  ajuste?: AjusteDaConsulta;
 };
 
 type EntradaDaVisaoDoServico = {
@@ -239,7 +242,7 @@ const voltarAosServicos: VisaoDoPasso = { passo: 'servicos', marcados: [], aviso
  * k ≥ 1 = 6, dados = 6 (12 quando o item 0 caiu). As chamadas são sequenciais (uma conexão por visitante).
  */
 export async function carregarPasso(ctx: PublicoContext, passo: PassoLido, contexto: Contexto): Promise<VisaoDoPasso> {
-  const { servicos, regras, agora } = contexto;
+  const { servicos, regras, agora, ajuste } = contexto;
   if (passo.passo === 'servicos') {
     const ofertaveis = new Set(servicos.map((s) => s.id.toLowerCase()));
     return { passo: 'servicos', marcados: passo.marcados.filter((id) => ofertaveis.has(id)), aviso: passo.aviso };
@@ -248,7 +251,7 @@ export async function carregarPasso(ctx: PublicoContext, passo: PassoLido, conte
   if (selecao === null) return voltarAosServicos;
 
   if (passo.passo === 'dia') {
-    const faixa = await carregarFaixa(ctx, passo.s, passo.semana, regras, agora, null);
+    const faixa = await carregarFaixa(ctx, passo.s, passo.semana, regras, agora, null, ajuste);
     if (faixa === null) return voltarAosServicos;
     return {
       passo: 'dia',
@@ -262,7 +265,7 @@ export async function carregarPasso(ctx: PublicoContext, passo: PassoLido, conte
   }
   /** Régua da semana da data, só para a visão do serviço 0 (a segunda chamada; D-051 D2). */
   const faixaDoServico = (indice: number, data: DataCivil) =>
-    indice === 0 ? carregarFaixa(ctx, passo.s, inicioDaSemana(data, regras), regras, agora, data) : Promise.resolve(null);
+    indice === 0 ? carregarFaixa(ctx, passo.s, inicioDaSemana(data, regras), regras, agora, data, ajuste) : Promise.resolve(null);
 
   if (passo.passo === 'servico') {
     // Itens de outros serviços com profissional fora da equipe ativa contam como pendentes e não ocupam nada.
@@ -276,6 +279,7 @@ export async function carregarPasso(ctx: PublicoContext, passo: PassoLido, conte
       agora,
       escolhidos: comoEscolhidos(passo.s, outros),
       calcular: [passo.s[passo.indice]],
+      ...ajuste,
     });
     if (r.resultado !== 'ok') return voltarAosServicos;
     const d = r.servicos[0];
@@ -310,6 +314,7 @@ export async function carregarPasso(ctx: PublicoContext, passo: PassoLido, conte
     ate: passo.data,
     agora,
     escolhidos: comoEscolhidos(passo.s, passo.itens),
+    ...ajuste,
   });
   if (r.resultado !== 'ok') return voltarAosServicos;
   const nomes = new Map(r.servicos.flatMap((sv) => sv.profissionais.map((p) => [p.profissionalId, p.nome] as const)));

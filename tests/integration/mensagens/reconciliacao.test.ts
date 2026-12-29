@@ -35,7 +35,7 @@ describe('CA-8: pendente sem job', () => {
     const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, destinatarioE164: s.telefone, atualizadoEm: atras(3 * MIN) });
     await reconciliar();
     await esperarMensagem(id, 'enviada');
-    expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toHaveLength(1);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toHaveLength(1);
   });
 
   it('o job do cron/fila reconciliar-mensagens faz o mesmo e registra só números', async () => {
@@ -56,13 +56,13 @@ describe('CA-8: pendente sem job', () => {
     const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, destinatarioE164: s.telefone, atualizadoEm: atras(30_000) });
     await reconciliar();
     expect((await lerMensagem(id)).estado).toBe('pendente');
-    expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toEqual([]);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toEqual([]);
   });
 
   it('já há job ativo para a chave: não cria outro (chave_em_uso) e o adaptador recebe 1 chamada', async () => {
     const s = await criarCenarioMensagem();
     await p.parar();
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     await obterPrisma().mensagem.update({ where: { id: r.mensagemId }, data: { atualizadoEm: atras(3 * MIN) } });
     await enfileirarMensagens([r], { enfileirar: p.enfileirar });
     const antes = p.jobs.length;
@@ -76,7 +76,7 @@ describe('CA-8: pendente sem job', () => {
 
   it('fila indisponível: enfileirarMensagens não lança, deixa a linha pendente e registra só IDs', async () => {
     const s = await criarCenarioMensagem();
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     const fora = criarClienteFila({ ...process.env, DATABASE_URL: 'postgres://usuario:senha@127.0.0.1:1/inexistente', QUEUE_RETRY_DELAY_SECONDS: '1' });
     const log = capturarConsole();
     try {
@@ -99,7 +99,7 @@ describe('CA-10: enviando presa e job reentregue', () => {
       tentativas: [{ resultado: 'falha', erroCodigo: 'x' }, { resultado: null }],
     });
     const dentro = await criarMensagem({
-      salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'enviando', destinatarioE164: s.telefone, atualizadoEm: atras(MIN),
+      salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'enviando', destinatarioEmail: s.email, atualizadoEm: atras(MIN),
       tentativas: [{ resultado: null }],
     });
     const jobsAntes = p.jobs.length;
@@ -112,15 +112,15 @@ describe('CA-10: enviando presa e job reentregue', () => {
     expect((await lerMensagem(dentro)).estado).toBe('enviando');
     expect((await lerTentativas(dentro))[0].resultado).toBeNull();
     expect(p.jobs.length).toBe(jobsAntes);
-    expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toEqual([]);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toEqual([]);
   });
 
   it('job reentregue encontra enviando ou falhou/resultado_incerto: termina sem enviar', async () => {
     const s = await criarCenarioMensagem();
     const enviando = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, estado: 'enviando', destinatarioE164: s.telefone, tentativas: [{ resultado: null }] });
-    const incerta = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'resultado_incerto', destinatarioE164: s.telefone, tentativas: [{ resultado: 'falha', erroCodigo: 'resultado_incerto' }] });
+    const incerta = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'falhou', erroCodigo: 'resultado_incerto', destinatarioEmail: s.email, tentativas: [{ resultado: 'falha', erroCodigo: 'resultado_incerto' }] });
     const reentregas = [
-      [enviando, 'confirmacao:0'],
+      [enviando, 'lembrete:0'],
       [incerta, 'remarcacao:1'],
     ] as const;
     for (const [id, sufixo] of reentregas) {
@@ -128,7 +128,7 @@ describe('CA-10: enviando presa e job reentregue', () => {
       if (!r.criado) throw new Error('job não criado');
       expect((await esperarJob(p, 'whatsapp-reserva', r.id)).state).toBe('completed');
     }
-    expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toEqual([]);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toEqual([]);
     expect(await chamadasDaChave(`${s.reservaId}:remarcacao:1`)).toEqual([]);
     expect((await lerMensagem(enviando)).estado).toBe('enviando');
     expect((await lerMensagem(incerta)).estado).toBe('falhou');

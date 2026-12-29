@@ -43,6 +43,15 @@ const nextConfig: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex' },
         ],
       },
+      // D-058: o token do link de remarcação também está no caminho.
+      {
+        source: '/:slug/remarcar/:token',
+        headers: [
+          ...referrer,
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
     ];
   },
 };

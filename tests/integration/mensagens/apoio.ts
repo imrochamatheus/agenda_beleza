@@ -1,13 +1,16 @@
 import type { PgBoss } from 'pg-boss';
 
+import type { PortaEmail } from '@/server/integrations/email/port';
+import { criarEmailSimulado } from '@/server/integrations/email/simulado';
 import { criarWhatsAppSimulado } from '@/server/integrations/whatsapp/simulado';
 import { enfileirarMensagens } from '@/server/mensagens/enfileirar';
 import { registrarMensagem } from '@/server/mensagens/registrar';
-import type { GeradorLinkAvaliacao, ResultadoRegistro, TipoMensagem } from '@/server/mensagens/tipos';
+import type { GeradorLinkAvaliacao, GeradorLinkRemarcacao, ResultadoRegistro, TipoRegistravel } from '@/server/mensagens/tipos';
 import { type ClienteFila, criarClienteFila } from '@/server/queue/client';
 import { obterPrisma } from '@/server/repos/db';
 import { emTransacao } from '@/server/repos/transacao';
 import { contextoDeSistema } from '@/server/tenant/context';
+import { criarLembretes } from '@/worker/handlers/lembretes';
 import { criarReconciliarMensagens } from '@/worker/handlers/reconciliar-mensagens';
 import { criarWhatsappReserva } from '@/worker/handlers/whatsapp-reserva';
 import type { DefinicaoFila } from '@/worker/handlers/tipos';
@@ -22,13 +25,20 @@ import type { CenarioMensagem, EstadoMsg } from '../../support/mensagens';
 
 export const ctxDo = (c: Pick<CenarioMensagem, 'salaoId'>) => contextoDeSistema(c.salaoId, 'teste');
 
+export const APP_URL_DE_TESTE = 'https://app.exemplo.test';
+
 export type OpcoesPipeline = {
   /** Sobrescritas do ambiente da fila (padrão: 4 retentativas, atraso de 1 s, backoff ligado). */
   env?: Record<string, string>;
   gerarLink?: GeradorLinkAvaliacao;
+  gerarLinkRemarcacao?: GeradorLinkRemarcacao;
+  /** Porta de e-mail (padrão: a simulada, que grava em email_log). */
+  email?: PortaEmail;
   agora?: () => Date;
   /** Inclui o handler da reconciliação (e seu cron) no worker. Padrão: não. */
   reconciliacao?: boolean;
+  /** Inclui a varredura dos lembretes (e seu cron) no worker (D-056). Padrão: não. */
+  lembretes?: boolean;
   /** Não inicia o worker agora (ver `iniciar`). */
   semWorker?: boolean;
 };
@@ -58,8 +68,17 @@ export async function criarPipeline(o: OpcoesPipeline = {}): Promise<Pipeline> {
     if (r.criado) jobs.push(r.id);
     return r;
   };
+  const email = o.email ?? criarEmailSimulado();
   const definicoes: DefinicaoFila[] = [
-    criarWhatsappReserva({ whatsapp: () => simulado, gerarLink: o.gerarLink, ...(o.agora ? { agora: o.agora } : {}) }),
+    criarWhatsappReserva({
+      whatsapp: () => simulado,
+      email: () => email,
+      appUrl: () => APP_URL_DE_TESTE,
+      gerarLink: o.gerarLink,
+      gerarLinkRemarcacao: o.gerarLinkRemarcacao,
+      ...(o.agora ? { agora: o.agora } : {}),
+    }),
+    ...(o.lembretes ? [criarLembretes({ enfileirar, antecedenciaLembreteMs: () => 24 * 3_600_000, ...(o.agora ? { agora: o.agora } : {}) })] : []),
     ...(o.reconciliacao ? [criarReconciliarMensagens({ enfileirar, ...(o.agora ? { agora: o.agora } : {}) })] : []),
   ];
   const boss = await abrirBossDeTeste();
@@ -97,6 +116,28 @@ export async function criarPipeline(o: OpcoesPipeline = {}): Promise<Pipeline> {
   };
 }
 
+/** E-mail simulado que falha nas próximas `n` chamadas com o erro dado e guarda os destinatários recebidos. */
+export function emailComFalhas() {
+  const real = criarEmailSimulado();
+  const fila: Error[] = [];
+  const recebidos: { para: string; texto: string }[] = [];
+  const porta: PortaEmail = {
+    async enviar(m) {
+      recebidos.push({ para: m.para, texto: m.texto });
+      const erro = fila.shift();
+      if (erro) throw erro;
+      return real.enviar(m);
+    },
+  };
+  return {
+    porta,
+    falhar: (n: number, erro: () => Error) => fila.push(...Array.from({ length: n }, erro)),
+    limpar: () => void fila.splice(0),
+    chamadas: (para: string | null) => recebidos.filter((r) => r.para === para).length,
+    textos: (para: string | null) => recebidos.filter((r) => r.para === para).map((r) => r.texto),
+  };
+}
+
 /** Itens da reserva por (inicio, id), lidos direto do banco (D-050). */
 export async function itensDa(reservaId: string) {
   return obterPrisma().reservaItem.findMany({
@@ -114,12 +155,13 @@ export async function limparFalhasForcadas(): Promise<void> {
 /** Registra na transação (como faria a E3.x) e devolve o resultado, sem enfileirar. */
 export async function registrar(
   c: CenarioMensagem,
-  tipo: TipoMensagem,
+  tipo: TipoRegistravel,
   agora: Date = new Date(),
-  o: { reservaItemId?: string | null; substituir?: boolean } = {},
+  o: { reservaItemId?: string | null; substituir?: boolean; /** Só `lembrete` (D-056 D-2). Padrão 0. */ revisao?: number } = {},
 ): Promise<ResultadoRegistro> {
   return emTransacao(async (r) => {
-    const res = await registrarMensagem(ctxDo(c), { reservaId: c.reservaId, tipo, reservaItemId: o.reservaItemId }, agora, r);
+    const revisao = tipo === 'lembrete' ? (o.revisao ?? 0) : undefined;
+    const res = await registrarMensagem(ctxDo(c), { reservaId: c.reservaId, tipo, reservaItemId: o.reservaItemId, revisao }, agora, r);
     if (o.substituir) await r.mensagens.substituirNaoVigentes(ctxDo(c), c.reservaId, agora);
     return res;
   });
@@ -129,11 +171,11 @@ export async function registrar(
  * Como as operações da D-050 (T-6): registra e, na MESMA transação, substitui as pendentes que deixaram
  * de ser vigentes (RN-31).
  */
-export const registrarESubstituir = (c: CenarioMensagem, tipo: TipoMensagem, o: { reservaItemId?: string | null } = {}) =>
+export const registrarESubstituir = (c: CenarioMensagem, tipo: TipoRegistravel, o: { reservaItemId?: string | null } = {}) =>
   registrar(c, tipo, new Date(), { ...o, substituir: true });
 
 /** Registra e, depois do commit, enfileira pelo cliente do pipeline. */
-export async function registrarEEnfileirar(p: Pipeline, c: CenarioMensagem, tipo: TipoMensagem): Promise<ResultadoRegistro> {
+export async function registrarEEnfileirar(p: Pipeline, c: CenarioMensagem, tipo: TipoRegistravel): Promise<ResultadoRegistro> {
   const r = await registrar(c, tipo);
   await enfileirarMensagens([r], { enfileirar: p.enfileirar });
   return r;

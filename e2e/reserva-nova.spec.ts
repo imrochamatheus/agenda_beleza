@@ -276,7 +276,7 @@ test('CA-23/CA-32 (com banco): gestor cria 3 itens em 3 profissionais, um fora d
   }
   await page.getByLabel('Nome da cliente').fill('Cliente do Painel');
   await page.getByLabel('Telefone (WhatsApp)').fill(telefone.digitado);
-  await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+  await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
   const antes = await contarReservas(slug);
   await page.getByRole('button', { name: 'Registrar reserva' }).click();
 

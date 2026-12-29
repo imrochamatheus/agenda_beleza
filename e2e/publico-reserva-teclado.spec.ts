@@ -103,7 +103,7 @@ test('CA-12: o exemplo de 3 serviços em 3 profissionais, manhã e tarde, só co
   expect(ordem.indexOf(caixas[0]!)).toBeGreaterThan(ordem.indexOf('email:email'));
   expect(ordem.findIndex((o) => o.startsWith('select:'))).toBeGreaterThan(ordem.indexOf(caixas.at(-1)!));
   expect(ordem.at(-1)).toBe('button:Confirmar reserva');
-  await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
   await page.keyboard.press('Enter');
 
   await expect(page.getByText('Reserva confirmada!')).toBeVisible();

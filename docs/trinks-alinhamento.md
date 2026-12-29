@@ -18,7 +18,7 @@ O Agenda Beleza mantém marca, identidade visual, textos, dados e código própr
 | DT-4 | A página pública entra nesta etapa com: descrição, endereço, contato, horário de funcionamento, meios de pagamento, comodidades, fotos, serviços, equipe e avaliações. |
 | DT-5 | O gestor envia as fotos pelo painel. Armazenamento real: **compatível com S3**. Em desenvolvimento e testes, um adaptador simulado grava em disco. |
 | DT-6 | O horário público de funcionamento limita a disponibilidade **em conjunto** com a jornada do profissional. Um horário só é oferecido se o atendimento inteiro couber nos dois. O encaixe manual da equipe continua permitido fora desses horários, com o aviso explícito já previsto (E3.4). |
-| DT-7 | A cliente só pode avaliar uma **reserva concluída**, uma única vez, por **link individual**, sem criar conta. O convite é enviado automaticamente por WhatsApp após a conclusão, apenas com consentimento específico. Informar um telefone não prova a identidade da cliente; só o link prova. |
+| DT-7 | A cliente só pode avaliar uma **reserva concluída**, uma única vez, por **link individual**, sem criar conta. O convite é enviado automaticamente por e-mail (D-056; antes, WhatsApp) após a conclusão, apenas com consentimento específico. Informar um telefone não prova a identidade da cliente; só o link prova. |
 | DT-8 | Nota e comentário são publicados assim que a cliente envia. Qualquer pessoa pode denunciar uma avaliação, e a moderação da plataforma (super admin) pode retirá-la. A avaliação some da página pública se a reserva passar a "não compareceu" ou se a cliente for anonimizada. |
 | DT-9 | ~~Continuam valendo o fluxo de vários serviços consecutivos com um profissional e a proteção contra reservas sobrepostas no banco (constraint `reserva_sem_sobreposicao`).~~ **Revisado pela D-050 (E3.6, issue #111), por decisão do usuário:** cada serviço da reserva tem profissional, horário e status próprios, todos na mesma data local e sem sobreposição entre si; a proteção contra sobreposição por profissional continua no banco, agora sobre os itens (constraint `reserva_item_sem_sobreposicao`). |
 | DT-10 | Os pré-requisitos ainda não implementados entram na cadeia desta etapa, cada um como demanda e PR próprios, na ordem das dependências (§8). |
@@ -34,7 +34,7 @@ Quando houver conflito, a ordem de precedência é:
 5. As especificações de demandas anteriores.
 
 Os trechos antigos do `PLAN.md` e das issues que conflitam com §1.1 deixam de valer. Os conflitos conhecidos são:
-- "três modelos" de WhatsApp: agora são quatro;
+- "três modelos" de WhatsApp: desde a D-056 é um só, o do lembrete;
 - a página pública se limita ao fluxo de reserva: agora ela também tem um perfil do salão;
 - a disponibilidade depende só da jornada: agora ela também depende do funcionamento do salão.
 
@@ -131,8 +131,8 @@ Este documento **não** atribui à Pituba preços, profissionais, serviços nem 
 | 3. Profissional | [Ajuda] A agenda é organizada por profissional | [Proposta, revisada pela D-050] Depois do dia, a cliente escolhe profissional e horário **para cada serviço**; só aparecem os profissionais que executam aquele serviço (a regra anterior, "profissionais que executam todos os serviços", RN-1 de E3.1, foi revogada) |
 | 4. Horário | [Ajuda] Validação de sobreposição, ausências e expediente. Horários especiais substituem o horário regular. | [Proposta] Cada serviço precisa caber em funcionamento ∩ jornada do seu profissional, sem cruzar os serviços já escolhidos, fora de bloqueios e ocupações, respeitando grade, antecedência e janela. Fechamentos usam bloqueio de salão (E2.4). |
 | 5. Dados | Conta Trinks ou dados do cliente | [Proposta] A cliente informa nome e WhatsApp. Há duas caixas de consentimento: **(a)** mensagens da reserva, obrigatória; **(b)** convite para avaliar após o atendimento, opcional e desmarcada por padrão. Turnstile. |
-| 6. Confirmação | Notificação de novo agendamento | [Proposta] A tela confirma a reserva, que fica `confirmado`. O WhatsApp de confirmação é enviado depois do commit. O pagamento é feito no salão. |
-| 7. Após o atendimento | [Ajuda] A pesquisa de satisfação é enviada automaticamente por SMS/WhatsApp e o cliente responde com uma nota | [Proposta] A equipe marca `concluido`. Se houver consentimento (b), um WhatsApp `convite_avaliacao` leva um link individual. A cliente dá nota de 1 a 5, comentário opcional e consentimento para publicar. A avaliação é publicada na hora. |
+| 6. Confirmação | Notificação de novo agendamento | [Proposta] A tela confirma a reserva, que fica `confirmado`. Não há mensagem de confirmação (D-056). O pagamento é feito no salão. |
+| 7. Após o atendimento | [Ajuda] A pesquisa de satisfação é enviada automaticamente por SMS/WhatsApp e o cliente responde com uma nota | [Proposta] A equipe marca `concluido`. Se houver consentimento (b), um e-mail `convite_avaliacao` (D-056) leva um link individual. A cliente dá nota de 1 a 5, comentário opcional e consentimento para publicar. A avaliação é publicada na hora. |
 | 8. Moderação | Não descrita na ajuda | [Proposta] Botão "Denunciar" em cada avaliação. O super admin retira ou restaura a avaliação, com auditoria. |
 
 ## 4. Comparação de funcionalidades
@@ -147,7 +147,7 @@ Este documento **não** atribui à Pituba preços, profissionais, serviços nem 
 | Reserva online | Vários canais (hotsite, Google, Instagram, app, API) | Backlog E3.1/E3.2/E4.1 | Só a página pública própria | [Ajuda] agenda |
 | Status | Aguardando, confirmado, em atendimento, finalizado, cancelado, não compareceu | 4 status (`confirmado`, `cancelado`, `concluido`, `nao_compareceu`) | Sem alteração; correção `concluido` ↔ `nao_compareceu` (S2) com efeito na avaliação | [Ajuda] agenda |
 | Encaixe | Validação de expediente; liberação de horário | E3.4 com aviso explícito | Preservado. O aviso cobre também "fora do funcionamento do salão". | [Ajuda] agenda, feriados |
-| Notificações | Novo, alteração, cancelamento, lembrete | Confirmação, remarcação, cancelamento (E7) | + `convite_avaliacao`. Lembretes continuam fora da v1. | [Ajuda] agenda |
+| Notificações | Novo, alteração, cancelamento, lembrete | Confirmação, remarcação, cancelamento (E7) | Desde a D-056: confirmação só na tela; `lembrete` (24 h antes) por WhatsApp; remarcação, cancelamento e `convite_avaliacao` por e-mail. | [Ajuda] agenda |
 | Avaliações | Pesquisa por SMS/WhatsApp após o atendimento; avaliação no app; nota no perfil | Inexistente | E4.5: avaliação verificada por link individual, nota de 1 a 5, comentário, publicação imediata | [Ajuda] pesquisa; [Observado] nota agregada |
 | Moderação | Não documentada | Inexistente | E8.4: denúncia pública + retirada pelo super admin, auditada | — |
 | Conta de cliente, sinal, Clubes, Pacotes, fidelidade, caixa, comissões | Existem, vários como adicionais | Fora da v1 | Roteiro posterior (§6) | [Ajuda] negócios, planos |
@@ -212,12 +212,12 @@ Legenda:
 | [#47](https://github.com/imrochamatheus/agenda_beleza/issues/47) | E6.2 | Webhooks MP | Open/Backlog | — | sem alteração | B | E6.1 | — |
 | [#48](https://github.com/imrochamatheus/agenda_beleza/issues/48) | E6.5 | Assinatura no painel | Open/Backlog | Nenhuma | revisar (preservação) | B | E6.1 | — |
 | [#49](https://github.com/imrochamatheus/agenda_beleza/issues/49) | E6.6 | Adaptador real MP | Open/Backlog | — | sem alteração | B | E0.6 | — |
-| [#50](https://github.com/imrochamatheus/agenda_beleza/issues/50) | E7.2 | Adaptador real WhatsApp | Open/Backlog | Três modelos | revisar | B | E0.6 | CA: quatro modelos aprovados, incluindo `convite_avaliacao` com o link como parâmetro. README e `.env.example` com o nome do modelo. |
+| [#50](https://github.com/imrochamatheus/agenda_beleza/issues/50) | E7.2 | Adaptador real WhatsApp | Open/Backlog | Três modelos | revisar | B | E0.6 | CA: quatro modelos aprovados, incluindo `convite_avaliacao` com o link como parâmetro. README e `.env.example` com o nome do modelo. (D-056: resta só o modelo `lembrete`.) |
 | [#51](https://github.com/imrochamatheus/agenda_beleza/issues/51) | E7.3 | Situação de envio | Open/Backlog | — | sem alteração | B | E7.1, E3.3 | — |
 | [#52](https://github.com/imrochamatheus/agenda_beleza/issues/52) | E8.2 | Salões no painel | Open/Backlog | — | sem alteração | B | E1.5, E6.3, E2.5 | — |
 | [#53](https://github.com/imrochamatheus/agenda_beleza/issues/53) | E8.3 | Assinatura, eventos e fila | Open/Backlog | — | sem alteração | B | E1.5, E6.2, E7.1, E8.2 | — |
 | [#54](https://github.com/imrochamatheus/agenda_beleza/issues/54) | E9.1 | Página inicial | Open/Backlog | Sem a apresentação da página pública | revisar | A18 | E0.8, E0.6 | CA: a página inicial apresenta a página do salão (perfil, fotos, avaliações verificadas) e mantém R$ 39,99/mês com 30 dias grátis. Não cita a Trinks. |
-| [#55](https://github.com/imrochamatheus/agenda_beleza/issues/55) | E9.3 | README | Open/Backlog | Faltam S3 e o 4º modelo | revisar | B (parcial em A18) | E9.2, E6.6, E7.2, E0.3, E4.2 | CA: o README lista as credenciais S3 e os quatro modelos de WhatsApp |
+| [#55](https://github.com/imrochamatheus/agenda_beleza/issues/55) | E9.3 | README | Open/Backlog | Faltam S3 e o 4º modelo | revisar | B (parcial em A18) | E9.2, E6.6, E7.2, E0.3, E4.2 | CA: o README lista as credenciais S3 e os quatro modelos de WhatsApp (D-056: só o do lembrete) |
 | [#56](https://github.com/imrochamatheus/agenda_beleza/issues/56) | E9.4 | Validar os critérios | Open/Backlog | Critérios novos | revisar | B | E9.3 … | CA: valida também o §7 deste documento |
 | nova | **E2.6** | Perfil e funcionamento do salão | — | — | nova | A1 | E2.5, E2.3 | §7.1 |
 | nova | **E2.7** | Fotos do salão | — | — | nova | A2 | E2.6, E0.6 | §7.2 |
@@ -244,7 +244,7 @@ As trilhas abaixo são independentes e nenhuma entra na entrega atual.
 | **Clubes de assinatura** | Planos recorrentes da cliente com o salão | Depende de pagamento de serviços e conta da cliente |
 | **Pacotes** | Venda de pacotes de sessões com saldo | Depende de pagamento de serviços |
 | **Horários especiais** | Horário diferente numa data (substitui o semanal) | Hoje a alternativa é o bloqueio de salão |
-| **Outros módulos** | Fila de espera, recorrência, etiquetas, lembretes, fidelidade, caixa, comissões, NF, SMS/e-mail marketing, IA de atendimento, multiunidade, fotos de profissionais, filtros do relatório de avaliações | Fora da v1 (`PLAN.md`, "Fora da primeira versão") |
+| **Outros módulos** | Fila de espera, recorrência, etiquetas, fidelidade, caixa, comissões, NF, SMS/e-mail marketing, IA de atendimento, multiunidade, fotos de profissionais, filtros do relatório de avaliações | Fora da v1 (`PLAN.md`, "Fora da primeira versão") |
 
 ## 7. Critérios verificáveis da etapa
 
@@ -280,7 +280,7 @@ Os critérios usam o formato Dado/Quando/Então. Cada demanda os detalha na pró
 - **Link de outro salão.** Dado um link de outro salão, quando aberto em `/{slug}` de S1, então a resposta é inválido. Não existe rota que aceite reserva + telefone.
 - **Correção para "não compareceu".** Dado a correção para `nao_compareceu`, quando a página é recarregada, então a avaliação não aparece e o link pendente é recusado. A volta para `concluido` mostra a avaliação de novo e não reenvia o convite.
 - **Anonimização.** Dado a anonimização da cliente, quando a página é recarregada, então a avaliação não aparece.
-- **Falha do WhatsApp.** Dado uma falha do WhatsApp, quando o worker tenta enviar, então a reserva não muda e as tentativas ficam registradas com backoff.
+- **Falha no envio.** Dada uma falha do WhatsApp ou do e-mail, quando o worker tenta enviar, então a reserva não muda e as tentativas ficam registradas com backoff.
 - **Salão suspenso.** Dado um salão suspenso, quando a página é aberta, então as avaliações continuam visíveis. Enviar avaliação por um link válido continua permitido.
 
 ### 7.5 E8.4 Denúncias e moderação
@@ -328,7 +328,7 @@ Os critérios usam o formato Dado/Quando/Então. Cada demanda os detalha na pró
 - **Armazenamento simulado:** `STORAGE_ADAPTER=simulado` grava em `ARMAZENAMENTO_DIR`, com um volume no compose.
 - **Armazenamento real:** `STORAGE_ADAPTER=real` exige `S3_ENDPOINT`, `S3_REGIAO`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` e `S3_URL_PUBLICA` (opcional).
 - **Upload:** por route handler, com limite de corpo de 5 MB.
-- **WhatsApp:** variável do nome do 4º modelo (E7.2).
+- **WhatsApp:** variável do nome do 4º modelo (E7.2); desde a D-056 só existe `WHATSAPP_TEMPLATE_LEMBRETE`.
 - **Documentação e CI:** README, `.env.example`, check-env e o smoke do Docker são atualizados.
 
 ### 8.4 Testes
@@ -355,8 +355,8 @@ Os critérios usam o formato Dado/Quando/Então. Cada demanda os detalha na pró
 
 ### 8.5 Riscos
 
-- **Categoria do modelo na Meta.** A Meta decide, na aprovação, se o modelo `convite_avaliacao` é "utilidade" ou "marketing". Isso muda o custo por mensagem, já registrado como risco no `PLAN.md`.
-- **Prova de autoria.** Avaliações por link são verificáveis, mas só comprovam a posse do WhatsApp que recebeu o convite.
+- **Categoria do modelo na Meta.** A Meta decide, na aprovação, se o modelo `lembrete` (o único desde a D-056) é "utilidade" ou "marketing". Isso muda o custo por mensagem, já registrado como risco no `PLAN.md`.
+- **Prova de autoria.** Avaliações por link são verificáveis, mas só comprovam o acesso à caixa de e-mail que recebeu o convite (desde a D-056; o endereço não é verificado).
 
 ## 9. Ordem de execução para o Claude Code
 

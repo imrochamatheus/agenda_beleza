@@ -89,7 +89,7 @@ describe('FKs compostas entre salões', () => {
   it('CA-50 (D-050): mensagem do salão A citando item de reserva do salão B é rejeitada (23503)', async () => {
     const erro = await erroSql(
       c.query(
-        "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, $3, 'cancelamento', 1)",
+        "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, $3, 'cancelamento', 'whatsapp', 1)",
         [a.salaoId, a.reservaId, b.itemId],
       ),
     );
@@ -102,14 +102,14 @@ describe('FKs compostas entre salões', () => {
     const item = (await inserirItem(a.salaoId, outra, servico, a.profissionalId, '2026-12-06T10:00:00Z')).rows[0].id;
     const erro = await erroSql(
       c.query(
-        "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, $3, 'remarcacao', 1)",
+        "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, $3, 'remarcacao', 'whatsapp', 1)",
         [a.salaoId, a.reservaId, item],
       ),
     );
     expect(erro).toEqual<ErroSql>({ code: '23503', constraint: 'mensagem_salao_id_reserva_id_reserva_item_id_fkey' });
     // Controle: o item da própria reserva é aceito.
     await c.query(
-      "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, $3, 'remarcacao', 1)",
+      "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, $3, 'remarcacao', 'whatsapp', 1)",
       [a.salaoId, outra, item],
     );
     expect(await contar('SELECT count(*)::int AS n FROM mensagem WHERE reserva_item_id = $1', [item])).toBe(1);
@@ -173,7 +173,7 @@ describe('FKs compostas entre salões', () => {
 
   it('CA-9: mensagem do salão B para reserva do salão A é rejeitada (23503)', async () => {
     const erro = await erroSql(
-      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'confirmacao', 0)", [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'confirmacao', 'whatsapp', 0)", [
         b.salaoId,
         a.reservaId,
       ]),

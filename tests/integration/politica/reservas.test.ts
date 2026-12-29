@@ -95,7 +95,6 @@ describe('cancelar continua e notifica (CA-3, CA-31)', () => {
     const linha = await reservaDe(id);
     expect(linha.status).toBe('cancelado');
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'substituida', reservaItemId: null },
       { tipo: 'cancelamento', revisao: 1, estado: 'pendente', reservaItemId: x },
     ]);
     expect(fila.chaves()).toEqual([`${id}:cancelamento:1`]);

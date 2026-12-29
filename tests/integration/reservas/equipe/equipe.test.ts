@@ -12,7 +12,7 @@ import { criarSalaoCompleto } from '../../../support/factories';
 import { DIA, conferirDerivados, contarLinhas, criarCenarioReserva, inserirReservaDireta, sp } from '../../../support/reservas';
 import { telefoneNovo } from '../../../support/sql';
 
-import { AGORA, ctxProfissional, enfileirar, entradaEquipe, linha, umaLinha } from './apoio';
+import { AGORA, ctxProfissional, entradaEquipe, linha, umaLinha } from './apoio';
 
 // D-029 (E3.4): CA-1..CA-13, CA-17 e CA-18 contra PostgreSQL real, sem mocks de banco.
 
@@ -25,7 +25,7 @@ afterAll(() => {
 
 const db = () => obterPrisma();
 const criar = (c: Awaited<ReturnType<typeof criarCenarioReserva>>, sobre: Parameters<typeof entradaEquipe>[1] = {}, deps = {}) =>
-  criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, sobre), AGORA, { enfileirar, ...deps });
+  criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, sobre), AGORA, { ...deps });
 /** Motivos do item 0 (casos de uma linha); null se não pediu confirmação. */
 const motivosDe = (r: Awaited<ReturnType<typeof criarReservaDaEquipe>>) =>
   r.resultado === 'encaixe_requer_confirmacao' ? (r.motivos.find((m) => m.indice === 0)?.motivos ?? []) : null;
@@ -74,13 +74,13 @@ describe('CA-4/CA-17: papel e isolamento', () => {
     const c = await criarCenarioReserva();
     const outro = await criarSalaoCompleto();
     const ctxP = ctxProfissional(c);
-    const ok = await criarReservaDaEquipe(ctxP, entradaEquipe(c), AGORA, { enfileirar });
+    const ok = await criarReservaDaEquipe(ctxP, entradaEquipe(c), AGORA);
     expect(ok.resultado).toBe('criada');
 
     const antes = await contarLinhas(c.s.salaoId);
-    await expect(criarReservaDaEquipe(ctxP, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: c.bia })), AGORA, { enfileirar })).rejects.toBeInstanceOf(AcessoNegado);
+    await expect(criarReservaDaEquipe(ctxP, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: c.bia })), AGORA)).rejects.toBeInstanceOf(AcessoNegado);
     await expect(
-      criarReservaDaEquipe(ctxP, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: outro.profissional.profissionalId })), AGORA, { enfileirar }),
+      criarReservaDaEquipe(ctxP, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: outro.profissional.profissionalId })), AGORA),
     ).rejects.toBeInstanceOf(NaoEncontrado);
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
@@ -89,9 +89,9 @@ describe('CA-4/CA-17: papel e isolamento', () => {
     const c = await criarCenarioReserva();
     const outro = await criarSalaoCompleto();
     await expect(
-      criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: outro.profissional.profissionalId })), AGORA, { enfileirar }),
+      criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: outro.profissional.profissionalId })), AGORA),
     ).rejects.toBeInstanceOf(NaoEncontrado);
-    await expect(criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: 'x' })), AGORA, { enfileirar })).rejects.toBeInstanceOf(NaoEncontrado);
+    await expect(criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00', { profissionalId: 'x' })), AGORA)).rejects.toBeInstanceOf(NaoEncontrado);
     const doOutro = await contarLinhas(outro.salaoId);
     const r = await criar(c, umaLinha(c, '10:00', { servicoId: outro.servicos.ativos[0] }));
     expect(r.resultado).toBe('servico_indisponivel');
@@ -103,7 +103,7 @@ describe('CA-4/CA-17: papel e isolamento', () => {
     const outro = await criarCenarioReserva();
     const telefone = telefoneNovo();
     const a = await criar(c, { telefone });
-    const b = await criarReservaDaEquipe(outro.ctxEquipe, entradaEquipe(outro, { telefone }), AGORA, { enfileirar });
+    const b = await criarReservaDaEquipe(outro.ctxEquipe, entradaEquipe(outro, { telefone }), AGORA);
     expect(a.resultado === 'criada' && b.resultado === 'criada' && a.reserva.clienteId !== b.reserva.clienteId).toBe(true);
   });
 
@@ -126,39 +126,20 @@ describe('CA-4/CA-17: papel e isolamento', () => {
   });
 });
 
-describe('CA-5: mensagens e consentimento declarados pela equipe', () => {
-  it('sem declarar mensagens_reserva: criada, sem consentimento, mensagem nao_enviada e nenhum job', async () => {
+describe('CA-5: consentimento declarado pela equipe (D-056: criar não registra mensagem)', () => {
+  it('sem declarar mensagens_reserva: criada, sem consentimento e sem mensagem', async () => {
     const c = await criarCenarioReserva();
-    const fila = vi.fn(enfileirar);
-    const r = await criar(c, { aceites: {} }, { enfileirar: fila });
-    expect(r.resultado).toBe('criada');
-    expect(r.resultado === 'criada' && r.confirmacao.estado).toBe('nao_enviada');
-    expect(fila).not.toHaveBeenCalled();
+    expect((await criar(c, { aceites: {} })).resultado).toBe('criada');
     expect(await db().consentimento.count({ where: { salaoId: c.s.salaoId } })).toBe(0);
-    const m = await db().mensagem.findMany({ where: { salaoId: c.s.salaoId } });
-    expect(m.map((x) => x.estado)).toEqual(['nao_enviada']);
+    expect(await db().mensagem.count({ where: { salaoId: c.s.salaoId } })).toBe(0);
   });
 
-  it('declarando: consentimento origem equipe, confirmação pendente e job só depois do commit', async () => {
+  it('declarando: consentimento origem equipe, só o das mensagens, e nenhuma mensagem', async () => {
     const c = await criarCenarioReserva();
-    const vistos: number[] = [];
-    const fila = vi.fn(async () => {
-      vistos.push(await db().reserva.count({ where: { salaoId: c.s.salaoId } }));
-      return { criado: true as const, id: 'job' };
-    });
-    const r = await criar(c, { aceites: { mensagensReserva: 'on', conviteAvaliacao: true } }, { enfileirar: fila });
-    expect(r.resultado === 'criada' && r.confirmacao.estado).toBe('pendente');
-    expect(fila).toHaveBeenCalledTimes(1);
-    expect(vistos).toEqual([1]);
+    expect((await criar(c, { aceites: { mensagensReserva: 'on', conviteAvaliacao: true } })).resultado).toBe('criada');
     const cs = await db().consentimento.findMany({ where: { salaoId: c.s.salaoId } });
     expect(cs.map((x) => [x.finalidade, x.origem])).toEqual([['mensagens_reserva', 'equipe']]);
-  });
-
-  it('a falha da fila nunca desfaz a reserva', async () => {
-    const c = await criarCenarioReserva();
-    const r = await criar(c, {}, { enfileirar: async () => { throw new Error('fila fora'); } });
-    expect(r.resultado).toBe('criada');
-    expect(await db().reserva.count({ where: { salaoId: c.s.salaoId } })).toBe(1);
+    expect(await db().mensagem.count({ where: { salaoId: c.s.salaoId } })).toBe(0);
   });
 });
 
@@ -311,7 +292,7 @@ describe('CA-13: política', () => {
     const c = await criarCenarioReserva();
     const antes = await contarLinhas(c.s.salaoId);
     await expect(
-      criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c), AGORA, { enfileirar, politica: () => ({ permitido: false, motivo: 'suspenso' }) }),
+      criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c), AGORA, { politica: () => ({ permitido: false, motivo: 'suspenso' }) }),
     ).rejects.toBeInstanceOf(AcessoNegado);
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });

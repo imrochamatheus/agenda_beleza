@@ -18,7 +18,7 @@ const CONFIG = {
   phoneNumberId: '1098765',
   versaoApi: 'v25.0',
   idioma: 'pt_BR',
-  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv' },
+  modelos: { lembrete: 'm_lemb' },
 };
 
 let servidor: Server;
@@ -54,14 +54,19 @@ beforeEach(() => {
 const enviar = (mensagemId: string, atual = 1, maxima = 5) =>
   enviarMensagem(mensagemId, { atual, maxima }, {
     whatsapp: () => criarWhatsAppReal(CONFIG, { urlBase }),
+    email: () => {
+      throw new Error('o lembrete não sai por e-mail aqui');
+    },
+    appUrl: () => 'https://app.exemplo.test',
     agora: () => new Date(),
+    antecedenciaLembreteMs: () => 24 * 3_600_000,
     log: (evento, campos) => logs.push({ evento, campos }),
   });
 
 describe('CA-12: enviarMensagem com o adaptador real', () => {
   it('sucesso: enviada, com o id da Meta na mensagem e na tentativa', async () => {
     const s = await criarCenarioMensagem();
-    const { mensagemId } = await registrar(s, 'confirmacao');
+    const { mensagemId } = await registrar(s, 'lembrete');
     respostas.push({ status: 200, corpo: { messages: [{ id: 'wamid.REAL.1' }] } });
 
     expect(await enviar(mensagemId)).toBe('concluida');
@@ -76,27 +81,28 @@ describe('CA-12: enviarMensagem com o adaptador real', () => {
     expect((recebidas[0] as { to: string }).to).toBe(s.telefone.replace(/\D/g, ''));
   });
 
-  it('D-050 CA-43: a confirmação consolidada vai à Meta na ordem salao, data, itens', async () => {
+  it('D-050 CA-43: o lembrete consolidado vai à Meta na ordem salao, data, itens, contato (D-056)', async () => {
     // 2031-03-10T12:00Z = 09:00 em São Paulo; dois itens encadeados de 30 min do mesmo profissional.
     const s = await criarCenarioMensagem({ inicio: new Date('2031-03-10T12:00:00Z'), servicos: ['Escova', 'Manicure'] });
-    const { mensagemId } = await registrar(s, 'confirmacao');
+    const { mensagemId } = await registrar(s, 'lembrete');
     respostas.push({ status: 200, corpo: { messages: [{ id: 'wamid.REAL.CONF' }] } });
 
     expect(await enviar(mensagemId)).toBe('concluida');
 
     expect((await lerMensagem(mensagemId)).estado).toBe('enviada');
     const corpo = recebidas[0] as { template: { name: string; components: { parameters: { type: string; text: string }[] }[] } };
-    expect(corpo.template.name).toBe('m_conf');
+    expect(corpo.template.name).toBe('m_lemb');
     expect(corpo.template.components[0].parameters).toEqual([
       { type: 'text', text: s.salaoNome },
       { type: 'text', text: '10/03/2031' },
       { type: 'text', text: `09:00 Escova com ${s.profissionalNome}; 09:30 Manicure com ${s.profissionalNome}` },
+      { type: 'text', text: 'https://app.exemplo.test' },
     ]);
   });
 
   it('5xx: a mensagem volta a pendente, a tentativa registra o código e o job é reagendado', async () => {
     const s = await criarCenarioMensagem();
-    const { mensagemId } = await registrar(s, 'confirmacao');
+    const { mensagemId } = await registrar(s, 'lembrete');
     respostas.push({ status: 503, corpo: {} });
 
     expect(await enviar(mensagemId)).toBe('reagendar');
@@ -112,7 +118,7 @@ describe('CA-12: enviarMensagem com o adaptador real', () => {
 
   it('131026 (número inválido): falhou sem retentativa, com o código no registro', async () => {
     const s = await criarCenarioMensagem();
-    const { mensagemId } = await registrar(s, 'confirmacao');
+    const { mensagemId } = await registrar(s, 'lembrete');
     respostas.push({ status: 400, corpo: { error: { code: 131026, message: 'Message undeliverable' } } });
 
     expect(await enviar(mensagemId)).toBe('concluida');
@@ -129,7 +135,7 @@ describe('CA-12: enviarMensagem com o adaptador real', () => {
 
   it('401/190 esgotando as tentativas termina em falhou configuracao_invalida (reenviável)', async () => {
     const s = await criarCenarioMensagem();
-    const { mensagemId } = await registrar(s, 'confirmacao');
+    const { mensagemId } = await registrar(s, 'lembrete');
     respostas.push({ status: 401, corpo: { error: { code: 190, message: 'Invalid OAuth' } } });
 
     expect(await enviar(mensagemId, 5, 5)).toBe('concluida');

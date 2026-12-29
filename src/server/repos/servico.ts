@@ -37,6 +37,7 @@ import type { Executor } from './transacao';
 //                   retirar/restaurar/arquivar, nunca `salao`; depois UPDATE de `avaliacao_denuncia`; a denúncia
 //                   pública só INSERE, com FOR KEY SHARE na avaliação; ver repos/denuncia.ts e denuncia-publica.ts)
 //                 → auditoria (D-033: SEMPRE a última; só INSERT, a FK toma FOR KEY SHARE em usuario/salao, que não conflita com NO KEY UPDATE; ver repos/auditoria.ts)
+// Lembrete (D-056): listar e reavaliar não travam nada; o registro toma cliente FOR KEY SHARE → INSERT da mensagem.
 // Cancelar item/todos e marcar status usam o subconjunto salao → cliente → reserva → reserva_item → mensagem.
 // Anonimização (D-031): salao FOR NO KEY UPDATE → cliente FOR UPDATE → mensagens (sem ciclo: todas as
 // operações de reserva pegam a cliente antes da reserva).

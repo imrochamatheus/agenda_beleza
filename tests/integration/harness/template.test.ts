@@ -49,6 +49,12 @@ const MIGRACOES = [
   // D-050: item autônomo (docs/demandas/D-050/dba.md).
   '20261127000000_reserva_item_autonomo',
   '20261128000000_cliente_email',
+  // D-056: lembrete de horário (docs/demandas/D-056/dba.md).
+  '20261229000000_tipo_mensagem_lembrete',
+  '20261229000100_reserva_confirmada_inicio',
+  '20261229000200_mensagem_canal',
+  // D-058: remarcação pelo link (docs/demandas/D-058/dba.md).
+  '20261230120000_reserva_remarcacao_cliente',
 ];
 
 describe('CA-17: a guarda roda antes de qualquer conexão (prepararExecucao)', () => {

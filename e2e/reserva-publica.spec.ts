@@ -116,7 +116,7 @@ test.describe('CA-12: reserva completa só com o teclado (375×812)', () => {
     await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
     await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
     await email.fill('maria@exemplo.example');
-    const aceite = page.getByRole('checkbox', { name: /mensagens da minha reserva/ });
+    const aceite = page.getByRole('checkbox', { name: /lembrete do meu horário/ });
     await tabAte(page, aceite);
     await page.keyboard.press('Space');
     await expect(aceite).toBeChecked();
@@ -151,7 +151,7 @@ test.describe('CA-12: reserva completa só com o teclado (375×812)', () => {
     await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria Souza');
     await expect(page.getByRole('textbox', { name: /Telefone/ })).not.toHaveValue('');
     await expect(page.getByRole('textbox', { name: /^E-mail/ })).not.toHaveValue('');
-    await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
     // Os itens mantidos ficam no roteiro, sem "Alterar".
     await expect(page.getByRole('link', { name: /^Alterar / })).toHaveCount(0);
   });

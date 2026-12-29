@@ -35,9 +35,9 @@ afterAll(async () => {
 function envio(sobrescritas: Partial<EnvioModelo> = {}): EnvioModelo {
   return {
     destinatarioE164: telefoneNovo(),
-    modelo: 'confirmacao',
+    modelo: 'lembrete',
     parametros: { nome: 'Ana', salao: 'Studio Terra', data: '20/11/2026', hora: '14:00' },
-    chaveIdempotencia: `${randomUUID()}:confirmacao:1`,
+    chaveIdempotencia: `${randomUUID()}:lembrete:1`,
     ...sobrescritas,
   };
 }
@@ -67,7 +67,7 @@ describe('CA-20: WhatsApp simulado', () => {
     expect(chamadas).toHaveLength(1);
     expect(chamadas[0]).toMatchObject({
       destinatario: e.destinatarioE164,
-      modelo: 'confirmacao',
+      modelo: 'lembrete',
       parametros: e.parametros,
       chaveIdempotencia: e.chaveIdempotencia,
       resultado: 'sucesso',
@@ -85,7 +85,7 @@ describe('CA-20: WhatsApp simulado', () => {
     expect(bruta.rows).toEqual([
       {
         destinatario: e.destinatarioE164,
-        modelo: 'confirmacao',
+        modelo: 'lembrete',
         parametros: e.parametros,
         resultado: 'sucesso',
         tipo_falha: null,
@@ -95,7 +95,7 @@ describe('CA-20: WhatsApp simulado', () => {
   });
 
   it('CA-20: "próximas 2 falham, temporário" e 3 envios → 2 ErroEnvioTemporario, 1 sucesso, 3 chamadas registradas', async () => {
-    const e = envio({ modelo: 'remarcacao', chaveIdempotencia: `${randomUUID()}:remarcacao:2` });
+    const e = envio({ modelo: 'lembrete', chaveIdempotencia: `${randomUUID()}:remarcacao:2` });
     await wa.forcarFalhas(2, 'temporaria');
 
     const r1 = wa.enviarModelo(e);
@@ -115,7 +115,7 @@ describe('CA-20: WhatsApp simulado', () => {
   });
 
   it('CA-20: "próxima falha, permanente" → ErroEnvioPermanente, registrada como falha permanente', async () => {
-    const e = envio({ modelo: 'cancelamento', chaveIdempotencia: `${randomUUID()}:cancelamento:1` });
+    const e = envio({ modelo: 'lembrete', chaveIdempotencia: `${randomUUID()}:lembrete:1` });
     await wa.forcarFalhas(1, 'permanente');
     const p = wa.enviarModelo(e);
     await expect(p).rejects.toBeInstanceOf(ErroEnvioPermanente);
@@ -155,10 +155,10 @@ describe('CA-20: WhatsApp simulado', () => {
   });
 
   it('RN-19: modelo fora da lista e chave vazia também são registrados como falha permanente', async () => {
-    const modelo = envio({ modelo: 'lembrete' as EnvioModelo['modelo'] });
+    const modelo = envio({ modelo: 'promocao' as EnvioModelo['modelo'] });
     await expect(wa.enviarModelo(modelo)).rejects.toMatchObject({ codigo: CODIGOS_ENTRADA_INVALIDA.modelo });
     expect((await wa.listarChamadas({ chaveIdempotencia: modelo.chaveIdempotencia })).map((x) => [x.modelo, x.resultado, x.tipoFalha])).toEqual([
-      ['lembrete', 'falha', 'permanente'],
+      ['promocao', 'falha', 'permanente'],
     ]);
 
     const destinatario = telefoneNovo();
@@ -173,7 +173,7 @@ describe('CA-20: WhatsApp simulado', () => {
   });
 
   it('RN-19: entrada malformada em runtime (campos ausentes) é registrada como falha, sem erro de banco', async () => {
-    const malformada = { modelo: 'confirmacao' } as unknown as EnvioModelo;
+    const malformada = { modelo: 'lembrete' } as unknown as EnvioModelo;
     await expect(wa.enviarModelo(malformada)).rejects.toMatchObject({ codigo: CODIGOS_ENTRADA_INVALIDA.destinatario });
     const r = await c.query(
       "SELECT destinatario, parametros, chave_idempotencia FROM sim_whatsapp_chamada WHERE destinatario = '' AND chave_idempotencia = ''",

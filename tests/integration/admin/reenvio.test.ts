@@ -60,7 +60,7 @@ async function falhou(o: Parameters<typeof criarCenarioMensagem>[0] = {}) {
 describe('CA-2: falhou → reenviada → enviada, auditada', () => {
   it('worker processa: enviada, UMA chamada ao adaptador, 1 auditoria com salão, antes e depois', async () => {
     const { s, id } = await falhou();
-    const chave = `${s.reservaId}:confirmacao:0`;
+    const chave = `${s.reservaId}:lembrete:0`;
     const r = await reenviar(id);
     expect(r).toEqual({ resultado: 'reenfileirada', mensagemId: id, filaIndisponivel: false });
     await esperarMensagem(id, 'enviada');
@@ -77,7 +77,7 @@ describe('CA-2: falhou → reenviada → enviada, auditada', () => {
       salao_id: s.salaoId,
       resultado: 'sucesso',
       antes: { estado: 'falhou' },
-      depois: { estado: 'pendente', tipo: 'confirmacao', revisao: 0 },
+      depois: { estado: 'pendente', tipo: 'lembrete', revisao: 0 },
     });
     const texto = JSON.stringify(aud[0].depois) + JSON.stringify(aud[0].antes);
     expect(texto).not.toContain(s.telefone);
@@ -135,7 +135,7 @@ describe('CA-3: o que nunca é reenviado', () => {
       expect(await reenviar(id)).toEqual({ resultado: 'recusada', motivo: 'nao_falhou' });
       expect((await lerMensagem(id)).estado).toBe(estado);
       expect(p.jobs.length).toBe(jobs);
-      expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toEqual([]);
+      expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toEqual([]);
       expect(await contarAuditoria(c)).toBe(aud);
     },
   );

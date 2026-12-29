@@ -48,7 +48,6 @@ describe('CA-27: cancelar X', () => {
     await conferirDerivados(id);
     expect(await oferecido()).toBe(true);
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'pendente', reservaItemId: null },
       { tipo: 'cancelamento', revisao: 1, estado: 'pendente', reservaItemId: x },
     ]);
     expect(fila.chaves()).toEqual([`${id}:cancelamento:1`]);
@@ -66,7 +65,6 @@ describe('CA-27: cancelar X', () => {
     expect(reserva.canceladaEm).toEqual(depois);
     await conferirDerivados(id);
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'substituida', reservaItemId: null },
       { tipo: 'cancelamento', revisao: 1, estado: 'pendente', reservaItemId: x },
       { tipo: 'cancelamento', revisao: 2, estado: 'pendente', reservaItemId: y },
     ]);
@@ -78,7 +76,6 @@ describe('CA-27: cancelar X', () => {
     await remarcarItem(c.ctxEquipe, { reservaId: id, itemId: x, hora: '14:00' }, AGORA, { enfileirar: filaEspia().enfileirar });
     await cancelar(c, id, x);
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'pendente', reservaItemId: null },
       { tipo: 'remarcacao', revisao: 1, estado: 'substituida', reservaItemId: x },
       { tipo: 'cancelamento', revisao: 2, estado: 'pendente', reservaItemId: x },
     ]);
@@ -141,7 +138,6 @@ describe('CA-28: cancelar todos', () => {
     expect(reserva).toMatchObject({ status: 'concluido', revisao: 1, canceladaEm: null });
     await conferirDerivados(id);
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'substituida', reservaItemId: null },
       { tipo: 'cancelamento', revisao: 1, estado: 'pendente', reservaItemId: null },
       { tipo: 'convite_avaliacao', revisao: 0, estado: 'pendente', reservaItemId: null },
     ]);

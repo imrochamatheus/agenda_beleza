@@ -7,11 +7,13 @@ const base = {
   id: 'i',
   salaoId: 's',
   salaoNome: 'Studio',
-  tipo: 'confirmacao',
+  tipo: 'lembrete',
+  canal: 'whatsapp' as const,
   revisao: 0,
   estado: 'falhou',
   erroCodigo: 'resultado_incerto',
   destinatarioE164: '+5571987651234',
+  destinatarioEmail: null,
   clienteAnonimizada: false,
   criadaEm: new Date('2026-11-21T12:00:00Z'),
   atualizadaEm: new Date('2026-11-21T12:05:00Z'),
@@ -32,13 +34,22 @@ describe('DTO da fila (D-045 RN-2, RN-9, CA-5, CA-8)', () => {
   });
 
   it('cliente anonimizada: "Cliente removida" e nenhum dígito, mesmo que o E.164 venha', () => {
-    expect(destinatarioMascarado({ clienteAnonimizada: true, destinatarioE164: '+5571987651234' })).toBe('Cliente removida');
+    expect(destinatarioMascarado({ ...base, clienteAnonimizada: true })).toBe('Cliente removida');
     expect(paraDTO({ ...base, clienteAnonimizada: true }).paraMascarado).not.toMatch(/\d/);
   });
 
   it('destinatário nulo ou inválido → "—"', () => {
-    expect(destinatarioMascarado({ clienteAnonimizada: false, destinatarioE164: null })).toBe('—');
-    expect(destinatarioMascarado({ clienteAnonimizada: false, destinatarioE164: 'lixo' })).toBe('—');
+    expect(destinatarioMascarado({ ...base, destinatarioE164: null })).toBe('—');
+    expect(destinatarioMascarado({ ...base, destinatarioE164: 'lixo' })).toBe('—');
+  });
+
+  it('D-056 CB-18: canal no DTO e e-mail só mascarado', () => {
+    const email = { ...base, canal: 'email' as const, destinatarioE164: null, destinatarioEmail: 'ana.sigilo@exemplo.test' };
+    const dto = paraDTO(email);
+    expect(dto).toMatchObject({ canal: 'email', paraMascarado: 'a***@exemplo.test' });
+    expect(JSON.stringify(dto)).not.toContain('sigilo');
+    expect(paraDTO({ ...email, clienteAnonimizada: true }).paraMascarado).toBe('Cliente removida');
+    expect(paraDTO({ ...email, destinatarioEmail: null }).paraMascarado).toBe('—');
   });
 
   it('erro_codigo fora do formato fechado não aparece', () => {

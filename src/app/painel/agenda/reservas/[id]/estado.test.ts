@@ -72,18 +72,18 @@ describe('resultado do PRG', () => {
       mensagemDoResultado({ codigo, itemId: 'i1', de: null, n: null, ...extra }, detalhe);
     expect(r('remarcado', { de: '08:00' })).toBe('Escova (08:00) foi remarcado para 09:00 com Ana.');
     expect(r('remarcado')).toBe('Escova foi remarcado para 09:00 com Ana.');
-    expect(r('cancelado')).toBe('Escova (09:00) foi cancelado. A cliente será avisada se tiver aceitado as mensagens.');
+    expect(r('cancelado')).toBe('Escova (09:00) foi cancelado. A cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
     expect(r('concluido')).toBe('Escova marcado como concluído.');
     expect(r('nao_compareceu')).toBe('Escova marcado como não compareceu.');
-    expect(r('todos_cancelados', { itemId: null, n: 2 })).toBe('2 serviços cancelados. A cliente receberá uma única mensagem.');
-    expect(r('todos_cancelados', { itemId: null, n: 1 })).toBe('1 serviço cancelado. A cliente receberá uma única mensagem.');
+    expect(r('todos_cancelados', { itemId: null, n: 2 })).toBe('2 serviços cancelados. A cliente receberá um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
+    expect(r('todos_cancelados', { itemId: null, n: 1 })).toBe('1 serviço cancelado. A cliente receberá um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
     expect(mensagemDoResultado(null, detalhe)).toBeNull();
   });
 
   it('item ausente (adulterado ou de outro profissional): texto genérico', () => {
     const r = (codigo: 'remarcado' | 'cancelado' | 'concluido' | 'nao_compareceu') => mensagemDoResultado({ codigo, itemId: 'x', de: null, n: null }, detalhe);
     expect(r('remarcado')).toBe('Serviço remarcado.');
-    expect(r('cancelado')).toBe('Serviço cancelado. A cliente será avisada se tiver aceitado as mensagens.');
+    expect(r('cancelado')).toBe('Serviço cancelado. A cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
     expect(r('concluido')).toBe('Serviço marcado como concluído.');
     expect(r('nao_compareceu')).toBe('Serviço marcado como não compareceu.');
   });
@@ -163,10 +163,10 @@ describe('situação, cancelar e erros', () => {
 
   it('textos das confirmações (web-design §5.10)', () => {
     expect(textoConfirmarCancelamento(ESCOVA, SP)).toBe(
-      'Cancelar Escova (09:00 com Ana)? O horário será liberado e a cliente será avisada, se tiver aceitado as mensagens. Os outros serviços continuam marcados.',
+      'Cancelar Escova (09:00 com Ana)? O horário será liberado e a cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens. Os outros serviços continuam marcados.',
     );
     expect(textoConfirmarCancelarTodos([ESCOVA, MANICURE], SP)).toBe(
-      'Cancelar os 2 serviços que ainda podem ser cancelados (Escova 09:00, Manicure 15:00)? Serviços concluídos ou já terminados ficam como estão. A cliente recebe uma única mensagem.',
+      'Cancelar os 2 serviços que ainda podem ser cancelados (Escova 09:00, Manicure 15:00)? Serviços concluídos ou já terminados ficam como estão. A cliente recebe um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.',
     );
     expect(textoConfirmarCancelarTodos([ESCOVA], SP)).toMatch(/^Cancelar o serviço que ainda pode ser cancelado \(Escova 09:00\)\?/);
   });

@@ -1,5 +1,7 @@
 import { assinaturaPrazos } from './assinatura-prazos';
+import { avisoRemarcacao } from './aviso-remarcacao';
 import { exemplo } from './exemplo';
+import { lembretes } from './lembretes';
 import { limparRateLimit } from './limpar-rate-limit';
 import { reconciliarMensagens } from './reconciliar-mensagens';
 import type { DefinicaoFila } from './tipos';
@@ -12,4 +14,6 @@ export const REGISTRO: readonly DefinicaoFila[] = [
   whatsappReserva,
   reconciliarMensagens,
   limparRateLimit,
+  lembretes,
+  avisoRemarcacao,
 ];

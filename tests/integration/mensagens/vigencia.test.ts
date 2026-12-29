@@ -17,10 +17,10 @@ import { conectar } from '../../support/sql';
 
 // D-050 T-4 (§3.7, dba.md M-4): paridade entre PREDICADO_VIGENTE (SQL, fonte única) e conferirVigencia
 // (pura, usada no envio e no reenvio), por enumeração exaustiva: 4 status da reserva × listas de 0, 1 e 2
-// itens (revisão 0..2 × 4 status) × 4 tipos × revisão da mensagem 0..2.
+// itens (revisão 0..2 × 4 status) × 5 tipos × revisão da mensagem 0..2.
 
 const STATUS: StatusReserva[] = ['confirmado', 'cancelado', 'concluido', 'nao_compareceu'];
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const REVISOES = [0, 1, 2];
 type ItemCfg = { revisao: number; status: StatusReserva };
 
@@ -99,8 +99,8 @@ describe('PREDICADO_VIGENTE × conferirVigencia (paridade obrigatória, M-4)', (
       ],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT r.salao_id, r.id, t.tipo::tipo_mensagem, g.rev, 'enviada'
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT r.salao_id, r.id, t.tipo::tipo_mensagem, 'whatsapp', g.rev, 'enviada'
          FROM reserva r CROSS JOIN unnest($2::text[]) AS t(tipo) CROSS JOIN generate_series(0, 2) AS g(rev)
         WHERE r.salao_id = $1 AND r.chave_requisicao LIKE 'par-%'`,
       [s.salaoId, TIPOS],
@@ -135,7 +135,7 @@ describe('PREDICADO_VIGENTE: fonte única e literais (M-4, §4.5)', () => {
     expect(PREDICADO_VIGENTE.values).toEqual([]);
     const sql = PREDICADO_VIGENTE.sql;
     for (const literal of ["m.tipo = 'confirmacao'", "r.status = 'confirmado'", "m.tipo = 'convite_avaliacao'", "r.status = 'concluido'",
-      "m.tipo = 'remarcacao'", "vi.status = 'confirmado'", "m.tipo = 'cancelamento'", "vi.status = 'cancelado'"]) {
+      "m.tipo = 'remarcacao'", "vi.status = 'confirmado'", "m.tipo = 'cancelamento'", "vi.status = 'cancelado'", "m.tipo = 'lembrete'"]) {
       expect(sql).toContain(literal);
     }
     expect(sql).not.toContain('reserva_item_id');

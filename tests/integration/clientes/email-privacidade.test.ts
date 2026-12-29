@@ -12,8 +12,6 @@ import PaginaClientes from '@/app/painel/clientes/page';
 import { consultarAgenda } from '@/server/agenda/consultar';
 import { anonimizarCliente } from '@/server/clientes/anonimizar';
 import { editar } from '@/server/clientes/servico';
-import { criarWhatsAppSimulado } from '@/server/integrations/whatsapp/simulado';
-import { enviarMensagem } from '@/server/mensagens/envio';
 import { obterPrisma } from '@/server/repos/db';
 import { reservarPelaPagina } from '@/server/reserva-publica/servico';
 
@@ -68,37 +66,35 @@ async function tabelasCom(texto: string): Promise<string[]> {
 const totalDeEmails = async () => (await c.query<{ n: number }>('SELECT count(*)::int AS n FROM email_log')).rows[0].n;
 
 describe('CA-23: criação, envio, edição e anonimização', () => {
-  it('o e-mail não vai a log, fila, mensagem, tentativa, auditoria nem outra tabela, e nenhum e-mail é enviado', async () => {
+  it('o e-mail não vai a log, tentativa, auditoria nem outra tabela além do aviso, criar não envia nada e a anonimização limpa tudo', async () => {
     const cen = await criarCenarioReserva();
     const saida: unknown[] = [];
     for (const nivel of ['log', 'info', 'warn', 'error'] as const) vi.spyOn(console, nivel).mockImplementation((...a) => void saida.push(a.map(String)));
-    const fila: unknown[] = [];
-    const enfileirar = async (...a: unknown[]) => {
-      fila.push(a);
-      return { criado: true as const, id: 'job' };
-    };
     const emails = await totalDeEmails();
     const telefone = telefoneNovo();
     const entrada = entradaPublica(cen, { telefone, email: `${MARCA}@x.com` });
 
-    expect((await reservarPelaPagina({ ...entrada, email: `${MARCA}@` }, AGORA, { enfileirar })).resultado).toBe('invalido');
-    expect((await reservarPelaPagina(entrada, AGORA, { enfileirar })).resultado).toBe('confirmada');
-    expect((await reservarPelaPagina(entradaPublica(cen, { telefone, email: `${MARCA}2@x.com` }), AGORA, { enfileirar })).resultado).toBe('reescolher');
-    expect(fila).toHaveLength(1);
+    expect((await reservarPelaPagina({ ...entrada, email: `${MARCA}@` }, AGORA)).resultado).toBe('invalido');
+    expect((await reservarPelaPagina(entrada, AGORA)).resultado).toBe('confirmada');
+    expect((await reservarPelaPagina(entradaPublica(cen, { telefone, email: `${MARCA}2@x.com` }), AGORA)).resultado).toBe('reescolher');
+    // D-056: criar a reserva não registra nem enfileira mensagem.
+    expect(await obterPrisma().mensagem.count({ where: { salaoId: cen.s.salaoId } })).toBe(0);
 
     const { id } = await obterPrisma().cliente.findFirstOrThrow({ where: { salaoId: cen.s.salaoId, telefoneE164: telefone } });
-    const mensagem = await obterPrisma().mensagem.findFirstOrThrow({ where: { salaoId: cen.s.salaoId } });
-    const whatsapp = criarWhatsAppSimulado();
-    await enviarMensagem(mensagem.id, { atual: 1, maxima: 3 }, { whatsapp: () => whatsapp, agora: () => AGORA, log: console.info });
-    expect((await obterPrisma().mensagem.findUniqueOrThrow({ where: { id: mensagem.id } })).estado).toBe('enviada');
-
     expect(await editar(cen.ctxEquipe, { id, nome: 'Maria', telefone, email: `${MARCA}3@x.com` })).toMatchObject({ resultado: 'ok', alterada: true });
     expect(await tabelasCom(MARCA)).toEqual([]);
+
+    // D-056: um aviso por e-mail guarda o endereço só em `mensagem`, e a anonimização o apaga.
+    const reserva = await obterPrisma().reserva.findFirstOrThrow({ where: { salaoId: cen.s.salaoId } });
+    await obterPrisma().mensagem.create({
+      data: { salaoId: cen.s.salaoId, reservaId: reserva.id, tipo: 'remarcacao', revisao: 1, canal: 'email', estado: 'enviada', destinatarioEmail: `${MARCA}3@x.com` },
+    });
+    expect(await tabelasCom(MARCA)).toEqual(['mensagem']);
     expect(await anonimizarCliente(cen.ctxEquipe, { clienteId: id }, AGORA)).toMatchObject({ resultado: 'anonimizada' });
 
     expect(await tabelasCom(MARCA)).toEqual([]);
     expect(saida.length).toBeGreaterThan(0);
-    expect(JSON.stringify([saida, fila])).not.toContain(MARCA);
+    expect(JSON.stringify(saida)).not.toContain(MARCA);
     expect(await totalDeEmails()).toBe(emails);
   });
 });
@@ -108,9 +104,7 @@ describe('CA-18: telas e dados sem o e-mail', () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     const cen = await criarCenarioReserva();
     const telefone = telefoneNovo();
-    const r = await reservarPelaPagina(entradaPublica(cen, { nome: 'Maria Visível', telefone, email: `${MARCA}@x.com` }), AGORA, {
-      enfileirar: async () => ({ criado: true, id: 'job' }),
-    });
+    const r = await reservarPelaPagina(entradaPublica(cen, { nome: 'Maria Visível', telefone, email: `${MARCA}@x.com` }), AGORA);
     expect(r.resultado).toBe('confirmada');
     const reserva = await obterPrisma().reserva.findFirstOrThrow({ where: { salaoId: cen.s.salaoId } });
     const html = async (p: Promise<unknown>) => renderToStaticMarkup((await p) as ReactElement);

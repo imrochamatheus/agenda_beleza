@@ -84,7 +84,7 @@ describe('CA-13: repositórios de tenant recusam AdminContext e PublicoContext',
         duracaoMin: 30,
         encaixe: false,
       },
-    ]);
+    ], new Date());
     for (const p of [p1, p2, p3]) {
       const e = await p.catch((x: unknown) => x);
       expect(e).toBeInstanceOf(Error);

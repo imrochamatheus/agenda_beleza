@@ -161,7 +161,7 @@ describe('CA-42: cliente anonimizada', () => {
       mensagens: [{ estado: 'cancelada_anonimizacao' }],
     });
     expect(fila.total()).toBe(0);
-    expect((await mensagensDe(id)).filter((m) => m.tipo !== 'confirmacao').map((m) => m.estado)).toEqual(['cancelada_anonimizacao', 'cancelada_anonimizacao']);
+    expect((await mensagensDe(id)).map((m) => m.estado)).toEqual(['cancelada_anonimizacao', 'cancelada_anonimizacao']);
     await conferirDerivados(id);
   });
 });

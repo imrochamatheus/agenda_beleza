@@ -1,13 +1,16 @@
 import { Prisma } from '@/generated/prisma/client';
+import { VERSAO_COM_LEMBRETE } from '@/config/termos';
 import type { ContextoEscopado } from '@/server/tenant/context';
 import { exigirEscopo } from '@/server/tenant/context';
 import { NaoEncontrado } from '@/server/tenant/erros';
 
 import { ehUuid } from './ids';
 import type {
+  CanalMensagemDTO,
   ConferirVigenciaFn,
   ContextoDeRegistroDTO,
   EstadoMensagemDTO,
+  JanelaLembrete,
   MensagemDaReservaRepoDTO,
   MensagemLinhaDTO,
   NovaMensagem,
@@ -17,7 +20,7 @@ import type {
 } from './tipos';
 import type { Executor } from './transacao';
 
-// Repositório de mensagens de WhatsApp do salão (D-024 §3.4). Toda operação filtra `salao_id`; id que
+// Repositório de mensagens da reserva (D-024 §3.4). Toda operação filtra `salao_id`; id que
 // não é UUID → NaoEncontrado sem consultar. Roda no executor do chamador (a transação do evento).
 //
 // Posição na ordem canônica de travas (ver repos/servico.ts): `mensagem` é SEMPRE a última.
@@ -43,7 +46,43 @@ export const PREDICADO_VIGENTE: Prisma.Sql = Prisma.sql`((m.tipo = 'confirmacao'
    OR (m.tipo = 'remarcacao' AND EXISTS (SELECT 1 FROM reserva_item vi
          WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'confirmado'))
    OR (m.tipo = 'cancelamento' AND EXISTS (SELECT 1 FROM reserva_item vi
-         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado')))`;
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado'))
+   OR (m.tipo = 'lembrete' AND r.status = 'confirmado' AND NOT EXISTS (SELECT 1 FROM reserva_item vi
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.status = 'confirmado' AND vi.revisao > m.revisao)))`;
+
+/**
+ * Reservas que devem receber o lembrete agora (D-056 §3.2), aliases FIXOS `r` e `li`. Fonte ÚNICA da
+ * listagem (repos/mensagem-sistema.ts) e da reavaliação (`revisaoParaLembrete`). 'confirmado' e 'lembrete'
+ * são LITERAIS (nunca parâmetros): sem isso o índice parcial reserva_confirmada_inicio_idx não vale. Não
+ * trava nada; um lembrete em QUALQUER estado com revisão igual ou maior exclui a reserva (RN-4).
+ */
+export const candidatasALembrete = (j: JanelaLembrete): Prisma.Sql => Prisma.sql`
+  FROM reserva r
+ CROSS JOIN LATERAL (
+       SELECT max(i.revisao)::int AS revisao, max(i.atualizado_em) AS atualizado_em
+         FROM reserva_item i
+        WHERE i.salao_id = r.salao_id AND i.reserva_id = r.id AND i.status = 'confirmado') li
+ WHERE r.status = 'confirmado'
+   AND r.inicio > ${j.depoisDe}::timestamptz AND r.inicio <= ${j.ate}::timestamptz
+   AND li.atualizado_em <= r.inicio - ${j.carenciaMs}::int * interval '1 millisecond'
+   AND NOT EXISTS (SELECT 1 FROM mensagem m
+                    WHERE m.salao_id = r.salao_id AND m.reserva_id = r.id
+                      AND m.tipo = 'lembrete' AND m.revisao >= li.revisao)`;
+
+/**
+ * Aceite que vale para o lembrete (D-056 L-9, F-5), alias FIXO `k` (consentimento): `mensagens_reserva` numa
+ * versão que começa por data e não é anterior a VERSAO_COM_LEMBRETE, comparada byte a byte. Usado nos dois
+ * LATERAL de consentimento (registro e envio).
+ */
+export const CONSENTIU_LEMBRETE: Prisma.Sql = Prisma.sql`bool_or(k.finalidade = 'mensagens_reserva'
+                     AND k.versao_termos ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                     AND k.versao_termos COLLATE "C" >= ${VERSAO_COM_LEMBRETE}::text COLLATE "C")`;
+
+/**
+ * E-mail atual da cliente, alias FIXO `c` (D-056). Ponto ÚNICO de leitura da coluna no pipeline: registro e
+ * envio usam este fragmento.
+ */
+export const EMAIL_DA_CLIENTE: Prisma.Sql = Prisma.sql`c.email`;
 
 type LinhaMensagem = {
   id: string;
@@ -82,6 +121,17 @@ export interface RepoMensagem {
    * NaoEncontrado se a reserva não for do salão ou o id não for UUID.
    */
   contextoDeRegistro(ctx: ContextoEscopado, reservaId: string): Promise<ContextoDeRegistroDTO>;
+  /**
+   * Reavaliação da varredura (D-056 F-1), na transação que registra: a revisão do lembrete se a reserva
+   * ainda for candidata na janela; `null` se deixou de ser (ou é de outro salão). Id que não é UUID →
+   * NaoEncontrado. Um comando, sem trava.
+   */
+  revisaoParaLembrete(ctx: ContextoEscopado, reservaId: string, janela: JanelaLembrete): Promise<number | null>;
+  /**
+   * Lembretes por WhatsApp do salão criados em `[de, ate)` que saíram, vão sair ou podem ter saído (D-056
+   * E-2). Sem trava: varreduras simultâneas podem passar um pouco do limite. Usa mensagem_salao_id_criado_em_idx.
+   */
+  contarLembretesNoMes(ctx: ContextoEscopado, janela: { de: Date; ate: Date }): Promise<number>;
   /**
    * INSERT … ON CONFLICT (reserva_id, tipo, revisao) DO NOTHING RETURNING; se vazio, SELECT da existente.
    * `reservaItemId` (D-050): item da MESMA reserva (FK composta); id que não é UUID → NaoEncontrado.
@@ -138,14 +188,15 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
             JOIN reserva r ON r.id = m.reserva_id
            WHERE m.salao_id = ${salaoId}::uuid AND r.salao_id = ${salaoId}::uuid
              AND r.cliente_id = ${clienteId}::uuid
-             AND (m.estado IN ('pendente', 'falhou') OR m.destinatario_e164 IS NOT NULL OR m.parametros IS NOT NULL)
+             AND (m.estado IN ('pendente', 'falhou') OR m.destinatario_e164 IS NOT NULL
+                  OR m.destinatario_email IS NOT NULL OR m.parametros IS NOT NULL)
            ORDER BY m.id
              FOR UPDATE OF m
         ), u AS (
           UPDATE mensagem m
              SET estado = CASE WHEN alvo.antes IN ('pendente', 'falhou')
                                THEN 'cancelada_anonimizacao'::estado_mensagem ELSE m.estado END,
-                 destinatario_e164 = NULL, parametros = NULL, atualizado_em = ${agora}::timestamptz
+                 destinatario_e164 = NULL, destinatario_email = NULL, parametros = NULL, atualizado_em = ${agora}::timestamptz
             FROM alvo
            WHERE m.id = alvo.id
           RETURNING alvo.antes
@@ -172,18 +223,25 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           status: StatusReserva;
           anonimizada_em: Date | null;
           telefone_e164: string | null;
+          email: string | null;
+          fuso: string;
           consentimento_mensagens: boolean;
           consentimento_convite: boolean;
+          consentimento_lembrete: boolean;
         }[]
       >`
-        SELECT r.revisao, r.status::text AS status, c.anonimizada_em, c.telefone_e164,
+        SELECT r.revisao, r.status::text AS status, s.fuso, c.anonimizada_em, c.telefone_e164,
+               ${EMAIL_DA_CLIENTE} AS email,
                COALESCE(k.mensagens, false) AS consentimento_mensagens,
-               COALESCE(k.convite, false) AS consentimento_convite
+               COALESCE(k.convite, false) AS consentimento_convite,
+               COALESCE(k.lembrete, false) AS consentimento_lembrete
           FROM reserva r
+          JOIN salao s ON s.id = r.salao_id
           JOIN cliente c ON c.salao_id = r.salao_id AND c.id = r.cliente_id
           LEFT JOIN LATERAL (
             SELECT bool_or(k.finalidade = 'mensagens_reserva') AS mensagens,
-                   bool_or(k.finalidade = 'convite_avaliacao') AS convite
+                   bool_or(k.finalidade = 'convite_avaliacao') AS convite,
+                   ${CONSENTIU_LEMBRETE} AS lembrete
               FROM consentimento k
              WHERE k.salao_id = c.salao_id AND k.cliente_id = c.id
           ) k ON true
@@ -196,11 +254,38 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
       return {
         reservaRevisao: l.revisao,
         reservaStatus: l.status,
+        fuso: l.fuso,
         clienteAnonimizada: l.anonimizada_em !== null,
         telefone: l.telefone_e164,
+        email: l.email,
         consentimentoMensagens: l.consentimento_mensagens,
         consentimentoConvite: l.consentimento_convite,
+        consentimentoLembrete: l.consentimento_lembrete,
       };
+    },
+
+    async revisaoParaLembrete(ctx, reservaId, janela) {
+      const salaoId = exigirEscopo(ctx);
+      if (!ehUuid(reservaId)) {
+        throw new NaoEncontrado();
+      }
+      const [linha] = await db.$queryRaw<{ revisao: number }[]>(Prisma.sql`
+        SELECT li.revisao ${candidatasALembrete(janela)}
+           AND r.salao_id = ${salaoId}::uuid AND r.id = ${reservaId}::uuid`);
+      return linha?.revisao ?? null;
+    },
+
+    async contarLembretesNoMes(ctx, janela) {
+      const salaoId = exigirEscopo(ctx);
+      const [linha] = await db.$queryRaw<{ total: number }[]>(Prisma.sql`
+        SELECT count(*)::int AS total
+          FROM mensagem m
+         WHERE m.salao_id = ${salaoId}::uuid
+           AND m.criado_em >= ${janela.de}::timestamptz AND m.criado_em < ${janela.ate}::timestamptz
+           AND m.tipo = 'lembrete' AND m.canal = 'whatsapp'
+           AND (m.estado IN ('pendente', 'enviando', 'enviada')
+                OR (m.estado = 'falhou' AND m.erro_codigo = 'resultado_incerto'))`);
+      return linha.total;
     },
 
     async inserir(ctx, d, agora) {
@@ -210,10 +295,11 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
         throw new NaoEncontrado();
       }
       const criadas = await db.$queryRaw<LinhaMensagem[]>`
-        INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao, estado, erro_codigo, destinatario_e164,
-                              criado_em, atualizado_em)
-        VALUES (${salaoId}::uuid, ${d.reservaId}::uuid, ${reservaItemId}::uuid, ${d.tipo}::tipo_mensagem, ${d.revisao}::int,
-                ${d.estado}::estado_mensagem, ${d.erroCodigo}::text, ${d.destinatarioE164}::text,
+        INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao, estado, erro_codigo,
+                              destinatario_e164, destinatario_email, criado_em, atualizado_em)
+        VALUES (${salaoId}::uuid, ${d.reservaId}::uuid, ${reservaItemId}::uuid, ${d.tipo}::tipo_mensagem, ${d.canal}::canal_mensagem,
+                ${d.revisao}::int, ${d.estado}::estado_mensagem, ${d.erroCodigo}::text,
+                ${d.canal === 'whatsapp' ? d.destinatario : null}::text, ${d.canal === 'email' ? d.destinatario : null}::text,
                 ${agora}::timestamptz, ${agora}::timestamptz)
         ON CONFLICT (reserva_id, tipo, revisao) DO NOTHING
         RETURNING id::text AS id, reserva_id::text AS reserva_id, reserva_item_id::text AS reserva_item_id,
@@ -252,7 +338,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
         )
         UPDATE mensagem m
            SET estado = 'substituida', erro_codigo = 'substituida', destinatario_e164 = NULL,
-               parametros = NULL, atualizado_em = ${agora}::timestamptz
+               destinatario_email = NULL, parametros = NULL, atualizado_em = ${agora}::timestamptz
           FROM alvo
          WHERE m.id = alvo.id`);
     },
@@ -296,7 +382,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
         await db.$executeRaw`
           UPDATE mensagem
              SET estado = 'cancelada_anonimizacao', erro_codigo = NULL, destinatario_e164 = NULL,
-                 parametros = NULL, atualizado_em = ${agora}::timestamptz
+                 destinatario_email = NULL, parametros = NULL, atualizado_em = ${agora}::timestamptz
            WHERE id = ${m.id}::uuid AND salao_id = ${salaoId}::uuid`;
         return { resultado: 'recusada', motivo: 'cliente_anonimizada' };
       }
@@ -325,6 +411,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           id: string;
           reserva_item_id: string | null;
           tipo: TipoMensagemDTO;
+          canal: CanalMensagemDTO;
           revisao: number;
           estado: EstadoMensagemDTO;
           enviada_em: Date | null;
@@ -333,7 +420,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           ultima_tentativa_em: Date | null;
         }[]
       >`
-        SELECT m.id::text AS id, m.reserva_item_id::text AS reserva_item_id, m.tipo::text AS tipo, m.revisao,
+        SELECT m.id::text AS id, m.reserva_item_id::text AS reserva_item_id, m.tipo::text AS tipo, m.canal::text AS canal, m.revisao,
                m.estado::text AS estado, m.enviada_em, m.erro_codigo,
                (SELECT count(*)::int FROM mensagem_tentativa t WHERE t.mensagem_id = m.id) AS tentativas,
                (SELECT max(t.iniciada_em) FROM mensagem_tentativa t WHERE t.mensagem_id = m.id) AS ultima_tentativa_em
@@ -344,6 +431,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
         id: l.id,
         reservaItemId: l.reserva_item_id,
         tipo: l.tipo,
+        canal: l.canal,
         revisao: l.revisao,
         estado: l.estado,
         enviadaEm: l.enviada_em,
@@ -378,6 +466,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           id: string | null;
           reserva_item_id: string | null;
           tipo: TipoMensagemDTO | null;
+          canal: CanalMensagemDTO | null;
           revisao: number | null;
           estado: EstadoMensagemDTO | null;
           enviada_em: Date | null;
@@ -386,7 +475,7 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           ultima_tentativa_em: Date | null;
         }[]
       >(Prisma.sql`
-        SELECT m.id::text AS id, m.reserva_item_id::text AS reserva_item_id, m.tipo::text AS tipo, m.revisao,
+        SELECT m.id::text AS id, m.reserva_item_id::text AS reserva_item_id, m.tipo::text AS tipo, m.canal::text AS canal, m.revisao,
                m.estado::text AS estado, m.enviada_em, m.erro_codigo,
                (SELECT count(*)::int FROM mensagem_tentativa t WHERE t.mensagem_id = m.id) AS tentativas,
                (SELECT max(t.iniciada_em) FROM mensagem_tentativa t WHERE t.mensagem_id = m.id) AS ultima_tentativa_em
@@ -399,11 +488,12 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
       }
       const dtos: MensagemDaReservaRepoDTO[] = [];
       for (const l of linhas) {
-        if (l.id === null || l.tipo === null || l.estado === null) continue;
+        if (l.id === null || l.tipo === null || l.canal === null || l.estado === null) continue;
         dtos.push({
           id: l.id,
           reservaItemId: l.reserva_item_id,
           tipo: l.tipo,
+          canal: l.canal,
           revisao: l.revisao ?? 0,
           estado: l.estado,
           enviadaEm: l.enviada_em,

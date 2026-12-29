@@ -31,8 +31,8 @@ describe('CaixasConsentimento (CA-5, CA-18)', () => {
 
   it('o rótulo inteiro é clicável: o nome acessível da caixa vem do texto da finalidade', () => {
     render(<CaixasConsentimento />);
-    expect(screen.getByRole('checkbox', { name: /WhatsApp as mensagens da minha reserva/ })).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: /convite por WhatsApp para avaliar/ })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /lembrete do meu horário por WhatsApp ou e-mail/ })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /convite por e-mail para avaliar/ })).toBeTruthy();
   });
 
   it('o erro fica associado à caixa obrigatória', () => {

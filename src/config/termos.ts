@@ -4,10 +4,16 @@
  * e nova entrada em `HASHES_POR_VERSAO` (src/config/termos.test.ts). Nenhum outro arquivo deve
  * repetir a versão como literal.
  */
-export const VERSAO_TERMOS = '2026-12-30-provisorio';
+export const VERSAO_TERMOS = '2026-12-31-provisorio';
+
+/**
+ * Primeira versão cujo aceite de `mensagens_reserva` vale para o lembrete (D-056 L-9). NÃO acompanha
+ * VERSAO_TERMOS: só mudaria se o consentimento do lembrete deixasse de valer. Sem sufixo de propósito.
+ */
+export const VERSAO_COM_LEMBRETE = '2026-12-31';
 
 /** Data de calendário (AAAA-MM-DD), sem fuso. Exibida por `formatarDataCivil` (src/lib/format.ts). */
-export const VIGENCIA_TERMOS = '2026-12-30';
+export const VIGENCIA_TERMOS = '2026-12-31';
 
 export const FINALIDADES = ['mensagens_reserva', 'convite_avaliacao', 'publicacao_avaliacao'] as const;
 export type Finalidade = (typeof FINALIDADES)[number];
@@ -27,10 +33,10 @@ export const TEXTOS_CONSENTIMENTO: Record<Finalidade, readonly ParteDeTexto[]> =
     { link: 'termos', texto: 'Termos de Uso' },
     ' e a ',
     { link: 'privacidade', texto: 'Política de Privacidade' },
-    ', e concordo em receber por WhatsApp as mensagens da minha reserva: confirmação, remarcação e cancelamento.',
+    ', e concordo em receber o lembrete do meu horário por WhatsApp ou e-mail e os avisos de remarcação e cancelamento por e-mail.',
   ],
   convite_avaliacao: [
-    'Aceito receber, depois do atendimento, um convite por WhatsApp para avaliar o salão. Minha avaliação poderá ser publicada com meu primeiro nome e a inicial do sobrenome, conforme a ',
+    'Aceito receber, depois do atendimento, um convite por e-mail para avaliar o salão. Minha avaliação poderá ser publicada com meu primeiro nome e a inicial do sobrenome, conforme a ',
     { link: 'privacidade', texto: 'Política de Privacidade' },
     '.',
   ],

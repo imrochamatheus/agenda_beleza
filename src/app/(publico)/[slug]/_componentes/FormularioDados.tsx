@@ -55,7 +55,7 @@ function Confirmacao({ resumo }: { resumo: ResumoConfirmacao }) {
         paradas={paradas}
         rodape={<Total centavos={resumo.totalCentavos} quantidade={resumo.itens.length} />}
       />
-      <p className={estilos.suave}>Você receberá a confirmação por WhatsApp, com todos os horários.</p>
+      <p className={estilos.suave}>Anote os horários. Para reservas marcadas com antecedência, enviamos um lembrete por WhatsApp ou e-mail.</p>
       {intervaloLongo ? (
         <p className={estilos.suave}>
           Entre um serviço e outro você pode sair do salão: chegue alguns minutos antes de cada horário.

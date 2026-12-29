@@ -7,7 +7,7 @@ import { ROTAS } from '@/config/navegacao';
 import { siteConfig } from '@/lib/site';
 import { rotuloDaMensagem } from '@/server/mensagens/rotulos';
 import type { MensagemSituacao } from '@/server/mensagens/situacao-tipos';
-import type { EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
+import type { CanalMensagem, EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
 import { vitrineHabilitada } from '@/server/env';
 
 // Vitrine da situação das mensagens (D-043): todos os tipos × estados pelos MESMOS rótulos e componente do
@@ -25,24 +25,46 @@ export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};
 }
 
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const ESTADOS: EstadoMensagem[] = ['enviada', 'pendente', 'enviando', 'falhou', 'nao_enviada', 'cancelada_anonimizacao', 'substituida'];
-const CODIGO: Partial<Record<EstadoMensagem, string>> = { nao_enviada: 'sem_consentimento', falhou: 'resultado_incerto' };
+const CODIGO: Partial<Record<TipoMensagem, Partial<Record<EstadoMensagem, string>>>> = {
+  confirmacao: { nao_enviada: 'canal_desativado', falhou: 'resultado_incerto' },
+  remarcacao: { nao_enviada: 'sem_email', falhou: 'email_invalido' },
+  cancelamento: { nao_enviada: 'sem_consentimento', falhou: 'email_recusado' },
+  convite_avaliacao: { nao_enviada: 'sem_consentimento', falhou: 'link_indisponivel' },
+  lembrete: { nao_enviada: 'sem_consentimento_lembrete', falhou: 'resultado_incerto' },
+};
 
+function exemplo(
+  id: string,
+  e: { tipo: TipoMensagem; canal: CanalMensagem; estado: EstadoMensagem; erroCodigo: string | null },
+): MensagemSituacao {
+  const tentou = e.estado === 'enviada' || e.estado === 'falhou';
+  return {
+    id,
+    estado: e.estado,
+    ...rotuloDaMensagem({ ...e, revisao: e.tipo === 'remarcacao' ? 1 : 0 }),
+    tentativas: e.estado === 'falhou' ? 3 : tentou ? 1 : 0,
+    ultimaTentativaEm: tentou ? new Date('2026-11-23T02:35:00Z') : null,
+  };
+}
+
+/** Confirmação por WhatsApp só existe em linhas antigas (D-056 C-1); no fim, os lembretes desviados pelo limite. */
 function exemplos(): MensagemSituacao[] {
-  return TIPOS.flatMap((tipo) =>
-    ESTADOS.map((estado) => {
-      const codigo = tipo === 'convite_avaliacao' && estado === 'falhou' ? 'link_indisponivel' : (CODIGO[estado] ?? null);
-      const tentou = estado === 'enviada' || estado === 'falhou';
-      return {
-        id: `${tipo}-${estado}`,
-        estado,
-        ...rotuloDaMensagem({ tipo, revisao: tipo === 'remarcacao' ? 1 : 0, estado, erroCodigo: codigo }),
-        tentativas: estado === 'falhou' ? 3 : tentou ? 1 : 0,
-        ultimaTentativaEm: tentou ? new Date('2026-11-23T02:35:00Z') : null,
-      };
-    }),
-  );
+  return [
+    ...TIPOS.flatMap((tipo) =>
+      ESTADOS.map((estado) =>
+        exemplo(`${tipo}-${estado}`, {
+          tipo,
+          canal: tipo === 'lembrete' || tipo === 'confirmacao' ? 'whatsapp' : 'email',
+          estado,
+          erroCodigo: CODIGO[tipo]?.[estado] ?? null,
+        }),
+      ),
+    ),
+    exemplo('lembrete-email', { tipo: 'lembrete', canal: 'email', estado: 'enviada', erroCodigo: null }),
+    exemplo('lembrete-limite', { tipo: 'lembrete', canal: 'email', estado: 'nao_enviada', erroCodigo: 'limite_mensal' }),
+  ];
 }
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };

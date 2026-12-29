@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { confirmacaoDeReenvio, detalheDeTentativas, listarMensagens } from '@/server/admin/mensagens';
 import { CHAVES_MENSAGEM_ADMIN } from '@/server/admin/mensagens-tipos';
+import { mascararEmail } from '@/lib/format';
 import { NaoEncontrado } from '@/server/tenant/erros';
 
 import { adminDeTeste } from '../../support/admin-saloes';
@@ -28,12 +29,12 @@ beforeAll(async () => {
   // Salão A: 45 mensagens (remarcação revisões 1..45), estados alternados; criadas a cada minuto.
   for (let i = 1; i <= 45; i++) {
     const estado: EstadoMsg = i % 3 === 0 ? 'falhou' : i % 3 === 1 ? 'enviada' : 'pendente';
-    await criarMensagem({ salaoId: a.salaoId, reservaId: a.reservaId, tipo: 'remarcacao', revisao: i, estado, destinatarioE164: a.telefone, atualizadoEm: new Date(T0 + i * MIN) });
+    await criarMensagem({ salaoId: a.salaoId, reservaId: a.reservaId, tipo: 'remarcacao', canal: 'whatsapp', revisao: i, estado, destinatarioE164: a.telefone, atualizadoEm: new Date(T0 + i * MIN) });
   }
   // Salão B: 3 mensagens, uma de cada tipo/estado.
   const tipos: [TipoMsg, EstadoMsg][] = [['confirmacao', 'falhou'], ['cancelamento', 'enviada'], ['convite_avaliacao', 'nao_enviada']];
   for (const [i, [tipo, estado]] of tipos.entries()) {
-    await criarMensagem({ salaoId: b.salaoId, reservaId: b.reservaId, tipo, revisao: tipo === 'confirmacao' || tipo === 'convite_avaliacao' ? 0 : 1, estado, destinatarioE164: b.telefone, atualizadoEm: new Date(T0 + (100 + i) * MIN) });
+    await criarMensagem({ salaoId: b.salaoId, reservaId: b.reservaId, tipo, revisao: tipo === 'confirmacao' || tipo === 'convite_avaliacao' ? 0 : 1, estado, ...(tipo === 'confirmacao' ? { destinatarioE164: b.telefone } : { destinatarioEmail: b.email }), atualizadoEm: new Date(T0 + (100 + i) * MIN) });
   }
 }, 120_000);
 afterAll(async () => {
@@ -131,6 +132,20 @@ describe('CA-5 e CA-8: máscara e projeção mínima', () => {
     expect(json).not.toContain(a.telefone);
     expect(json).not.toContain(a.telefone.slice(3));
     expect(json).not.toContain(a.clienteNome);
+  });
+
+  it('CB-18: canal e-mail no DTO, com o endereço mascarado; nada do e-mail inteiro no JSON', async () => {
+    const s = await criarCenarioMensagem();
+    const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'cancelamento', revisao: 1, estado: 'falhou', erroCodigo: 'conexao', destinatarioEmail: s.email });
+    const r = await listar({ salao: s.salaoId });
+    const [usuario, dominio] = (s.email as string).split('@');
+    expect(r.itens.map((m) => [m.id, m.canal, m.paraMascarado])).toEqual([[id, 'email', mascararEmail(s.email as string)]]);
+    expect(r.itens[0].paraMascarado).toContain('***');
+    for (const texto of [JSON.stringify(r), JSON.stringify(await detalheDeTentativas(adm.ctx, id))]) {
+      expect(texto).not.toContain(s.email);
+      expect(texto).not.toContain(`${usuario}@`);
+      expect(texto).not.toContain(dominio === undefined ? s.email : `${usuario.slice(1)}`);
+    }
   });
 
   it('a lista não carrega parâmetros, id do provedor, erro_detalhe nem chave, mesmo gravados', async () => {

@@ -18,7 +18,7 @@ const m = (o: Partial<MensagemSituacao> & { rotulo: string }): MensagemSituacao 
 describe('SituacaoMensagens', () => {
   it('sem mensagens: título e texto vazio (CA-13)', () => {
     render(<SituacaoMensagens mensagens={[]} fuso="America/Sao_Paulo" />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Mensagens de WhatsApp' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Mensagens para a cliente' })).toBeTruthy();
     expect(screen.getByText(TEXTO_SEM_MENSAGENS)).toBeTruthy();
     expect(screen.queryByRole('list')).toBeNull();
   });
@@ -42,7 +42,7 @@ describe('SituacaoMensagens', () => {
         fuso="UTC"
         mensagens={[
           m({
-            rotulo: 'Falha ao enviar confirmação por WhatsApp',
+            rotulo: 'Falha ao enviar lembrete por WhatsApp',
             estado: 'falhou',
             motivo: 'Não foi possível confirmar se a mensagem foi entregue.',
             tentativas: 3,
@@ -52,7 +52,7 @@ describe('SituacaoMensagens', () => {
       />,
     );
     const li = screen.getByRole('listitem');
-    expect(li.textContent).toContain('Falha ao enviar confirmação por WhatsApp');
+    expect(li.textContent).toContain('Falha ao enviar lembrete por WhatsApp');
     expect(li.textContent).toContain('Última tentativa: 22/11/2026 14:35 · 3 tentativas');
     expect(li.textContent).toContain('Não foi possível confirmar se a mensagem foi entregue.');
     expect(li.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');

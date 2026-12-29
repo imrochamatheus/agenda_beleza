@@ -6,7 +6,7 @@ import { anonimizarCliente } from '@/server/clientes/anonimizar';
 import { enfileirarMensagens } from '@/server/mensagens/enfileirar';
 import { criarTenantContext } from '@/server/tenant/context';
 
-import { chamadasDaChave, criarCenarioMensagem, criarMensagem, lerMensagem, lerTentativas } from '../../support/mensagens';
+import { chamadasDaChave, criarCenarioMensagem, criarMensagem, emailsPara, lerMensagem, lerTentativas } from '../../support/mensagens';
 import type { CenarioMensagem } from '../../support/mensagens';
 import { criarPipeline, esperarJob, registrar } from '../mensagens/apoio';
 import type { Pipeline } from '../mensagens/apoio';
@@ -33,13 +33,14 @@ const gestorDe = (s: CenarioMensagem) =>
   criarTenantContext({ usuarioId: randomUUID(), papel: 'gestor', salaoId: s.salaoId, profissionalId: null });
 
 describe('CA-3: job de mensagem pendente da cliente anonimizada', () => {
-  it('o worker encerra a mensagem como cancelada_anonimizacao e o adaptador simulado não recebe envio', async () => {
-    const s = await criarCenarioMensagem();
-    const r = await registrar(s, 'confirmacao');
+  it.each(['lembrete', 'remarcacao'] as const)('%s: o worker encerra a mensagem como cancelada_anonimizacao e o adaptador simulado não recebe envio', async (tipo) => {
+    if (p.jobs.length > 0) await p.parar(); // o job espera a anonimização também no segundo caso
+    const s = await criarCenarioMensagem({ revisao: 1 });
+    const r = await registrar(s, tipo, new Date(), { revisao: 1 });
     expect(r.estado).toBe('pendente');
     await enfileirarMensagens([r], { enfileirar: p.enfileirar });
     const jobId = p.jobs.at(-1) as string;
-    const outra = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'cancelamento', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioE164: s.telefone });
+    const outra = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'cancelamento', revisao: 1, estado: 'falhou', erroCodigo: 'erro_x', destinatarioEmail: s.email });
 
     const a = await anonimizarCliente(gestorDe(s), { clienteId: s.clienteId }, new Date());
     expect(a).toEqual({ resultado: 'anonimizada', canceladas: 2 });
@@ -49,7 +50,8 @@ describe('CA-3: job de mensagem pendente da cliente anonimizada', () => {
     expect(j.state).toBe('completed');
     const m = await lerMensagem(r.mensagemId);
     expect(m.estado).toBe('cancelada_anonimizacao');
-    expect(m.destinatarioE164).toBeNull();
+    expect([m.destinatarioE164, m.destinatarioEmail]).toEqual([null, null]);
+    expect(await emailsPara(s.email)).toEqual([]);
     expect(await lerTentativas(r.mensagemId)).toHaveLength(0);
     expect(await chamadasDaChave(r.chave)).toHaveLength(0);
     expect((await lerMensagem(outra)).estado).toBe('cancelada_anonimizacao');

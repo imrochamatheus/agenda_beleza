@@ -65,7 +65,7 @@ describe('CA-4: filtrar por salão mostra só as ações dele, com antes e depoi
     expect(r.itens.every((i) => i.salaoId === m.salaoId && i.salaoNome === m.salaoNome)).toBe(true);
     const reenvio = r.itens.find((i) => i.acao === 'mensagem.reenviar')!;
     expect(reenvio.antes).toEqual({ estado: 'falhou' });
-    expect(reenvio.depois).toEqual({ estado: 'pendente', tipo: 'confirmacao', revisao: 0 });
+    expect(reenvio.depois).toEqual({ estado: 'pendente', tipo: 'lembrete', revisao: 0 });
     expect(r.itens.find((i) => i.acao === 'salao.suspender')!.depois).toEqual({ suspenso: true });
     const outro = await listar({ salao: s2.salaoId });
     expect(outro.itens.map((i) => i.acao)).toEqual(['salao.reativar']);

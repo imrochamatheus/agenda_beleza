@@ -1,7 +1,7 @@
 // Porta do WhatsApp (RN-11). Não importa provedor, Prisma nem process.env.
 
-/** Modelos aprovados; iguais aos valores do enum `tipo_mensagem` do banco. */
-export const MODELOS_WHATSAPP = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'] as const;
+/** Modelos na Meta: só o lembrete sai por WhatsApp (D-056 C-7); os outros avisos vão por e-mail. */
+export const MODELOS_WHATSAPP = ['lembrete'] as const;
 export type ModeloWhatsApp = (typeof MODELOS_WHATSAPP)[number];
 
 export type EnvioModelo = {

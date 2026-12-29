@@ -23,7 +23,7 @@ for (const p of PAGINAS) {
       await expect(page.getByText(`Versão ${VERSAO_TERMOS}`)).toBeVisible();
       await expect(page.getByRole('status')).toContainText('provisório');
       // D-057 CA-25: vigência nova; a Privacidade cita o e-mail da cliente.
-      await expect(page.getByText(/30\/12\/2026/).first()).toBeVisible();
+      await expect(page.getByText(/31\/12\/2026/).first()).toBeVisible();
       if (p.caminho === '/privacidade') await expect(page.getByRole('main')).toContainText('seu nome, seu número de WhatsApp e seu e-mail');
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       await semRolagemHorizontal(page, p.caminho);

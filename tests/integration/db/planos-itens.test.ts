@@ -61,8 +61,8 @@ beforeAll(async () => {
       [salao, salao, profissionais],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT salao_id, id, 'confirmacao', 0,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT salao_id, id, 'confirmacao', 'whatsapp', 0,
               (CASE WHEN extract(epoch FROM inicio)::bigint % 7 = 0 THEN 'falhou' ELSE 'enviada' END)::estado_mensagem
          FROM reserva WHERE salao_id = $1`,
       [salao],
@@ -96,8 +96,8 @@ beforeAll(async () => {
       [salao, reservaGrande, servicos10, profissionais],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT $1, $2, (CASE WHEN g = 0 THEN 'confirmacao' WHEN g % 2 = 0 THEN 'remarcacao' ELSE 'cancelamento' END)::tipo_mensagem,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT $1, $2, (CASE WHEN g = 0 THEN 'confirmacao' WHEN g % 2 = 0 THEN 'remarcacao' ELSE 'cancelamento' END)::tipo_mensagem, 'whatsapp',
               g, (CASE WHEN g % 3 = 0 THEN 'pendente' ELSE 'enviada' END)::estado_mensagem
          FROM generate_series(0, 29) g`,
       [salao, reservaGrande],
@@ -179,7 +179,9 @@ const PREDICADO_VIGENTE = `
    OR (m.tipo = 'remarcacao' AND EXISTS (SELECT 1 FROM reserva_item vi
          WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'confirmado'))
    OR (m.tipo = 'cancelamento' AND EXISTS (SELECT 1 FROM reserva_item vi
-         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado')))`;
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado'))
+   OR (m.tipo = 'lembrete' AND r.status = 'confirmado' AND NOT EXISTS (SELECT 1 FROM reserva_item vi
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.status = 'confirmado' AND vi.revisao > m.revisao)))`;
 
 /** Q4/Q7: consultaAgenda sobre itens. $1 salão, $2 de, $3 ate; `margem` e filtro de profissional ($4) no texto. */
 function agenda(margem: '1 day' | '7 days', comProfissional: boolean): string {

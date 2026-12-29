@@ -45,7 +45,7 @@ async function falhou(atrasoMs = 0) {
     atualizadoEm: new Date(Date.now() - atrasoMs),
     tentativas: [{ resultado: 'falha', erroCodigo: 'resultado_incerto' }],
   });
-  return { s, id, chave: `${s.reservaId}:confirmacao:0` };
+  return { s, id, chave: `${s.reservaId}:lembrete:0` };
 }
 
 const jobsDaChave = async (chave: string): Promise<number> => {

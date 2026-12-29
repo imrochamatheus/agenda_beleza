@@ -1,60 +1,44 @@
-# Modelos (templates) do WhatsApp (D-047)
+# Modelo (template) do WhatsApp
 
-Textos para cadastrar e aprovar na Meta (WhatsApp Business Manager) antes de usar `WHATSAPP_ADAPTER=real`. O código
-envia só o **corpo** do modelo (sem cabeçalho, rodapé ou botões), com parâmetros posicionais de texto.
+Desde a D-056 só o **lembrete** vai por WhatsApp: remarcação, cancelamento e convite de avaliação vão por e-mail, e a
+confirmação é a própria tela. Este é o texto para cadastrar e aprovar na Meta (WhatsApp Business Manager) antes de usar
+`WHATSAPP_ADAPTER=real`. O código envia só o **corpo** do modelo (sem cabeçalho, rodapé ou botões), com parâmetros
+posicionais de texto.
 
-- Categoria: **UTILITY** (risco: a Meta pode reclassificar o convite de avaliação como MARKETING, com custo maior).
+- Categoria: **UTILITY**. Mantenha o texto sem oferta nem convite para marcar de novo: conteúdo promocional faz a Meta
+  reclassificar o modelo como MARKETING, com custo maior.
 - Idioma: **pt_BR** (`WHATSAPP_TEMPLATE_IDIOMA`).
-- Nenhum modelo leva nome nem telefone da cliente (menos dados pessoais).
-- Uma variável não pode abrir nem fechar o texto, nem haver variáveis adjacentes; os textos abaixo respeitam isso.
+- O modelo não leva nome nem telefone da cliente (menos dados pessoais).
 - Parâmetros: sem quebra de linha nem tabulação; valor vazio vai como `-`; no máximo 1024 caracteres (truncado com `…`).
-  Essas regras de parâmetro **não** foram confirmadas na documentação oficial (README, "Pendente de validação na Meta").
+  Essas regras de parâmetro **não** foram confirmadas na documentação oficial (README, "PENDENTE DE VALIDAÇÃO NA META").
 
-Os nomes abaixo são sugestões; o que valer na Meta vai nas variáveis `WHATSAPP_TEMPLATE_*` (`^[a-z0-9_]{1,512}$`).
+## `lembrete` (`WHATSAPP_TEMPLATE_LEMBRETE`, sugestão `agenda_lembrete`)
 
-## Modelos
+Texto (o último trecho fica em linha própria):
 
-### `confirmacao` (`WHATSAPP_TEMPLATE_CONFIRMACAO`, sugestão `agenda_confirmacao_itens`)
-Texto: `Plim, marcado! Seu horário no {{1}} está confirmado para {{2}}: {{3}}. Até lá!`
+```text
+Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}
 
-Ordem das variáveis: confirmacao: salao, data, itens
+Até lá!
+```
 
-Exemplo: `Studio Aurora`, `12/12/2026`, `09:00 Escova com Ana; 10:00 Hidratação com Bia; 15:00 Manicure com Carla`.
+Ordem das variáveis: lembrete: salao, data, itens, contato
 
-D-050 (serviços independentes): a confirmação é **uma por reserva** e lista, no envio, os itens não cancelados em ordem
-de início (hora, serviço e profissional de cada um, separados por `; `, numa linha só). Este modelo **substitui** o
-anterior (`agenda_confirmacao`, com salao, servicos, profissional, data e horario): cadastre-o e aprove-o na Meta e
-aponte `WHATSAPP_TEMPLATE_CONFIRMACAO` para ele **antes** de publicar a versão. Com o modelo antigo a Meta recusa o
-envio por quantidade de parâmetros (`parametros_invalidos`, falha permanente: a confirmação fica `falhou` e a reserva
-não muda). Remarcação e cancelamento continuam com os modelos abaixo, agora referentes a um item (ou, em "cancelar
-todos", a todos os itens cancelados juntos).
+Exemplo: `Studio Aurora`, `12/12/2026`, `09:00 Escova com Ana; 10:00 Hidratação com Bia`, `(71) 99999-0000 ou mude pelo link
+https://exemplo.com.br/studio-aurora/remarcar/abc123`. Envie à Meta o exemplo **com** o link: é a forma normal da mensagem.
 
-D-053: o texto passou a abrir com "Plim, marcado!" (`siteConfig.confirmacao`), no lugar de "Olá!". As variáveis e a
-ordem não mudaram, então um modelo já aprovado com a abertura antiga continua funcionando; para a nova frase chegar à
-cliente, atualize o texto na Meta e aguarde a aprovação. O exemplo "Marcou" da página inicial é este modelo preenchido.
+- Sai 24 h antes do primeiro serviço confirmado (`LEMBRETE_ANTECEDENCIA_HORAS`) e lista só os serviços ainda confirmados
+  no envio, em ordem de início, numa linha só.
+- `contato` é o WhatsApp do salão, senão o telefone, senão o endereço da página dele. Com o link de
+  remarcação (D-058), vai como `<número> ou mude pelo link <link>`, no mesmo parâmetro: uma única aprovação cobre a
+  mensagem com e sem link. O link sai de `gerarLinkRemarcacao` e falta quando a reserva já não pode mudar por ele
+  (menos de 2 horas antes, salão suspenso); nesse caso vai só o número.
+- Aprove o modelo **antes** de publicar a versão: sem a variável, o modo real não inicia. Um modelo aprovado com o texto
+  anterior (três variáveis) falha de forma permanente (`parametros_invalidos`), sem alterar a reserva.
+- "Até lá!" existe por dois motivos: a Meta recusa modelo que termina em variável, e a quebra de linha deixa o link sem
+  ponto colado no fim.
 
-### `remarcacao` (`WHATSAPP_TEMPLATE_REMARCACAO`, sugestão `agenda_remarcacao`)
-Texto: `Olá! Seu horário no {{1}} foi remarcado: {{2}} com {{3}}, agora em {{4}} às {{5}}.`
-
-Ordem das variáveis: remarcacao: salao, servicos, profissional, data, horario
-
-Exemplo: `Studio Aurora`, `Corte feminino e escova`, `Marina`, `13/12/2026`, `10:00`.
-
-### `cancelamento` (`WHATSAPP_TEMPLATE_CANCELAMENTO`, sugestão `agenda_cancelamento`)
-Texto: `Olá! Seu horário no {{1}} foi cancelado: {{2}}, que seria em {{3}} às {{4}}.`
-
-Ordem das variáveis: cancelamento: salao, servicos, data, horario
-
-Exemplo: `Studio Aurora`, `Corte feminino e escova`, `12/12/2026`, `14:30`.
-
-### `convite_avaliacao` (`WHATSAPP_TEMPLATE_CONVITE_AVALIACAO`, sugestão `agenda_convite_avaliacao`)
-Texto: `Olá! Obrigado por ter vindo ao {{1}}. Conte como foi sua experiência: {{2}} Agradecemos a sua visita.`
-
-Ordem das variáveis: convite_avaliacao: salao, link
-
-Exemplo: `Studio Aurora`, `https://agenda.exemplo.com.br/studio-aurora/avaliar/EXEMPLO`.
-
-O link é gerado no envio e vive só em memória; nunca é gravado nem registrado em log.
+O nome acima é uma sugestão; o que valer na Meta vai na variável (`^[a-z0-9_]{1,512}$`).
 
 ## Códigos de erro do adaptador (`erro_codigo`)
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { ErroEnvioEmail } from '@/server/integrations/email/port';
 import { enfileirarMensagens } from '@/server/mensagens/enfileirar';
 import type { GeradorLinkAvaliacao } from '@/server/mensagens/tipos';
 import { obterPrisma } from '@/server/repos/db';
@@ -11,19 +12,22 @@ import {
   chamadasDaChave,
   checksumDeTabelas,
   criarCenarioMensagem,
+  emailsPara,
   lerMensagem,
   lerTentativas,
   TABELAS_INTOCAVEIS,
 } from '../../support/mensagens';
 
-import { criarPipeline, esperarJob, esperarMensagem, limparFalhasForcadas, registrar, registrarEEnfileirar } from './apoio';
+import { criarPipeline, emailComFalhas, esperarJob, esperarMensagem, limparFalhasForcadas, registrar, registrarEEnfileirar } from './apoio';
 import type { Pipeline } from './apoio';
 
 // D-024 T-7: convite_avaliacao (CA-11, CA-12). O link é um valor único reconhecível; ele só pode aparecer
-// como parâmetro recebido pelo adaptador simulado (o "provedor" de teste).
+// no corpo do e-mail recebido pelo adaptador simulado (o "provedor" de teste): D-056.
 
 const LINK = `https://app.exemplo.test/avaliar/${randomUUID()}`;
 const gerador: GeradorLinkAvaliacao = async () => LINK;
+const email = emailComFalhas();
+const temporaria = () => new ErroEnvioEmail('conexao', true);
 let p: Pipeline;
 
 afterEach(limparFalhasForcadas);
@@ -44,12 +48,12 @@ async function textoPersistido(): Promise<string> {
 
 describe('CA-11: mesmo pipeline, link nunca gravado nem registrado', () => {
   beforeAll(async () => {
-    p = await criarPipeline({ gerarLink: gerador });
+    p = await criarPipeline({ email: email.porta, gerarLink: gerador });
   }, 60_000);
 
   it('enviando, tentativa registrada, retry com backoff numa falha forçada e enviada no fim; o link só chega ao adaptador', async () => {
     const s = await criarCenarioMensagem({ status: 'concluido', consentimentoConvite: true });
-    await p.simulado.forcarFalhas(1, 'temporaria');
+    email.falhar(1, temporaria);
     const log = capturarConsole();
     let r;
     try {
@@ -61,9 +65,12 @@ describe('CA-11: mesmo pipeline, link nunca gravado nem registrado', () => {
     expect(r.chave).toBe(`${s.reservaId}:convite_avaliacao:0`);
     const t = await lerTentativas(r.mensagemId);
     expect(t.map((x) => x.resultado)).toEqual(['falha', 'sucesso']);
-    const chamadas = await chamadasDaChave(r.chave);
-    expect(chamadas).toHaveLength(2);
-    expect(chamadas.every((c) => c.modelo === 'convite_avaliacao' && c.parametros.link === LINK && c.parametros.salao === s.salaoNome)).toBe(true);
+    expect(email.chamadas(s.email)).toBe(2);
+    const [e, ...resto] = await emailsPara(s.email);
+    expect(resto).toEqual([]);
+    expect(e.assunto).toBe(`Como foi seu atendimento no ${s.salaoNome}?`);
+    expect(e.corpo).toContain(`só seu:\n${LINK}\n`);
+    expect(await chamadasDaChave(r.chave)).toEqual([]);
 
     const m = await lerMensagem(r.mensagemId);
     expect(JSON.stringify(m)).not.toContain(LINK);
@@ -71,7 +78,7 @@ describe('CA-11: mesmo pipeline, link nunca gravado nem registrado', () => {
     expect(await textoPersistido()).not.toContain(LINK);
     expect(p.logs().join('\n')).not.toContain(LINK);
     expect(log.linhas.join('\n')).not.toContain(LINK);
-    expect(p.logs().join('\n')).not.toContain(s.telefone);
+    for (const dado of [s.telefone, s.email!]) expect(p.logs().join('\n')).not.toContain(dado);
   }, 40_000);
 
   it('o job do pg-boss leva só { mensagemId }', async () => {
@@ -89,7 +96,7 @@ describe('CA-11: mesmo pipeline, link nunca gravado nem registrado', () => {
     const r = await registrarEEnfileirar(p, s, 'convite_avaliacao');
     const m = await esperarMensagem(r.mensagemId, 'falhou');
     expect(m.erroCodigo).toBe('link_indisponivel');
-    expect(await chamadasDaChave(r.chave)).toEqual([]);
+    expect(await emailsPara(s.email)).toEqual([]);
     expect(await textoPersistido()).not.toContain(LINK);
     expect(p.logs().join('\n')).not.toContain(LINK);
   });
@@ -108,7 +115,7 @@ describe('CA-11: mesmo pipeline, link nunca gravado nem registrado', () => {
 describe('CA-12: duplicidade e esgotamento', () => {
   it('registrado duas vezes e job entregue duas vezes → 1 mensagem e 1 chamada', async () => {
     await p.encerrar();
-    p = await criarPipeline({ gerarLink: gerador });
+    p = await criarPipeline({ email: email.porta, gerarLink: gerador });
     const s = await criarCenarioMensagem({ status: 'concluido', consentimentoConvite: true });
     const r1 = await registrar(s, 'convite_avaliacao');
     const r2 = await registrar(s, 'convite_avaliacao');
@@ -120,19 +127,19 @@ describe('CA-12: duplicidade e esgotamento', () => {
     // entrega repetida do mesmo job (a chave já foi liberada pelo término do primeiro)
     const repetido = await p.enfileirar('whatsapp-reserva', { mensagemId: r1.mensagemId }, { chave: r1.chave });
     if (repetido.criado) await esperarJob(p, 'whatsapp-reserva', repetido.id);
-    expect(await chamadasDaChave(r1.chave)).toHaveLength(1);
+    expect(email.chamadas(s.email)).toBe(1);
     expect(await lerTentativas(r1.mensagemId)).toHaveLength(1);
   }, 40_000);
 
   it('adaptador falhando até esgotar: reserva continua concluida e inalterada, mensagem falhou', async () => {
     await p.encerrar();
-    p = await criarPipeline({ gerarLink: gerador, env: { QUEUE_RETRY_LIMIT: '1', QUEUE_RETRY_BACKOFF: 'false' } });
+    p = await criarPipeline({ email: email.porta, gerarLink: gerador, env: { QUEUE_RETRY_LIMIT: '1', QUEUE_RETRY_BACKOFF: 'false' } });
     const s = await criarCenarioMensagem({ status: 'concluido', consentimentoConvite: true });
     const antes = await checksumDeTabelas(TABELAS_INTOCAVEIS, s.salaoId);
-    await p.simulado.forcarFalhas(4, 'temporaria');
+    email.falhar(2, temporaria);
     const r = await registrarEEnfileirar(p, s, 'convite_avaliacao');
     const m = await esperarMensagem(r.mensagemId, 'falhou', 30_000);
-    expect(m.erroCodigo).toBe('falha_forcada');
+    expect(m.erroCodigo).toBe('email_conexao');
     expect(await lerTentativas(r.mensagemId)).toHaveLength(2);
     const reserva = await obterPrisma().reserva.findUniqueOrThrow({ where: { id: s.reservaId } });
     expect(reserva.status).toBe('concluido');

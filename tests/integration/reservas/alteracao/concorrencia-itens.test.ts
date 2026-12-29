@@ -72,7 +72,7 @@ describe('CA-21: remarcar X × cancelar Y da mesma reserva, em paralelo', () => 
       expect(k.resultado, `volta ${i}`).toBe('atualizada');
       const reserva = await reservaDe(id);
       expect(reserva).toMatchObject({ revisao: 2, status: 'confirmado' });
-      const msgs = (await mensagensDe(id)).filter((m) => m.tipo !== 'confirmacao');
+      const msgs = await mensagensDe(id);
       expect(msgs.map((m) => m.revisao).sort()).toEqual([1, 2]);
       expect(new Set(fila.chaves()).size).toBe(2);
       expect(msgs.find((m) => m.tipo === 'remarcacao')?.reservaItemId).toBe(x);

@@ -11,29 +11,26 @@ import { criarWhatsAppReal } from './real';
 // Contrato com servidor node:http local (D-047; sem credencial nem rede real).
 
 const TOKEN = 'EAAG-token-ultra-secreto-1234';
-const LINK = 'https://agenda.exemplo.com.br/studio/avaliar/TOKEN-SENTINELA-DO-CONVITE';
+const LINK = 'https://agenda.exemplo.com.br/studio/remarcar/TOKEN-SENTINELA-DO-LINK';
 const DESTINO = '+5511987654321';
 const CONFIG: ConfigWhatsAppReal = {
   accessToken: TOKEN,
   phoneNumberId: '1098765',
   versaoApi: 'v25.0',
   idioma: 'pt_BR',
-  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv' },
+  modelos: { lembrete: 'm_lemb' },
 };
 const PARAMETROS = {
   salao: 'Studio Aurora',
-  servicos: 'Corte e escova',
-  profissional: 'Marina',
   data: '12/12/2026',
-  horario: '14:30',
   itens: '09:00 Escova com Ana; 10:00 Hidratação com Bia; 15:00 Manicure com Carla',
-  link: LINK,
+  contato: `(11) 98765-4321 ou ${LINK}`,
 };
 const envio = (modelo: EnvioModelo['modelo'], extra: Partial<EnvioModelo> = {}): EnvioModelo => ({
   destinatarioE164: DESTINO,
   modelo,
   parametros: PARAMETROS,
-  chaveIdempotencia: 'reserva-1:confirmacao:0',
+  chaveIdempotencia: 'reserva-1:lembrete:0',
   ...extra,
 });
 
@@ -97,12 +94,7 @@ const porta = (timeoutMs?: number) => criarWhatsAppReal(CONFIG, { urlBase, timeo
 const falha = async (p: Promise<unknown>) => (await p.then(() => null, (e: unknown) => e)) as Error & { codigo: string };
 
 describe('CA-1/CA-2/CA-3: requisição e sucesso', () => {
-  it.each([
-    ['confirmacao', 'm_conf', ['Studio Aurora', '12/12/2026', '09:00 Escova com Ana; 10:00 Hidratação com Bia; 15:00 Manicure com Carla']],
-    ['remarcacao', 'm_rem', ['Studio Aurora', 'Corte e escova', 'Marina', '12/12/2026', '14:30']],
-    ['cancelamento', 'm_canc', ['Studio Aurora', 'Corte e escova', '12/12/2026', '14:30']],
-    ['convite_avaliacao', 'm_conv', ['Studio Aurora', LINK]],
-  ] as const)('%s: POST no caminho da Meta com Bearer, corpo e ordem corretos; devolve o id', async (modelo, nome, textos) => {
+  it.each([['lembrete', 'm_lemb', ['Studio Aurora', '12/12/2026', PARAMETROS.itens, PARAMETROS.contato]]] as const)('%s: POST no caminho da Meta com Bearer, corpo e ordem corretos; devolve o id', async (modelo, nome, textos) => {
     fila.push(OK);
     const r = await porta().enviarModelo(envio(modelo));
     expect(r).toEqual({ provedorMensagemId: 'wamid.HBgM' });
@@ -127,13 +119,13 @@ describe('CA-1/CA-2/CA-3: requisição e sucesso', () => {
 
   it('a chave reserva:tipo:revisao NÃO vai à Meta (corpo nem cabeçalhos)', async () => {
     fila.push(OK);
-    await porta().enviarModelo(envio('confirmacao', { chaveIdempotencia: 'CHAVE-SENTINELA:confirmacao:3' }));
+    await porta().enviarModelo(envio('lembrete', { chaveIdempotencia: 'CHAVE-SENTINELA:lembrete:3' }));
     expect(JSON.stringify(recebidas[0])).not.toContain('CHAVE-SENTINELA');
   });
 
-  it('profissional vazio vai como "-"', async () => {
+  it('parâmetro vazio vai como "-"', async () => {
     fila.push(OK);
-    await porta().enviarModelo(envio('remarcacao', { parametros: { ...PARAMETROS, profissional: '' } }));
+    await porta().enviarModelo(envio('lembrete', { parametros: { ...PARAMETROS, itens: '' } }));
     const corpo = recebidas[0].corpo as { template: { components: { parameters: { text: string }[] }[] } };
     expect(corpo.template.components[0].parameters[2].text).toBe('-');
   });
@@ -142,7 +134,7 @@ describe('CA-1/CA-2/CA-3: requisição e sucesso', () => {
 describe('CA-4/CA-5: classificação ponta a ponta', () => {
   it.each([[500], [502], [503]])('HTTP %i é temporário provedor_indisponivel, sem repetir', async (status) => {
     fila.push({ status, texto: 'erro html' }, OK);
-    const e = await falha(porta().enviarModelo(envio('confirmacao')));
+    const e = await falha(porta().enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('provedor_indisponivel');
     expect(recebidas).toHaveLength(1);
@@ -151,7 +143,7 @@ describe('CA-4/CA-5: classificação ponta a ponta', () => {
   it('HTTP 429 e 130429 são temporários limite_de_taxa, sem repetir', async () => {
     for (const p of [{ status: 429 }, { status: 400, corpo: { error: { code: 130429, message: 'x' } } }]) {
       fila = [p, OK];
-      const e = await falha(porta().enviarModelo(envio('confirmacao')));
+      const e = await falha(porta().enviarModelo(envio('lembrete')));
       expect(e).toBeInstanceOf(ErroEnvioTemporario);
       expect(e.codigo).toBe('limite_de_taxa');
     }
@@ -159,14 +151,14 @@ describe('CA-4/CA-5: classificação ponta a ponta', () => {
   });
 
   it('conexão recusada é temporária `rede`', async () => {
-    const e = await falha(criarWhatsAppReal(CONFIG, { urlBase: 'http://127.0.0.1:1' }).enviarModelo(envio('confirmacao')));
+    const e = await falha(criarWhatsAppReal(CONFIG, { urlBase: 'http://127.0.0.1:1' }).enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('rede');
   });
 
   it('conexão derrubada no meio é temporária `rede`, sem repetir', async () => {
     fila.push({ status: 200, derrubar: true }, OK);
-    const e = await falha(porta().enviarModelo(envio('confirmacao')));
+    const e = await falha(porta().enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('rede');
     expect(recebidas).toHaveLength(1);
@@ -179,14 +171,14 @@ describe('CA-4/CA-5: classificação ponta a ponta', () => {
     [131049, 'nao_entregue'],
   ])('HTTP 400 com error.code %i é permanente %s', async (code, codigo) => {
     fila.push({ status: 400, corpo: { error: { code, message: 'texto da Meta' } } });
-    const e = await falha(porta().enviarModelo(envio('confirmacao')));
+    const e = await falha(porta().enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioPermanente);
     expect(e.codigo).toBe(codigo);
   });
 
   it('CA-5: HTTP 401 com error.code 190 é temporário configuracao_invalida', async () => {
     fila.push({ status: 401, corpo: { error: { code: 190, message: 'token' } } });
-    const e = await falha(porta().enviarModelo(envio('confirmacao')));
+    const e = await falha(porta().enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('configuracao_invalida');
   });
@@ -194,7 +186,7 @@ describe('CA-4/CA-5: classificação ponta a ponta', () => {
   it('2xx sem id ou com JSON ilegível é temporário resposta_invalida', async () => {
     for (const p of [{ status: 200, corpo: { messages: [] } }, { status: 200, texto: '<html>' }]) {
       fila.push(p);
-      const e = await falha(porta().enviarModelo(envio('confirmacao')));
+      const e = await falha(porta().enviarModelo(envio('lembrete')));
       expect(e).toBeInstanceOf(ErroEnvioTemporario);
       expect(e.codigo).toBe('resposta_invalida');
     }
@@ -203,7 +195,7 @@ describe('CA-4/CA-5: classificação ponta a ponta', () => {
   it('3xx não é seguido (o token não vai a outro host): temporário resposta_inesperada', async () => {
     const alvo = `http://127.0.0.1:${(alvoDoRedirect.address() as AddressInfo).port}/roubo`;
     fila.push({ status: 307, local: alvo, texto: '' });
-    const e = await falha(porta().enviarModelo(envio('confirmacao')));
+    const e = await falha(porta().enviarModelo(envio('lembrete')));
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('resposta_inesperada');
     expect(alvoRecebeu).toBe(0);
@@ -215,7 +207,7 @@ describe('CA-6: timeout', () => {
     fila.push({ status: 200, mudo: true }, OK);
     const T = 300;
     const t0 = performance.now();
-    const e = await falha(porta(T).enviarModelo(envio('confirmacao')));
+    const e = await falha(porta(T).enviarModelo(envio('lembrete')));
     const gasto = performance.now() - t0;
     expect(e).toBeInstanceOf(ErroEnvioTemporario);
     expect(e.codigo).toBe('timeout');
@@ -233,7 +225,7 @@ describe('CA-7: entrada inválida não toca o servidor', () => {
     ['modelo desconhecido', { modelo: 'promocao' as unknown as EnvioModelo['modelo'] }, 'modelo_invalido'],
     ['parâmetro ausente', { parametros: { salao: 'x' } }, 'parametro_ausente'],
   ])('%s é permanente %s', async (_nome, extra, codigo) => {
-    const e = await falha(porta().enviarModelo(envio('confirmacao', extra)));
+    const e = await falha(porta().enviarModelo(envio('lembrete', extra)));
     expect(e).toBeInstanceOf(ErroEnvioPermanente);
     expect(e.codigo).toBe(codigo);
     expect(recebidas).toHaveLength(0);
@@ -248,16 +240,16 @@ describe('CA-8: nada sensível em erro, stack, JSON ou console', () => {
       ...[{ status: 500, texto: `5xx ${TOKEN}` }, { status: 429, corpo: corpoMeta }, { status: 400, corpo: corpoMeta }, { status: 401, corpo: { error: { code: 190, message: TOKEN } } }, { status: 200, texto: `lixo ${LINK}` }].map(
         (p) => () => {
           fila.push(p);
-          return porta().enviarModelo(envio('convite_avaliacao'));
+          return porta().enviarModelo(envio('lembrete'));
         },
       ),
-      () => criarWhatsAppReal(CONFIG, { urlBase: 'http://127.0.0.1:1' }).enviarModelo(envio('convite_avaliacao')),
+      () => criarWhatsAppReal(CONFIG, { urlBase: 'http://127.0.0.1:1' }).enviarModelo(envio('lembrete')),
       () => {
         fila.push({ status: 200, mudo: true });
-        return porta(100).enviarModelo(envio('convite_avaliacao'));
+        return porta(100).enviarModelo(envio('lembrete'));
       },
-      () => porta().enviarModelo(envio('convite_avaliacao', { parametros: { salao: LINK } })),
-      () => porta().enviarModelo(envio('convite_avaliacao', { destinatarioE164: '+14155550123' })),
+      () => porta().enviarModelo(envio('lembrete', { parametros: { salao: LINK } })),
+      () => porta().enviarModelo(envio('lembrete', { destinatarioE164: '+14155550123' })),
     ];
     for (const c of cenarios) {
       const e = await falha(c());

@@ -2,11 +2,11 @@ import type { AssinaturaDoSalaoDTO } from '@/server/admin/assinatura-tipos';
 import type { RegistroAuditoriaDTO } from '@/server/admin/auditoria-tipos';
 import type { CodigoReenvio, MensagemAdminDTO, TentativaAdminDTO } from '@/server/admin/mensagens-tipos';
 import type { JsonObjeto } from '@/server/auditoria/tipos';
-import type { EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
+import type { CanalMensagem, EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
 
 // Dados em memória da vitrine /dev/admin-mensagens (D-045): os MESMOS componentes das páginas de /admin,
 // sem banco, sessão nem rede. Nada é gravado; a ação de reenvio só decide um código fixo por mensagem.
-// Telefones aparecem JÁ mascarados (o DTO nunca tem o E.164); nenhum dado real.
+// Telefones e e-mails aparecem JÁ mascarados (o DTO nunca tem o endereço); nenhum dado real.
 
 export const SALOES_DEMONSTRACAO = [
   { id: '11111111-1111-4111-8111-111111111111', nome: 'Studio Aurora' },
@@ -14,9 +14,13 @@ export const SALOES_DEMONSTRACAO = [
   { id: '33333333-3333-4333-8333-333333333333', nome: 'Brisa Salão' },
 ] as const;
 
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const ESTADOS: EstadoMensagem[] = ['enviada', 'falhou', 'pendente', 'enviada', 'falhou', 'enviando', 'nao_enviada', 'cancelada_anonimizacao', 'substituida'];
 const MASCARAS = ['+55 (71) 9****-1234', '+55 (11) 9****-4321', '+55 (21) ****-5566', '—'];
+const MASCARAS_EMAIL = ['a***@exemplo.com.br', 'm***@dominio-de-demonstracao-com-nome-bem-comprido.com.br', '—'];
+
+/** Confirmações por WhatsApp só existem como linhas antigas; os avisos de hoje vão por e-mail (D-056 C-1). */
+const canalDe = (tipo: TipoMensagem): CanalMensagem => (tipo === 'lembrete' || tipo === 'confirmacao' ? 'whatsapp' : 'email');
 const T0 = Date.parse('2026-11-21T17:05:00Z');
 
 export const idDaMensagem = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -26,16 +30,19 @@ export const MENSAGENS_DEMONSTRACAO: MensagemAdminDTO[] = Array.from({ length: 4
   const n = i + 1;
   const estado = ESTADOS[i % ESTADOS.length];
   const tipo = TIPOS[i % TIPOS.length];
+  const canal = canalDe(tipo);
+  const mascaras = canal === 'email' ? MASCARAS_EMAIL : MASCARAS;
   const criada = new Date(T0 - i * 37 * 60_000).toISOString();
   return {
     id: idDaMensagem(n),
     salaoId: SALOES_DEMONSTRACAO[i % 3].id,
     salaoNome: SALOES_DEMONSTRACAO[i % 3].nome,
     tipo,
+    canal,
     revisao: tipo === 'remarcacao' || tipo === 'cancelamento' ? (i % 3) + 1 : 0,
     estado,
-    erroCodigo: estado === 'falhou' ? (i % 2 === 0 ? 'resultado_incerto' : 'link_indisponivel') : null,
-    paraMascarado: estado === 'cancelada_anonimizacao' ? 'Cliente removida' : MASCARAS[i % MASCARAS.length],
+    erroCodigo: estado !== 'falhou' ? null : tipo === 'convite_avaliacao' ? 'link_indisponivel' : canal === 'email' ? 'email_recusado' : 'resultado_incerto',
+    paraMascarado: estado === 'cancelada_anonimizacao' ? 'Cliente removida' : mascaras[i % mascaras.length],
     criadaEm: criada,
     atualizadaEm: criada,
     enviadaEm: estado === 'enviada' ? new Date(Date.parse(criada) + 20_000).toISOString() : null,
@@ -88,7 +95,7 @@ export const AUDITORIA_DEMONSTRACAO: RegistroAuditoriaDTO[] = Array.from({ lengt
     salaoId: semSalao ? null : sal.id,
     salaoNome: semSalao ? null : sal.nome,
     antes: (!comDiff ? null : i === 1 ? { estado: 'falhou' } : i === 2 ? { [`chave_${'muito_longa_'.repeat(12)}`]: GRANDE, nome: 'Antigo' } : { suspenso: false, motivo: '<b>não vira HTML</b>' }) as JsonObjeto | null,
-    depois: (!comDiff ? null : i === 1 ? { estado: 'pendente', tipo: 'confirmacao', revisao: 0 } : i === 2 ? { [`chave_${'muito_longa_'.repeat(12)}`]: GRANDE, nome: 'Novo' } : { suspenso: true, motivo: '<b>não vira HTML</b>' }) as JsonObjeto | null,
+    depois: (!comDiff ? null : i === 1 ? { estado: 'pendente', tipo: 'lembrete', revisao: 0 } : i === 2 ? { [`chave_${'muito_longa_'.repeat(12)}`]: GRANDE, nome: 'Novo' } : { suspenso: true, motivo: '<b>não vira HTML</b>' }) as JsonObjeto | null,
   };
 });
 

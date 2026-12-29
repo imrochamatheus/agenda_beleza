@@ -54,7 +54,6 @@ describe('CA-25: remarcar X para outro horário e profissional', () => {
 
     // RN-31: a confirmação NÃO é substituída por mensagem de item (montada no envio com o estado atual).
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'pendente', reservaItemId: null },
       { tipo: 'remarcacao', revisao: 1, estado: 'pendente', reservaItemId: x },
     ]);
     expect(fila.chaves()).toEqual([`${id}:remarcacao:1`]);
@@ -67,7 +66,6 @@ describe('CA-25: remarcar X para outro horário e profissional', () => {
     expect((await remarcar(c, id, y, { hora: '15:00' })).resultado).toBe('atualizada');
     expect((await remarcar(c, id, x, { hora: '16:00' })).resultado).toBe('atualizada');
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'pendente', reservaItemId: null },
       { tipo: 'remarcacao', revisao: 1, estado: 'substituida', reservaItemId: x },
       { tipo: 'remarcacao', revisao: 2, estado: 'pendente', reservaItemId: y },
       { tipo: 'remarcacao', revisao: 3, estado: 'pendente', reservaItemId: x },
@@ -254,7 +252,7 @@ describe('encaixe (RN-17, lote de 1)', () => {
     const antes = await reservaDe(id);
     expect(await remarcar(c, id, x, { hora: '07:00' })).toEqual({ resultado: 'encaixe_requer_confirmacao', motivos: ['fora_da_jornada'] });
     expect(await reservaDe(id)).toEqual(antes);
-    expect(await mensagensDe(id)).toHaveLength(1);
+    expect(await mensagensDe(id)).toEqual([]);
 
     const r = await remarcar(c, id, x, { hora: '07:00', confirmarEncaixe: 'on' });
     expect(r).toMatchObject({ resultado: 'atualizada', encaixe: true });

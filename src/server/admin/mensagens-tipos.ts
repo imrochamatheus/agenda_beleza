@@ -1,9 +1,9 @@
-import type { EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
+import type { CanalMensagem, EstadoMensagem, TipoMensagem } from '@/server/mensagens/tipos';
 
 import type { FiltroDeSalao } from './paginacao';
 
 // Contratos client-safe da fila de mensagens no painel do super admin (D-045). Sem imports de servidor de
-// runtime. O DTO NUNCA carrega destinatário (E.164), parâmetros, link do convite, id do provedor,
+// runtime. O DTO NUNCA carrega destinatário (E.164 ou e-mail inteiro), parâmetros, link do convite, id do provedor,
 // `erro_detalhe`, chave de idempotência, id da reserva/cliente nem nome da cliente (RN-9, CA-8).
 
 export type FiltrosMensagens = {
@@ -18,11 +18,12 @@ export type MensagemAdminDTO = {
   salaoId: string;
   salaoNome: string;
   tipo: TipoMensagem;
+  canal: CanalMensagem;
   revisao: number;
   estado: EstadoMensagem;
   /** Já filtrado por `^[a-z0-9_]{1,40}$`. */
   erroCodigo: string | null;
-  /** '+55 (71) 9****-1234', 'Cliente removida' ou '—'. */
+  /** '+55 (71) 9****-1234', 'a***@exemplo.com', 'Cliente removida' ou '—'. */
   paraMascarado: string;
   /** ISO 8601 (UTC); a tela formata em America/Sao_Paulo. */
   criadaEm: string;
@@ -36,6 +37,7 @@ export const CHAVES_MENSAGEM_ADMIN = [
   'salaoId',
   'salaoNome',
   'tipo',
+  'canal',
   'revisao',
   'estado',
   'erroCodigo',

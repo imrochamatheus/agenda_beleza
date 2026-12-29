@@ -97,7 +97,7 @@ describe('idempotência e vigência (CA-17)', () => {
 
   function inserirMensagem(salaoId: string, reservaId: string, revisao: number) {
     return c.query(
-      "INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'confirmacao', $3)",
+      "INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'confirmacao', 'whatsapp', $3)",
       [salaoId, reservaId, revisao],
     );
   }

@@ -9,7 +9,7 @@ import { MENSAGENS_PROTECAO } from '@/server/protecao/tipos';
 import { obterPrisma } from '@/server/repos/db';
 
 import { contarLinhas } from '../../support/reservas';
-import { AGORA, DIA, criarCenarioReserva, definirAssinatura, enfileirar, entradaPublica, ipNovo, sp } from '../../support/reserva-publica';
+import { AGORA, DIA, criarCenarioReserva, definirAssinatura, entradaPublica, ipNovo, sp } from '../../support/reserva-publica';
 import { telefoneNovo } from '../../support/sql';
 import { contadorDoIp, contadorDoNumero } from './apoio';
 
@@ -25,7 +25,7 @@ afterAll(() => {
 });
 
 const db = () => obterPrisma();
-const reservar = (e: EntradaReservaPublica, agora: Date = AGORA) => reservarPelaPagina(e, agora, { enfileirar });
+const reservar = (e: EntradaReservaPublica, agora: Date = AGORA) => reservarPelaPagina(e, agora);
 const hora = (h: number) => sp(DIA, `${String(h).padStart(2, '0')}:00`).toISOString();
 const E164 = (t: string) => normalizarTelefoneBr(t)!;
 
@@ -140,7 +140,7 @@ describe('limite por IP (CA-3, CA-5, CA-10, CA-9)', () => {
   it('falha do verificador (porta indisponível) recusa: falha fechada', async () => {
     const c = await criarCenarioReserva();
     const antes = await contarLinhas(c.s.salaoId);
-    const r = await reservarPelaPagina(entradaPublica(c), AGORA, { enfileirar }, { verificarHumano: async () => false });
+    const r = await reservarPelaPagina(entradaPublica(c), AGORA, {}, { verificarHumano: async () => false });
     expect(r.resultado).toBe('recusado');
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });

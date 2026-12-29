@@ -19,7 +19,7 @@ import { obterPrisma } from '@/server/repos/db';
 import { criarPublicoContext } from '@/server/tenant/context';
 
 import { AGORA, DIA, contarLinhas, sp } from '../../support/reservas';
-import { enfileirar, entradaPublica, ipNovo, itemPublico } from '../../support/reserva-publica';
+import { entradaPublica, ipNovo, itemPublico } from '../../support/reserva-publica';
 import { ocupar } from '../reservas/apoio-itens';
 import { criarCenarioTres, h } from './apoio';
 import type { CenarioTres } from './apoio';
@@ -105,7 +105,7 @@ describe('CA-6/CA-9: percorrer serviços → dia (régua) → serviço a serviç
     // POST de dados: a casca lê s, data e h<k> dos campos ocultos (lerSelecao) e monta a entrada.
     const selecao = lerSelecao(enviar(camposOcultos(v.consulta)))!;
     const itens = selecao.itens.map((x, k) => itemPublico(selecao.s[k], x.profissionalId, x.inicio));
-    const r = await reservarPelaPagina(entradaPublica(c, { servicoIds: selecao.s, itens }), AGORA, { enfileirar });
+    const r = await reservarPelaPagina(entradaPublica(c, { servicoIds: selecao.s, itens }), AGORA);
     expect(r.resultado).toBe('confirmada');
     if (r.resultado !== 'confirmada') return;
     expect(r.resumo.itens.map((x) => [x.servicoNome, x.profissionalNome, x.inicioIso, x.precoCentavos])).toEqual([
@@ -126,7 +126,7 @@ describe('CA-10: horário de um item tomado entre a escolha e o envio', () => {
     const itens = [itemPublico(c.A, c.ana, sp(DIA, '09:00')), itemPublico(c.B, c.bia, sp(DIA, '10:00')), itemPublico(c.C, c.carla, sp(DIA, '15:00'))];
     const minha = entradaPublica(c, { itens, nome: 'Maria Atrasada' });
     // Outra cliente reserva B com a Bia às 10:00 antes do envio.
-    const outra = await reservarPelaPagina(entradaPublica(c, { itens: [itens[1]] }), AGORA, { enfileirar });
+    const outra = await reservarPelaPagina(entradaPublica(c, { itens: [itens[1]] }), AGORA);
     expect(outra.resultado).toBe('confirmada');
     return { c, itens, minha };
   }
@@ -139,7 +139,7 @@ describe('CA-10: horário de um item tomado entre a escolha e o envio', () => {
   it('nada é gravado; a reescolha aponta o item B, mostra horários atualizados dele e mantém A e C', async () => {
     const { c, minha } = await preparar();
     const antes = await contarLinhas(c.s.salaoId);
-    const r = await reservarPelaPagina(minha, AGORA, { enfileirar });
+    const r = await reservarPelaPagina(minha, AGORA);
     expect(r.resultado).toBe('reescolher');
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
 
@@ -167,7 +167,7 @@ describe('CA-10: horário de um item tomado entre a escolha e o envio', () => {
 
     // Reenviar com o novo horário de B confirma, e só então algo é gravado.
     const novo = { ...minha, itens: minha.itens.map((x, k) => (k === 1 ? itemPublico(c.B, c.bia, sp(DIA, '11:00')) : x)) };
-    const ok = await reservarPelaPagina(novo, AGORA, { enfileirar });
+    const ok = await reservarPelaPagina(novo, AGORA);
     expect(ok.resultado).toBe('confirmada');
   });
 
@@ -178,7 +178,6 @@ describe('CA-10: horário de um item tomado entre a escolha e o envio', () => {
     // Outra conexão grava B da Bia às 10:00 depois da revalidação da minha e antes do INSERT (INSERT direto:
     // não disputa a trava do profissional): 23P01 sem índice.
     const r = await reservarPelaPagina(minha, AGORA, {
-      enfileirar,
       aposRevalidar: async () => {
         await ocupar(c, { inicio: sp(DIA, '10:00'), fim: sp(DIA, '10:45'), profissionalId: c.bia, servicoId: c.B });
       },
@@ -192,7 +191,7 @@ describe('CA-10: horário de um item tomado entre a escolha e o envio', () => {
     const c = await criarCenarioTres({ gradeMin: 30 });
     const itens = [itemPublico(c.A, c.ana, sp(DIA, '09:00')), itemPublico(c.B, c.bia, sp(DIA, '10:00')), itemPublico(c.C, c.carla, sp(DIA, '15:00'))];
     for (const x of [itens[1], itens[2]]) {
-      expect((await reservarPelaPagina(entradaPublica(c, { itens: [x] }), AGORA, { enfileirar })).resultado).toBe('confirmada');
+      expect((await reservarPelaPagina(entradaPublica(c, { itens: [x] }), AGORA)).resultado).toBe('confirmada');
     }
     const minha = entradaPublica(c, { itens });
     const re = await reescolhaDosItens(c.s.slugAtual, selecaoDe(minha), AGORA, ipNovo());

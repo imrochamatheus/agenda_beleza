@@ -142,7 +142,7 @@ describe('CA-25: README × .env.example × env.ts', () => {
     expect(mp).toContain('<APP_URL>/api/webhooks/mercadopago');
     expect(mp).not.toContain('recusado na inicialização');
     expect(wa).toContain('PENDENTE DE VALIDAÇÃO NA META');
-    expect(wa).toContain('4 templates aprovados');
+    expect(wa).toContain('1 template aprovado');
     expect(wa).toContain('docs/whatsapp-templates.md');
     expect(wa).not.toContain('recusado na inicialização');
     for (const codigo of CODIGOS_ERRO_WHATSAPP) expect(wa, codigo).toContain(`\`${codigo}\``);
@@ -162,20 +162,19 @@ describe('CA-25: README × .env.example × env.ts', () => {
       'MP_WEBHOOK_SECRET',
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_PHONE_NUMBER_ID',
-      'WHATSAPP_TEMPLATE_CANCELAMENTO',
-      'WHATSAPP_TEMPLATE_CONFIRMACAO',
-      'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
-      'WHATSAPP_TEMPLATE_REMARCACAO',
+      'WHATSAPP_TEMPLATE_LEMBRETE',
     ]);
   });
 
-  it('CA-13 (D-047): docs/whatsapp-templates.md traz os 4 modelos, as variáveis e a ordem do código', () => {
+  it('CA-13 (D-047): docs/whatsapp-templates.md traz só o modelo do lembrete (D-056), as variáveis e a ordem do código', () => {
     const doc = readFileSync(fileURLToPath(new URL('../../../docs/whatsapp-templates.md', import.meta.url)), 'utf8');
     for (const modelo of MODELOS_WHATSAPP) expect(doc, modelo).toContain(`\`${modelo}\``);
     for (const [modelo, ordem] of Object.entries(ORDEM_PARAMETROS)) {
       expect(doc, modelo).toContain(`${modelo}: ${ordem.join(', ')}`);
     }
-    for (const n of ['{{1}}', '{{5}}']) expect(doc).toContain(n);
+    for (const n of ['{{1}}', '{{4}}']) expect(doc).toContain(n);
+    expect(doc).not.toContain('{{5}}');
+    expect(doc).toContain('Olá! Lembrete do seu horário no {{1}}: {{2}}, {{3}}. Se precisar mudar algo, fale com o salão: {{4}}\n\nAté lá!');
     expect(doc).toContain('UTILITY');
     expect(doc).toContain('pt_BR');
     for (const codigo of CODIGOS_ERRO_WHATSAPP) expect(doc, codigo).toContain(`\`${codigo}\``);
@@ -228,7 +227,7 @@ describe('D-048 CA-4/CA-2: tabela de variáveis do README × .env.example', () =
     const credenciais = secao('Credenciais para os serviços reais');
     for (const [titulo, variavel] of [
       ['Mercado Pago', 'MP_ACCESS_TOKEN'],
-      ['WhatsApp Business Platform', 'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO'],
+      ['WhatsApp Business Platform', 'WHATSAPP_TEMPLATE_LEMBRETE'],
       ['E-mail transacional', 'SMTP_HOST'],
       ['Cloudflare Turnstile', 'TURNSTILE_SECRET_KEY'],
       ['Armazenamento de fotos', 'S3_BUCKET'],
@@ -347,9 +346,9 @@ describe('CA-25: comandos e recursos dos simulados documentados', () => {
     const wa = criarWhatsAppSimulado();
     await wa.enviarModelo({
       destinatarioE164: telefoneNovo(),
-      modelo: 'confirmacao',
+      modelo: 'lembrete',
       parametros: { nome: 'Ana' },
-      chaveIdempotencia: `${randomUUID()}:confirmacao:1`,
+      chaveIdempotencia: `${randomUUID()}:lembrete:1`,
     });
     await wa.forcarFalhas(1, 'temporaria');
     await criarEmailSimulado().enviar({ para: emailNovo(), assunto: 'Fica', texto: 'fora da limpeza' });
