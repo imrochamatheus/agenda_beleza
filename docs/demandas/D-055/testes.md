@@ -1,5 +1,26 @@
 # D-055 — Testes
 
+## Rodada 2 — 29/12/2026 — veredito: APROVADO
+
+Ambiente: commit `63ae5bf`, Node 24, PostgreSQL 16 local, adaptadores simulados, Chromium 1243 (configuração temporária, já apagada). Sem daemon Docker: o smoke fica para a CI.
+
+| Item | Resultado |
+|---|---|
+| DEF-1 (alta) | **verificado:** `harness/template.test.ts` verde na execução completa; CA-34 atendido, com a ressalva do Q8 |
+| DEF-2 (baixa) | **encerrado por decisão do líder:** RN-22 e CA-30 pedem os dados só na seção do plano. O HTML gerado de `/` tem R$ 19,99, R$ 39,99 e 28/02/2027, sem R$ 79, e a página continua estática (`○`) |
+| DEF-3 (baixa) | **verificado:** `pendente` e `encerrada` informam os 30 dias grátis (`textos.test.ts` e `e2e/assinatura.spec.ts`) |
+| `next_payment_date` ausente | documentado na lista de sandbox do README; risco aceito pelo líder |
+| Typecheck, lint, build, `build:node` | verdes |
+| `npm run test:coverage` | 7.554 de 7.555; o comando sai com 1 só por Q8 de `db/planos-itens.test.ts` |
+| Cobertura de linhas | 99,05% (11.212/11.319), com `--coverage.reportOnFailure` |
+| E2E `e2e/assinatura*.spec.ts`, banco preparado | 30/30 |
+
+**Ressalva, Q8:** com o PostgreSQL 16 o planejador escolhe outro índice de `reserva_item`; a falha já existia na base, segundo o `dev.md`, e a D-055 não toca essa consulta. O projeto usa o PostgreSQL 17, que não foi testado aqui: o job `testes` da CI precisa ficar verde antes do merge.
+
+O E2E completo não foi repetido: passou 430/430 na rodada 1 e, desde então, o código de produção só mudou em `textos.ts`.
+
+Nenhum defeito aberto.
+
 ## Rodada 1 — 29/12/2026 — veredito: REPROVADO
 
 Ambiente: commit `37d941e`, Node 24.24.0, PostgreSQL 16 local, adaptadores simulados, Chromium 1243 (executável local por configuração temporária, já apagada). Sem daemon Docker: o smoke fica para a CI.
@@ -46,7 +67,7 @@ Aviso atrasado do começo ao fim; provedor que não reflete o valor, sem vazar t
 ### Defeitos
 
 ```
-DEF-1 — Teste do harness não conhece as duas migrações novas   Severidade: alta   Estado: aberto
+DEF-1 — Teste do harness não conhece as duas migrações novas   Severidade: alta   Estado: verificado
 CA relacionado: CA-34
 Passos para reproduzir: npx vitest run --project integration tests/integration/harness/template.test.ts
 Resultado esperado: 9 testes verdes
@@ -57,7 +78,7 @@ Classe de falha: catálogo de migrações desatualizado no teste; não é defeit
 ```
 
 ```
-DEF-2 — As dúvidas da página inicial não trazem o preço   Severidade: baixa   Estado: aberto (decisão do líder)
+DEF-2 — As dúvidas da página inicial não trazem o preço   Severidade: baixa   Estado: encerrado (decisão do líder)
 CA relacionado: CA-30, RN-22
 Resultado esperado: a dúvida sobre preço traz R$ 19,99, R$ 39,99 e 28/02/2027
 Resultado observado: "O valor do plano é o mesmo, com quantas pessoas você tiver."; os três dados estão na
@@ -68,7 +89,7 @@ Classe de falha: requisito divergente entre demandas
 ```
 
 ```
-DEF-3 — Continuar ou assinar de novo não informa o teste grátis   Severidade: baixa   Estado: aberto
+DEF-3 — Continuar ou assinar de novo não informa o teste grátis   Severidade: baixa   Estado: verificado
 CA relacionado: RN-5
 Passos para reproduzir: /dev/assinatura?situacao=pendente e ?situacao=encerrada
 Resultado esperado: antes do checkout, a tela informa os 30 dias grátis, o valor, os meses e o valor seguinte
