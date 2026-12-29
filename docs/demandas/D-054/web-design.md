@@ -1,4 +1,4 @@
-# D-052 — Tela inicial do painel: web design
+# D-054 — Tela inicial do painel: web design
 
 Autor: web-designer. Base: `spec.md` (RN-1..27, CA-1..24, S-1..8).
 

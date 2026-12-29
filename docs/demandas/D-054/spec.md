@@ -1,4 +1,4 @@
-# D-052 — Tela inicial do painel (`/painel`) útil
+# D-054 — Tela inicial do painel (`/painel`) útil
 
 Autor: analista-requisitos. Origem: pedido do dono (Matheus), que não respondeu perguntas; as suposições estão na seção 10.
 Evidências obtidas só por leitura do código (nada foi executado).
