@@ -10,6 +10,7 @@
 //   enviado índice do passo cujo formulário foi enviado (aviso "Escolha um horário para X")
 //   aviso   código fechado (`CODIGOS_AVISO`)
 import { SEGMENTOS_RESERVADOS } from '@/config/navegacao';
+import { LIMITES_SALAO } from '@/server/salao/tipos';
 import { compararDatas, diferencaEmDias, ehDataCivilValida, somarDias } from '@/server/tempo/fuso';
 import type { DataCivil } from '@/server/tempo/fuso';
 
@@ -29,9 +30,9 @@ export const LIMITE_ITENS = 10;
 /** Separador entre o profissional e o instante no valor do item (`h<k>` e rádio do `SlotGrid`). */
 export const SEPARADOR_ITEM = '_';
 
-/** Pré-checagem do segmento antes de qualquer consulta ao banco (RN-1, RN-2). */
+/** Pré-checagem do segmento antes de qualquer consulta ao banco (RN-1, RN-2); mesmo limite do painel (D-052 RN-3). */
 export function slugPlausivel(slug: unknown): slug is string {
-  return typeof slug === 'string' && slug.length <= 50 && SLUG.test(slug) && !SEGMENTOS_RESERVADOS.has(slug);
+  return typeof slug === 'string' && slug.length <= LIMITES_SALAO.slug.max && SLUG.test(slug) && !SEGMENTOS_RESERVADOS.has(slug);
 }
 
 const lista = (v: string | string[] | undefined): string[] => (v === undefined ? [] : Array.isArray(v) ? v : [v]);

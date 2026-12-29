@@ -43,7 +43,7 @@ const VETADOS = [
 
 const rotasFixas = () =>
   Object.entries(ROTAS)
-    .filter(([chave]) => chave !== 'avaliar') // começa pelo slug do salão (D-032)
+    .filter(([chave]) => chave !== 'avaliar' && chave !== 'previa') // começam pelo slug do salão (D-032, D-052)
     .map(([, r]) => r)
     .map((r) => (typeof r === 'function' ? (r as (x: string) => string)('x') : r))
     .filter((r) => typeof r === 'string');
@@ -220,6 +220,9 @@ describe('CA-12: rotas e segmentos reservados', () => {
     expect(ROTAS.devAdminEntrar).toBe('/dev/admin-entrar');
     expect(SEGMENTOS_RESERVADOS.has('admin')).toBe(true);
     expect(ROTAS.salaoPublico('a b/c')).toBe('/a%20b%2Fc');
+    // D-052: a prévia começa pelo slug; o QR do painel fica sob o segmento reservado "api".
+    expect(ROTAS.previa('a b/c')).toBe('/a%20b%2Fc/previa.jpg');
+    expect(ROTAS.painelQr('png')).toBe('/api/painel/qr/png');
     expect(ROTAS.adminSalao('a b/c')).toBe('/admin/saloes/a%20b%2Fc');
     expect(ROTAS.adminSalaoAssinatura('a b/c')).toBe('/admin/saloes/a%20b%2Fc/assinatura');
   });
@@ -227,7 +230,7 @@ describe('CA-12: rotas e segmentos reservados', () => {
   it('SEGMENTOS_RESERVADOS = 1º segmento de cada rota (sem /[slug]) + api + _next', () => {
     const esperado = new Set<string>(['api', '_next']);
     for (const [chave, rota] of Object.entries(ROTAS)) {
-      if (chave === 'salaoPublico' || chave === 'avaliar') continue;
+      if (chave === 'salaoPublico' || chave === 'previa' || chave === 'avaliar') continue;
       const caminho = typeof rota === 'function' ? (rota as (x: string) => string)('x') : rota;
       const primeiro = caminho.split('/')[1];
       if (primeiro) esperado.add(primeiro);

@@ -3,6 +3,9 @@ import type { NextConfig } from 'next';
 import { ROTAS } from './src/config/navegacao';
 
 const nextConfig: NextConfig = {
+  // D-052: `title`, Open Graph e canonical sempre no <head>, para qualquer robô de prévia (a lista padrão do Next
+  // deixa alguns de fora). A resposta espera `generateMetadata`; só a página do salão consulta o banco ali.
+  htmlLimitedBots: /.*/,
   // D-011 (DEF-1/DEF-2, revisão da D-15): o link de confirmação traz o token na query. Com
   // `strict-origin`, o Referer de toda requisição feita a partir da página (CSS, fontes, scripts,
   // links) leva só a origem, sem caminho nem token, inclusive em mesma origem. Ao contrário de
@@ -12,15 +15,16 @@ const nextConfig: NextConfig = {
   // formulário também precisa funcionar sem JS. /recuperar-senha não tem token na URL.
   async headers() {
     const referrer = [{ key: 'Referrer-Policy', value: 'strict-origin' }];
+    const noindex = { key: 'X-Robots-Tag', value: 'noindex' };
     return [
-      { source: ROTAS.confirmarEmail, headers: referrer },
-      { source: ROTAS.redefinirSenha, headers: referrer },
+      { source: ROTAS.confirmarEmail, headers: [...referrer, noindex] },
+      { source: ROTAS.redefinirSenha, headers: [...referrer, noindex] },
       // D-034: nada de /admin fica em cache (nem em proxies nem no histórico), nem é indexado.
       {
         source: '/admin/:path*',
         headers: [
           { key: 'Cache-Control', value: 'no-store' },
-          { key: 'X-Robots-Tag', value: 'noindex' },
+          noindex,
         ],
       },
       // D-039: o token do convite de profissional está no CAMINHO (/convite/<token>). Mesma política de
@@ -30,7 +34,7 @@ const nextConfig: NextConfig = {
         headers: [
           ...referrer,
           { key: 'Cache-Control', value: 'no-store' },
-          { key: 'X-Robots-Tag', value: 'noindex' },
+          noindex,
         ],
       },
       // D-032: o token do convite de avaliação está no CAMINHO. Mesma política de referrer (nunca
@@ -40,7 +44,7 @@ const nextConfig: NextConfig = {
         headers: [
           ...referrer,
           { key: 'Cache-Control', value: 'no-store' },
-          { key: 'X-Robots-Tag', value: 'noindex' },
+          noindex,
         ],
       },
     ];

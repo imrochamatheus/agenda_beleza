@@ -17,6 +17,8 @@ export const ROTAS = {
   termos: '/termos',
   privacidade: '/privacidade',
   salaoPublico: (slug: string) => `/${seg(slug)}`,
+  /** Imagem de prévia do link do salão (D-052): começa pelo slug, como `salaoPublico`. */
+  previa: (slug: string) => `/${seg(slug)}/previa.jpg`,
   /** Link individual do convite de avaliação (D-032): o token vai no caminho. */
   avaliar: (slug: string, token: string) => `/${seg(slug)}/avaliar/${seg(token)}`,
   // painel
@@ -41,6 +43,8 @@ export const ROTAS = {
   configuracoesFuncionamento: '/painel/configuracoes/funcionamento',
   configuracoesFotos: '/painel/configuracoes/fotos',
   envioFotos: '/api/painel/fotos',
+  /** Download do QR code do salão da sessão (D-052): fora de /painel para não ser redirecionado pelo proxy. */
+  painelQr: (formato: 'png' | 'svg') => `/api/painel/qr/${formato}`,
   fotoPublica: (id: string) => `/api/fotos/${seg(id)}`,
   assinatura: '/painel/assinatura',
   assinaturaRetorno: '/painel/assinatura/retorno',
@@ -60,6 +64,8 @@ export const ROTAS = {
   devJornada: '/dev/jornada',
   devBloqueios: '/dev/bloqueios',
   devConfiguracoes: '/dev/configuracoes',
+  devConfiguracoesQr: (formato: 'png' | 'svg') => `/dev/configuracoes/qr/${formato}`,
+  devPrevia: '/dev/previa',
   devClientes: '/dev/clientes',
   devConsentimento: '/dev/consentimento',
   devAssinatura: '/dev/assinatura',
@@ -164,15 +170,17 @@ function primeiroSegmento(caminho: string): string {
   return caminho.split('/')[1] ?? '';
 }
 
+const COMECAM_PELO_SLUG: ReadonlySet<string> = new Set(['salaoPublico', 'previa', 'avaliar']);
+
 /**
  * Primeiros segmentos de todas as rotas (exceto /[slug]) + 'api' + '_next' (RN-15).
- * Para E1.1/E2.5 recusarem slugs de salão que colidiriam com uma rota. `salaoPublico` e `avaliar`
- * (D-032) começam pelo slug do salão, não por um segmento fixo: ficam de fora.
+ * Para E1.1/E2.5 recusarem slugs de salão que colidiriam com uma rota. `salaoPublico`, `previa`
+ * (D-052) e `avaliar` (D-032) começam pelo slug do salão, não por um segmento fixo: ficam de fora.
  */
 export const SEGMENTOS_RESERVADOS: ReadonlySet<string> = new Set(
   [
     ...Object.entries(ROTAS)
-      .filter(([chave]) => chave !== 'salaoPublico' && chave !== 'avaliar')
+      .filter(([chave]) => !COMECAM_PELO_SLUG.has(chave))
       .map(([, rota]) => (typeof rota === 'function' ? (rota as (x: string) => string)('x') : rota))
       .map(primeiroSegmento)
       .filter((s) => s !== ''),
