@@ -43,7 +43,7 @@ Cada salão possui uma URL pública identificada por um slug, gerado a partir do
 - A reserva feita pela página pública entra **confirmada** imediatamente, ocupa o horário e dispara a confirmação por WhatsApp.
 - Um agendamento registra o preço e a duração vigentes de cada serviço no momento da reserva, preservando o histórico quando o cadastro do serviço mudar. Cada serviço da reserva tem também profissional, horário e status próprios: a equipe remarca, cancela ou marca o status de um serviço sem mexer nos outros, e o gestor pode cancelar todos de uma vez.
 - Status do agendamento: `confirmado`, `cancelado`, `concluído` e `não compareceu`. A equipe marca concluído ou não compareceu após o horário.
-- A equipe pode criar reservas manualmente, remarcar e cancelar. A equipe pode fazer **encaixe** fora da jornada, fora do funcionamento do salão ou em horário bloqueado, desde que confirme um aviso explícito. Clientes solicitam mudanças diretamente ao salão; não há portal de cliente nesta versão.
+- A equipe pode criar reservas manualmente, remarcar e cancelar. A equipe pode fazer **encaixe** fora da jornada, fora do funcionamento do salão ou em horário bloqueado, desde que confirme um aviso explícito. A cliente pode **remarcar** a própria reserva por um link individual (outro dia, horário ou profissional, com os mesmos serviços, até 2 horas antes); cancelar e trocar serviços são pedidos diretamente ao salão. Não há portal de cliente nesta versão.
 - Nenhuma reserva ativa pode se sobrepor a outra do mesmo profissional, inclusive em encaixes e em tentativas concorrentes. A proteção final fica no banco de dados: constraint de exclusão do PostgreSQL (`btree_gist`, intervalo `tstzrange` por profissional, apenas para status ativos), criada por migração SQL. A interface também valida.
 - Datas são gravadas em UTC. A agenda e os horários públicos usam o fuso configurado para cada salão. O padrão inicial é `America/Sao_Paulo`.
 
@@ -90,7 +90,7 @@ Reativar o acesso quando o pagamento for regularizado. Permitir ao gestor consul
 Enviar mensagens automáticas pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e quatro modelos de mensagem aprovados:
 
 1. **Confirmação:** após salvar a reserva, uma única mensagem identificando salão, data e, para cada serviço, horário, serviço e profissional.
-2. **Remarcação:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva.
+2. **Remarcação:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva, ou quando a cliente remarca pelo link individual.
 3. **Cancelamento:** quando a equipe cancela um serviço da reserva ou todos de uma vez.
 4. **Convite de avaliação:** após a reserva ser marcada como concluída, com o link individual de avaliação, somente com o consentimento específico da cliente.
 

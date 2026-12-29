@@ -30,7 +30,14 @@ export type EntradaDisponibilidadePorServico = {
    * NaoEncontrado; inativo ou não vinculado ao serviço → aquele serviço sem profissionais.
    */
   profissionalPorServico?: Readonly<Record<string, string>>;
+  /** D-058: reserva que está sendo remarcada; os itens dela não ocupam. UUID; malformado → `calculo_invalido`. */
+  ignorarReservaId?: string;
+  /** D-058: duração gravada no item, no lugar da do cadastro. Inteiro 1..1440, chaves em `servicoIds`. */
+  duracaoMinPorServico?: Readonly<Record<string, number>>;
 };
+
+/** Ajuste da remarcação pelo link (D-058), repassado às consultas do fluxo público. */
+export type AjusteDaConsulta = Pick<EntradaDisponibilidadePorServico, 'ignorarReservaId' | 'duracaoMinPorServico'>;
 
 export type MotivoEntradaInvalida =
   | 'servicos_vazio'
@@ -41,7 +48,7 @@ export type MotivoEntradaInvalida =
   | 'periodo_longo'
   /** `escolhidos` com serviço fora de `servicoIds`, serviço repetido ou início inválido. */
   | 'escolhidos_invalidos'
-  /** `calcular` vazio ou com serviço fora de `servicoIds`; `profissionalPorServico` sem cobrir `calcular`. */
+  /** `calcular` vazio ou com serviço fora de `servicoIds`; `profissionalPorServico` sem cobrir `calcular`; ajuste da D-058 inválido. */
   | 'calculo_invalido';
 
 export type MotivoServicos = Extract<MotivoEntradaInvalida, 'servicos_vazio' | 'servicos_repetidos' | 'servicos_demais'>;

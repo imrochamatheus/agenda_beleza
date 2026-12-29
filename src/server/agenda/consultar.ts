@@ -40,6 +40,7 @@ function paraBloco(l: LinhaAgenda): BlocoDaAgenda {
     precoCentavos: l.precoCentavos,
     duracaoMin: l.duracaoMin,
     temFalhaDeMensagem: l.temFalhaDeMensagem,
+    remarcadaPeloLinkEm: l.remarcadaPeloLinkEm,
     posicao: l.posicao,
   };
 }
@@ -171,6 +172,7 @@ export async function lerReservaDaAgenda(ctx: TenantContext, id: unknown, agora:
     status: linha.status,
     origem: linha.origem,
     temFalhaDeMensagem: linha.temFalhaDeMensagem,
+    remarcadaPeloLinkEm: linha.remarcadaPeloLinkEm,
     itens,
     total: totalDoDetalhe(itens, linha.status, papel),
     temItemCancelado: itens.some((i) => i.status === 'cancelado'),

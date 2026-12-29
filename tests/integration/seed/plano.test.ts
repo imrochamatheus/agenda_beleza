@@ -6,13 +6,13 @@ import { partesLocais } from '@/server/tempo/fuso';
 
 import { SALAO_A } from '../../../prisma/seed/salao-a';
 import { SALAO_B } from '../../../prisma/seed/salao-b';
-import { salaoE2eReservas, salaoE2eSuspenso } from '../../../prisma/seed/complemento-e2e';
+import { salaoE2eRemarcar, salaoE2eReservas, salaoE2eSuspenso } from '../../../prisma/seed/complemento-e2e';
 import { planejar, sobreposicoes } from '../../../prisma/seed/plano';
 
 // D-036 CA-7 (parte pura) e fuso: o plano não depende do fuso do processo (rodar com TZ=UTC e TZ=America/Sao_Paulo).
 
 const AGORA = new Date('2026-11-21T15:30:00Z');
-const TODOS = [SALAO_A, SALAO_B, salaoE2eReservas(1), salaoE2eSuspenso()];
+const TODOS = [SALAO_A, SALAO_B, salaoE2eReservas(1), salaoE2eSuspenso(), salaoE2eRemarcar()];
 
 describe('plano do seed', () => {
   it.each(TODOS.map((s) => [s.slug, s] as const))('%s: telefones já normalizados e sem sobreposição', (_n, spec) => {

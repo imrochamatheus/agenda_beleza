@@ -84,6 +84,7 @@ describe('listarAgenda (D-050: um bloco por item)', () => {
       inicio: hora('09:30'),
       fim: hora('10:00'),
       temFalhaDeMensagem: false,
+      remarcadaPeloLinkEm: null,
       posicao: { n: 2, de: 2 },
     });
     expect(JSON.stringify(blocos)).not.toContain('+5511912340001');

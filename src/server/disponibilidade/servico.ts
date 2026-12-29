@@ -28,7 +28,7 @@ import type {
   EntradaDisponibilidadePorServico,
   ResultadoDisponibilidadePorServico,
 } from './tipos';
-import { validarCalculo, validarEntradaEstrutural, validarEscolhidos } from './validacao';
+import { validarAjuste, validarCalculo, validarEntradaEstrutural, validarEscolhidos } from './validacao';
 
 const MS_MIN = 60_000;
 
@@ -72,7 +72,8 @@ export async function consultarDisponibilidadePorServico(
   const invalida =
     validarEntradaEstrutural(entrada) ??
     validarEscolhidos(entrada.servicoIds, entrada.escolhidos) ??
-    validarCalculo(entrada.servicoIds, entrada.calcular, entrada.profissionalPorServico);
+    validarCalculo(entrada.servicoIds, entrada.calcular, entrada.profissionalPorServico) ??
+    validarAjuste(entrada.servicoIds, entrada);
   if (invalida !== null) {
     return { resultado: 'entrada_invalida', motivo: invalida };
   }
@@ -85,7 +86,10 @@ export async function consultarDisponibilidadePorServico(
   }
 
   // 2: serviços ofertáveis (todos os pedidos, inclusive os dos escolhidos).
-  const servicos = await leitor.servicosOfertaveis(ctx, entrada.servicoIds);
+  const ofertaveis = await leitor.servicosOfertaveis(ctx, entrada.servicoIds);
+  // D-058: a duração do snapshot troca a do cadastro aqui, uma vez; tudo abaixo usa o valor trocado.
+  const duracoes = entrada.duracaoMinPorServico;
+  const servicos = duracoes === undefined ? ofertaveis : ofertaveis.map((s) => ({ ...s, duracaoMin: duracoes[s.id] ?? s.duracaoMin }));
   const servicoPorId = new Map(servicos.map((s) => [s.id, s]));
   if (!entrada.servicoIds.every((id) => servicoPorId.has(id))) {
     return { resultado: 'servico_indisponivel' };
@@ -121,7 +125,7 @@ export async function consultarDisponibilidadePorServico(
     const [jornadas, bloqueios, ocupacoes] = await Promise.all([
       leitor.jornadas(ctx, uniao),
       leitor.bloqueios(ctx, uniao, periodo),
-      leitor.ocupacoes(ctx, uniao, periodo),
+      leitor.ocupacoes(ctx, uniao, periodo, entrada.ignorarReservaId),
     ]);
     bloqueiosDoSalao = bloqueios.filter((b) => b.profissionalId === null).map((b) => ({ inicio: b.inicio, fim: b.fim }));
     for (const id of uniao) {

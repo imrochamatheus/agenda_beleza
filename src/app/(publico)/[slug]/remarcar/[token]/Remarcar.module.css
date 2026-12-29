@@ -1,0 +1,92 @@
+/* Remarcar pelo link (D-058). Só tokens do tema; os cartões e as grades vêm de Salao.module.css. */
+.tela {
+  display: grid;
+  gap: var(--espaco-6);
+  min-width: 0;
+  max-width: 40rem;
+}
+
+.recado {
+  max-width: 32rem;
+}
+
+.tela h1,
+.tela h2,
+.tela h3,
+.tela p {
+  margin: 0;
+}
+
+.topo {
+  display: grid;
+  gap: var(--espaco-4);
+  min-width: 0;
+}
+
+.tela .ancora {
+  scroll-margin-block-start: var(--espaco-8);
+}
+
+.contato {
+  color: var(--cor-texto-suave);
+}
+
+.telefone,
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+}
+
+/* "Antes" e "Depois": empilhados no celular, lado a lado a partir de 48rem, com os topos alinhados. */
+.mudanca {
+  display: grid;
+  gap: var(--espaco-4);
+  min-width: 0;
+}
+
+.antes,
+.depois {
+  min-width: 0;
+  padding: var(--espaco-3);
+}
+
+.depois {
+  border-radius: var(--raio);
+  background: var(--cor-superficie-alt);
+}
+
+.enviar {
+  display: grid;
+}
+
+/* Link com a aparência do botão primário (o `LinkBotao` é do painel). */
+.ligar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  min-height: var(--alvo-minimo);
+  padding: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio);
+  background: var(--cor-primaria);
+  color: var(--cor-sobre-primaria);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.ligar:hover:not(:focus-visible) {
+  background: var(--cor-primaria-forte);
+}
+
+@media (min-width: 48rem) {
+  .mudanca {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .enviar {
+    justify-content: start;
+  }
+}

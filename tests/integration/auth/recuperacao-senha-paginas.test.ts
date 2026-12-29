@@ -351,6 +351,15 @@ describe('CA-18: Referrer-Policy por cabeçalho HTTP (next.config.ts)', () => {
           { key: 'X-Robots-Tag', value: 'noindex' },
         ],
       },
+      // D-058: a rota do link de remarcação, com o mesmo conjunto.
+      {
+        source: '/:slug/remarcar/:token',
+        headers: [
+          { key: 'Referrer-Policy', value: 'strict-origin' },
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
     ]);
     expect(JSON.stringify(regras)).not.toContain('no-referrer');
     expect(regras.map((r) => r.source)).not.toContain('/recuperar-senha');

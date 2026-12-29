@@ -129,4 +129,11 @@ describe('DetalheDaReserva', () => {
     render(<DetalheDaReserva reserva={d('demo-r2')} hrefVoltar="/x" mensagens={[]} />);
     expect(screen.getByText('Nenhuma mensagem de WhatsApp para esta reserva.')).toBeTruthy();
   });
+
+  it('remarcado pelo link: linha depois de "Origem", no fuso do salão; sem marca, a linha não existe (D-058)', () => {
+    const r = { ...d('demo-r9'), remarcadaPeloLinkEm: new Date('2027-01-11T21:42:00Z') };
+    render(<DetalheDaReserva reserva={r} hrefVoltar="/x" mensagens={[]} />);
+    expect(termos().slice(-2)).toEqual(['Origem', 'Remarcação']);
+    expect(screen.getByText('Remarcado pelo link em 11/01/2027 às 18:42')).toBeTruthy();
+  });
 });
