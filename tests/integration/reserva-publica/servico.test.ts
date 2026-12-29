@@ -300,7 +300,7 @@ describe('cliente anonimizada com o mesmo telefone', () => {
     const telefone = '(11) 98765-4321';
     expect((await reservar(entradaPublica(c, { telefone }))).resultado).toBe('confirmada');
     const antiga = await db().cliente.findFirstOrThrow({ where: { salaoId: c.s.salaoId, telefoneE164: '+5511987654321' } });
-    await db().cliente.update({ where: { id: antiga.id }, data: { nome: null, telefoneE164: null, anonimizadaEm: AGORA } });
+    await db().cliente.update({ where: { id: antiga.id }, data: { nome: null, telefoneE164: null, email: null, anonimizadaEm: AGORA } });
 
     expect((await reservar(entradaPublica(c, { telefone, inicio: sp(DIA, '11:00').toISOString() }))).resultado).toBe('confirmada');
     const nova = await db().cliente.findFirstOrThrow({ where: { salaoId: c.s.salaoId, telefoneE164: '+5511987654321' } });

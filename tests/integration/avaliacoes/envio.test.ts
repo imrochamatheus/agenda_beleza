@@ -103,7 +103,7 @@ describe('CA-4 e CA-5: link recusado de forma uniforme, nada gravado', () => {
 
     const anonima = await criarAvaliavel(c, s);
     const tAnonima = (await emitirLink(s, anonima.reservaId)).token;
-    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [anonima.clienteId]);
+    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [anonima.clienteId]);
 
     const deOutro = await criarAvaliavel(c, outro);
     const tOutro = (await emitirLink(outro, deOutro.reservaId)).token;

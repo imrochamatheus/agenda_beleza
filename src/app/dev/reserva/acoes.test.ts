@@ -21,6 +21,7 @@ function fd(sobre: Record<string, string> = {}): FormData {
     chave: CHAVE,
     nome: 'Maria',
     telefone: '(11) 98765-4321',
+    email: 'maria@x.com',
     consentimento_mensagens: 'on',
     'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
     ...sobre,
@@ -43,10 +44,10 @@ describe('demonstrarReservaAcao', () => {
     const anterior = estadoInicialReserva(CHAVE);
     const ok = await demonstrarReservaAcao(anterior, fd());
     expect(ok).toMatchObject({ status: 'confirmada', chave: CHAVE, resumo: { data: '2026-12-02', totalCentavos: 9000, itens: [{ servicoNome: 'Escova', profissionalNome: 'Ana' }] } });
-    const erro = await demonstrarReservaAcao(anterior, fd({ nome: 'M', telefone: '1', consentimento_mensagens: '' }));
+    const erro = await demonstrarReservaAcao(anterior, fd({ nome: 'M', telefone: '1', email: 'x', consentimento_mensagens: '' }));
     expect(erro.status).toBe('editando');
-    expect(Object.keys(erro.erros).sort()).toEqual(['mensagensReserva', 'nome', 'telefone']);
-    expect(erro.valores).toMatchObject({ nome: 'M', telefone: '1' });
+    expect(Object.keys(erro.erros).sort()).toEqual(['email', 'mensagensReserva', 'nome', 'telefone']);
+    expect(erro.valores).toMatchObject({ nome: 'M', telefone: '1', email: 'x' });
   });
 
   it('Turnstile: token inválido ou ausente recusa sem confirmar (CA-5, CA-10)', async () => {

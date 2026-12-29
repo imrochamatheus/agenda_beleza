@@ -68,6 +68,7 @@ describe('CA-10: edita nome e telefone preservando reservas, itens e mensagens',
           telefone: '+5521988887777',
           telefoneFormatado: '(21) 98888-7777',
           anonimizada: false,
+          email: null,
         },
       },
     });

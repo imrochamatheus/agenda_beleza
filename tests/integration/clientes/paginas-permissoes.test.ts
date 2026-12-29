@@ -170,7 +170,7 @@ describe('casca editarClienteAcao (CA-10, CA-11, CA-15)', () => {
       sucesso: MENSAGENS_CLIENTE.salva,
       erros: {},
       existente: null,
-      valores: { nome: 'Lia Souza', telefone: '(11) 96666-0002' },
+      valores: { nome: 'Lia Souza', telefone: '(11) 96666-0002', email: '' },
     });
     expect(estadoNext.revalidados).toEqual([ROTAS.clientes, ROTAS.cliente(id)]);
     expect(await linhaCliente(c, id)).toMatchObject({ nome: 'Lia Souza', telefone_e164: '+5511966660002' });
@@ -178,6 +178,19 @@ describe('casca editarClienteAcao (CA-10, CA-11, CA-15)', () => {
     const igual = await editarClienteAcao(estadoInicial({ nome: '', telefone: '' }), fd({ id, nome: 'Lia Souza', telefone: '(11) 96666-0002' }));
     expect(igual).toMatchObject({ sucesso: MENSAGENS_CLIENTE.semAlteracao, erros: {} });
     expect(estadoNext.revalidados).toEqual([]);
+  });
+
+  it('D-057: o gestor vê o e-mail no detalhe, apaga com o campo vazio, e o erro volta com o que foi digitado; a lista não o mostra', async () => {
+    const s = await criarSalaoCompleto({ cliente: { nome: 'Lia', telefoneE164: '+5511966660003' } });
+    await comoGestor(s);
+    const id = s.clientes.ativaId;
+    await c.query("UPDATE cliente SET email = 'lia@x.com' WHERE id = $1", [id]);
+    expect(await detalhe(id)).toMatch(/<input[^>]*name="email"[^>]*value="lia@x\.com"/);
+    expect(await lista()).not.toContain('lia@x.com');
+    const enviar = (email: string) => editarClienteAcao(estadoInicial({ nome: '', telefone: '' }), fd({ id, nome: 'Lia', telefone: '11966660003', email }));
+    expect(await enviar('lia@')).toMatchObject({ sucesso: null, erros: { email: MENSAGENS_CLIENTE.email }, valores: { email: 'lia@' } });
+    expect(await enviar('')).toMatchObject({ sucesso: MENSAGENS_CLIENTE.salva, valores: { email: '' } });
+    expect((await linhaCliente(c, id)).email).toBeNull();
   });
 
   it('inválido: erros juntos e valores digitados; salaoId de B descartado; nada gravado', async () => {

@@ -669,9 +669,9 @@ Entre com a gestora do salão A (seção 8.0) ou com um gestor criado em 11.1.
 ### 11.14 Clientes, consentimento e anonimização
 
 - **URL:** `$APP/painel/clientes?q=…&pagina=N`, `/<id>` e `/<id>/excluir`.
-- **Passos:** busque por parte do nome (acentos e maiúsculas não importam) ou do telefone. Edite o nome. Tente usar o telefone de outra cliente. Em "Excluir cliente", confirme.
-- **Esperado:** a cliente é única por salão + telefone E.164, e não existe tela "nova cliente": ela nasce na reserva. Depois da exclusão, o nome e o telefone ficam nulos, ela aparece como "Cliente removida", e as reservas e os consentimentos permanecem. Mensagens `pendente`/`falhou` passam a `cancelada_anonimizacao`. As avaliações dela perdem o nome e o comentário.
-- **Persistência:** `q "select nome, telefone_e164, anonimizada_em from cliente order by atualizado_em desc limit 3"`; consentimentos em `consentimento`, com finalidade, origem e versão.
+- **Passos:** busque por parte do nome (acentos e maiúsculas não importam) ou do telefone. Edite o nome. Preencha o e-mail (opcional) e salve; depois apague-o e salve de novo. Tente usar o telefone de outra cliente. Em "Excluir cliente", confirme.
+- **Esperado:** a cliente é única por salão + telefone E.164, e não existe tela "nova cliente": ela nasce na reserva. O e-mail aparece só no detalhe, nunca na lista nem na agenda. Depois da exclusão, o nome, o telefone e o e-mail ficam nulos, ela aparece como "Cliente removida", e as reservas e os consentimentos permanecem. Mensagens `pendente`/`falhou` passam a `cancelada_anonimizacao`. As avaliações dela perdem o nome e o comentário.
+- **Persistência:** `q "select nome, telefone_e164, email, anonimizada_em from cliente order by atualizado_em desc limit 3"`; consentimentos em `consentimento`, com finalidade, origem e versão.
 - **Evidência:** `src/server/clientes/`, `src/server/consentimento/`, `tests/integration/clientes/`, `tests/integration/consentimento/`.
 
 ### 11.15 Assinatura e checkout simulado

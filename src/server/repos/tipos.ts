@@ -87,7 +87,7 @@ export type ReservaBloqueanteDTO = {
   servicos: string[];
 };
 
-/** Anonimizada: nome e telefone nulos e anonimizadaEm preenchido (a UI mostra "cliente removida"). */
+/** Sem e-mail de propósito (D-057): serve a lista, a busca e o contato. Anonimizada: nome e telefone nulos e anonimizadaEm preenchido (a UI mostra "cliente removida"). */
 export type ClienteDTO = {
   id: string;
   nome: string | null;
@@ -96,6 +96,9 @@ export type ClienteDTO = {
   criadoEm: Date;
   atualizadoEm: Date;
 };
+
+/** Cadastro completo, só para a tela do gestor (D-057). Anonimizada: `email` nulo. */
+export type ClienteCadastroDTO = ClienteDTO & { email: string | null };
 
 /** Linha de consentimento (D-023): finalidade, origem, versão aceita e instante UTC. */
 export type ConsentimentoDTO = {

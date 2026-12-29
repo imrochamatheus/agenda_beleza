@@ -242,7 +242,7 @@ describe('CA-3, CA-5, CA-8: mensagens', () => {
     // e, mesmo que uma falhou sobrevivesse (anonimização feita por fora), o reenvio recusa pela cliente
     const k2 = await clienteComReserva(a);
     const sobra = await criarMensagem({ salaoId: a.salaoId, reservaId: k2.reservaId, estado: 'falhou', erroCodigo: 'erro_x' });
-    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [k2.id]);
+    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [k2.id]);
     expect(await reenviarMensagem(ctxDoGestor(a), sobra, AGORA, { enfileirar })).toMatchObject({ resultado: 'recusada', motivo: 'cliente_anonimizada' });
     expect(enfileirar).not.toHaveBeenCalled();
   });

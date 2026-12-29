@@ -134,7 +134,7 @@ describe('vigência, consentimento e anonimização no envio (CA-10, CA-14, CA-2
   });
 
   it.each([
-    ['2026-12-30-provisorio', 'enviada'],
+    ['2026-12-31-provisorio', 'enviada'],
     ['2027-03-01', 'enviada'],
     ['2026-12-29-provisorio', 'nao_enviada'],
     ['versao-de-teste', 'nao_enviada'],

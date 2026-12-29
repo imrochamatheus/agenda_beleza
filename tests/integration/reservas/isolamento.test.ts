@@ -82,8 +82,8 @@ describe('CA-13: clientes por salão', () => {
     const a = await criarCenarioReserva();
     const b = await criarCenarioReserva();
     const telefone = telefoneNovo();
-    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { cliente: { nome: 'Ana', telefone } }));
-    const rb = await criarReserva(b.ctxSistema, entradaReserva(b, { cliente: { nome: 'Ana', telefone } }));
+    const ra = await criarReserva(a.ctxSistema, entradaReserva(a, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
+    const rb = await criarReserva(b.ctxSistema, entradaReserva(b, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
     expect([ra.resultado, rb.resultado]).toEqual(['criada', 'criada']);
     if (ra.resultado !== 'criada' || rb.resultado !== 'criada') return;
     expect(ra.reserva.clienteId).not.toBe(rb.reserva.clienteId);

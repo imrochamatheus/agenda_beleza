@@ -1,8 +1,9 @@
+import { esquemaEmail } from '@/lib/email';
 import { slugBase } from '@/lib/slug';
 import { normalizarNome } from '@/lib/texto';
 import { criarSalaoComGestor, emailJaCadastrado } from '@/server/repos/cadastro';
 
-import { enviarLinkDeConfirmacao, esquemaEmail, novoTokenDeConfirmacao, registrarLog } from './confirmacao-email';
+import { enviarLinkDeConfirmacao, novoTokenDeConfirmacao, registrarLog } from './confirmacao-email';
 import type { DepsConfirmacao } from './confirmacao-email';
 import { gerarHashSenha } from './senha';
 

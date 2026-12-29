@@ -30,7 +30,7 @@ describe('CA-5: mesma chave', () => {
     const cen = await criarCenarioReserva();
     const antes = await contarLinhas(cen.s.salaoId);
     const chaveRequisicao = randomUUID();
-    const sobre = { chaveRequisicao, cliente: { nome: 'Ana', telefone: telefoneNovo() } };
+    const sobre = { chaveRequisicao, cliente: { nome: 'Ana', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' } };
     const a = await dispara(cen, sobre);
     const b = await dispara(cen, sobre);
     expect(a.resultado).toBe('criada');
@@ -42,7 +42,7 @@ describe('CA-5: mesma chave', () => {
 
   it('em paralelo (2): uma criada e uma repetida, mesmo id', async () => {
     const cen = await criarCenarioReserva();
-    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo() } };
+    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' } };
     const rs = await Promise.all([dispara(cen, sobre), dispara(cen, sobre)]);
     expect(rs.map((r) => r.resultado).sort()).toEqual(['criada', 'repetida']);
     expect(idDe(rs[0])).toBe(idDe(rs[1]));
@@ -51,7 +51,7 @@ describe('CA-5: mesma chave', () => {
 
   it('sem chave os envios iguais não são deduplicados: o segundo é horario_indisponivel', async () => {
     const cen = await criarCenarioReserva();
-    const sobre = { cliente: { nome: 'Ana', telefone: telefoneNovo() } };
+    const sobre = { cliente: { nome: 'Ana', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' } };
     expect((await dispara(cen, sobre)).resultado).toBe('criada');
     expect(await dispara(cen, sobre)).toEqual(revalidacao());
   });
@@ -97,7 +97,7 @@ describe('CA-24: 10 requisições com a mesma chave em paralelo', () => {
   it('1 criada, 9 repetidas, todas com o mesmo id; 1 reserva, nenhuma mensagem', async () => {
     const cen = await criarCenarioReserva();
     const antes = await contarLinhas(cen.s.salaoId);
-    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo() } };
+    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' } };
     const rs = await Promise.all(Array.from({ length: 10 }, () => dispara(cen, sobre)));
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     expect(rs.filter((r) => r.resultado === 'repetida')).toHaveLength(9);
@@ -113,7 +113,7 @@ describe('D-050 CA-11 (RN-14): a chave identifica a reserva inteira com N itens'
     const cen = await criarCenarioReserva();
     await jornadaDaBia(cen);
     const antes = await contarLinhas(cen.s.salaoId);
-    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo() }, itens: doisItens(cen) };
+    const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' }, itens: doisItens(cen) };
     const rs = await Promise.all(Array.from({ length: 10 }, () => dispara(cen, sobre)));
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     expect(rs.filter((r) => r.resultado === 'repetida')).toHaveLength(9);

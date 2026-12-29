@@ -56,7 +56,7 @@ describe('CA-14: 10 encaixes paralelos na mesma profissional', () => {
     const equipe = criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00')), AGORA);
     const publica = criarReserva(
       c.ctxSistema,
-      entradaReserva(c, { itens: [{ servicoId: c.A, profissionalId: c.ana, inicio: sp(DIA, '10:00') }], cliente: { nome: 'Pública', telefone: telefoneNovo() }, chaveRequisicao: randomUUID() }),
+      entradaReserva(c, { itens: [{ servicoId: c.A, profissionalId: c.ana, inicio: sp(DIA, '10:00') }], cliente: { nome: 'Pública', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' }, chaveRequisicao: randomUUID() }),
     );
     const rs = await Promise.all([equipe, publica]);
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);

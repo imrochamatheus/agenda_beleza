@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial, hrefDaLista, idDoCampo, lerFormularioCliente } from './estado';
 
 describe('estado do formulário de cliente', () => {
-  it('lê só id, nome e telefone; ignora extras (salaoId) e arquivos; ausentes viram ""', () => {
+  it('lê só id, nome, telefone e e-mail; ignora extras (salaoId) e arquivos; ausentes viram ""', () => {
     const fd = new FormData();
     fd.set('id', 'abc');
     fd.set('nome', 'Ana');
@@ -17,6 +17,18 @@ describe('estado do formulário de cliente', () => {
     const vazio = new FormData();
     vazio.set('nome', new Blob(['x']), 'n.txt');
     expect(lerFormularioCliente(vazio).entrada).toEqual({ id: '', nome: '', telefone: '' });
+  });
+
+  it('D-057: e-mail ausente do POST fica undefined (mantém o guardado); presente e vazio vira "" (apaga); eco em 320', () => {
+    const fd = new FormData();
+    fd.set('nome', 'Ana');
+    const antigo = lerFormularioCliente(fd);
+    expect([antigo.entrada.email, antigo.valores.email]).toEqual([undefined, undefined]);
+    fd.set('email', '');
+    expect([lerFormularioCliente(fd).entrada.email, lerFormularioCliente(fd).valores.email]).toEqual(['', '']);
+    fd.set('email', 'e'.repeat(500));
+    expect(lerFormularioCliente(fd).entrada.email).toHaveLength(500);
+    expect(lerFormularioCliente(fd).valores.email).toHaveLength(320);
   });
 
   it('o eco dos valores é cortado; a entrada segue inteira para o servidor', () => {

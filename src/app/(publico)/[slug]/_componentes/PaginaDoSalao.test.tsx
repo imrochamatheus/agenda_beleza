@@ -427,7 +427,7 @@ describe('PaginaDoSalao: passos', () => {
       (e) => e.textContent?.trim() || (e as HTMLInputElement).name,
     );
     const nome = focaveis.indexOf('nome');
-    expect(focaveis.slice(nome - 3, nome + 2)).toEqual(['Alterar Corte (09:00 com Ana)', 'Alterar Escova (10:00 com Bia)', 'Alterar serviços', 'nome', 'telefone']);
+    expect(focaveis.slice(nome - 3, nome + 3)).toEqual(['Alterar Corte (09:00 com Ana)', 'Alterar Escova (10:00 com Bia)', 'Alterar serviços', 'nome', 'telefone', 'email']);
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeTruthy();
     expect(estadoInicialReserva('x').status).toBe('editando');

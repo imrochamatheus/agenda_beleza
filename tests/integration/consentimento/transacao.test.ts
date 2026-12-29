@@ -76,7 +76,7 @@ describe('CA-12: atomicidade com a transação do chamador', () => {
 
   it('transação confirmada: linhas e cliente aparecem juntas', async () => {
     const clienteId = await emTransacao(async (r) => {
-      const { cliente } = await r.clientes.upsert(ctxPublico(s), { nome: 'Nova Juntas', telefoneE164: '+5511955550001' });
+      const { cliente } = await r.clientes.upsert(ctxPublico(s), { nome: 'Nova Juntas', telefoneE164: '+5511955550001', email: null });
       const res = await registrarConsentimentoDaReserva(ctxPublico(s), { clienteId: cliente.id, aceites, origem: 'publico', agora: AGORA }, r);
       expect(res.ok).toBe(true);
       return cliente.id;

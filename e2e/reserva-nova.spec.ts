@@ -97,6 +97,10 @@ test.describe('CA-36: reserva manual de 3 serviços com o teclado', () => {
     await page.keyboard.type('Maria Souza');
     await tabAte(page, page.getByLabel('Telefone (WhatsApp)'));
     await page.keyboard.type('11912345678');
+    // D-057: o e-mail opcional vem logo depois do telefone.
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).toBeFocused();
+    await page.keyboard.type('maria@exemplo.example');
     await verificar(page, 'nova reserva com 3 linhas');
     // Critério 24: Enter num campo de texto registra (botão padrão oculto), nunca adiciona nem remove linha.
     await page.keyboard.press('Enter');
@@ -111,6 +115,7 @@ test.describe('CA-36: reserva manual de 3 serviços com o teclado', () => {
     await expect(linha(page, 3)).toBeVisible();
     await expect(linha(page, 4)).toHaveCount(0);
     await expect(page.getByLabel('Nome da cliente')).toHaveValue('Maria Souza');
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).toHaveValue('maria@exemplo.example');
     await expect(linha(page, 2).getByRole('textbox', { name: /Hora/ })).toHaveValue('19:00');
     await expect(page.getByRole('checkbox', { name: /Confirmo o encaixe/ })).toHaveCount(1);
     await verificar(page, 'aviso de encaixe');
@@ -149,6 +154,8 @@ test.describe('CA-36: reserva manual de 3 serviços com o teclado', () => {
     await expect(resumo).toBeFocused();
     await expect(resumo).toContainText('Nome da cliente');
     await expect(page.getByLabel('Nome da cliente')).toHaveAttribute('aria-invalid', 'true');
+    // D-057 CA-13: em branco não é erro para a equipe.
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).not.toHaveAttribute('aria-invalid', 'true');
     await verificar(page, 'erros');
     await resumo.getByRole('link', { name: /Nome da cliente/ }).click();
     await expect(page).toHaveURL(/#reserva-nome$/);

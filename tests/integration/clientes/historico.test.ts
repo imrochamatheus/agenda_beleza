@@ -188,7 +188,7 @@ describe('CA-4 / CA-7: escopo e anonimizada', () => {
       itens: [{ servicoId: s.servicos.ativos[1], precoCentavos: 5500, duracaoMin: 30 }],
     });
     const d = await obter(ctxDoGestor(s), s.clientes.anonimizadaId);
-    expect(d.cliente).toEqual({ id: s.clientes.anonimizadaId, nome: null, telefone: null, telefoneFormatado: null, anonimizada: true });
+    expect(d.cliente).toEqual({ id: s.clientes.anonimizadaId, nome: null, telefone: null, telefoneFormatado: null, email: null, anonimizada: true });
     expect(d.totalReservas).toBe(1);
     expect(d.historico[0]).toMatchObject({ status: 'Concluído', precoTotal: 'R$\u00a055,00' });
   });

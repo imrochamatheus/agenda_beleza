@@ -53,7 +53,7 @@ describe('CA-2: 10 requisições, mesmo telefone, chaves distintas', () => {
     const antes = await contarLinhas(cen.s.salaoId);
     const telefone = telefoneNovo();
     const rs = await Promise.all(
-      Array.from({ length: 10 }, () => dispara(cen, { cliente: { nome: 'Ana', telefone }, chaveRequisicao: randomUUID() })),
+      Array.from({ length: 10 }, () => dispara(cen, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, chaveRequisicao: randomUUID() })),
     );
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     const outras = rs.filter((r) => r.resultado !== 'criada');
@@ -71,7 +71,7 @@ describe('CA-2: 10 requisições, mesmo telefone, chaves distintas', () => {
     const antes = await contarLinhas(cen.s.salaoId);
     const telefone = telefoneNovo();
     const rs = await Promise.all(
-      Array.from({ length: 10 }, (_, i) => dispara(cen, { cliente: { nome: 'Ana', telefone }, ...um(cen, sp(DIA, `${String(9 + i).padStart(2, '0')}:00`)) })),
+      Array.from({ length: 10 }, (_, i) => dispara(cen, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, ...um(cen, sp(DIA, `${String(9 + i).padStart(2, '0')}:00`)) })),
     );
     expect(rs.map((r) => r.resultado)).toEqual(Array(10).fill('criada'));
     const depois = await contarLinhas(cen.s.salaoId);
@@ -265,7 +265,7 @@ describe('CA-15: travas FOR SHARE × gravações concorrentes', () => {
       const telefone = telefoneNovo();
       const cliente = await db().cliente.create({ data: { salaoId: cen.s.salaoId, nome: 'Bia', telefoneE164: telefone }, select: { id: true } });
       const [r, e] = await Promise.all([
-        dispara(cen, { cliente: { nome: 'Bia', telefone } }),
+        dispara(cen, { cliente: { nome: 'Bia', telefone, email: 'cliente.teste@exemplo.example' } }),
         editarCliente(cen.ctxEquipe, { id: cliente.id, nome: 'Bia', telefone: telefoneNovo() }),
       ]);
       expect(r.resultado).toBe('criada');
@@ -278,8 +278,8 @@ describe('CA-15: travas FOR SHARE × gravações concorrentes', () => {
     const antes = await contarLinhas(cen.s.salaoId);
     const telefone = telefoneNovo();
     const rs = await Promise.all([
-      dispara(cen, { cliente: { nome: 'Ana', telefone }, ...um(cen, sp(DIA, '10:00')) }),
-      dispara(cen, { cliente: { nome: 'Ana', telefone }, ...um(cen, sp(DIA, '14:00')) }),
+      dispara(cen, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, ...um(cen, sp(DIA, '10:00')) }),
+      dispara(cen, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, ...um(cen, sp(DIA, '14:00')) }),
     ]);
     expect(rs.map((r) => r.resultado)).toEqual(['criada', 'criada']);
     expect(await contarLinhas(cen.s.salaoId)).toMatchObject({ reserva: 2, cliente: antes.cliente + 1 });

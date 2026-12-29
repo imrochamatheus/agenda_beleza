@@ -68,7 +68,7 @@ export async function criarComItens(
     c.ctxEquipe,
     {
       itens: itens.map((i) => ({ servicoId: i.servicoId ?? c.A, profissionalId: i.profissionalId ?? c.ana, inicio: sp(i.data ?? DIA, i.hora) })),
-      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo() },
+      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' },
       aceites: { mensagensReserva: o.mensagens ?? true, conviteAvaliacao: o.convite ?? false },
       modo: 'encaixe',
       agora: AGORA,
@@ -76,9 +76,8 @@ export async function criarComItens(
     { decidirEncaixe: criarDecisorDeEncaixe(true), consentimentoOpcional: true },
   );
   if (r.resultado !== 'criada') throw new Error(`reserva de apoio não criada: ${r.resultado}`);
-  if (o.email !== null) {
-    await db().cliente.updateMany({ where: { reservas: { some: { id: r.reserva.id } } }, data: { email: o.email ?? `${r.reserva.id}@exemplo.test` } });
-  }
+  // `email: null` limpa o endereço que a entrada pública exige.
+  await db().cliente.updateMany({ where: { reservas: { some: { id: r.reserva.id } } }, data: { email: o.email === null ? null : (o.email ?? `${r.reserva.id}@exemplo.test`) } });
   const porServico = new Map(r.reserva.itens.map((i) => [i.servicoId.toLowerCase(), i.id]));
   return { id: r.reserva.id, itens: itens.map((i) => porServico.get((i.servicoId ?? c.A).toLowerCase())!) };
 }

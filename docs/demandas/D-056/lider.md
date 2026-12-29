@@ -53,3 +53,5 @@ Matheus: "lembrete pelo whatsapp, avaliação por e-mail [...] e confirmação n
 - **C-10, painel:** rótulos dizem o canal quando ajudar ("Lembrete enviado por WhatsApp"); textos fixos "por WhatsApp" e o título da seção deixam de valer para tudo. Só texto: web-designer dispensado.
 - **C-11, e-mail da cliente** vem da D-057 (campo em `cliente`). Este branch passa a se apoiar no dela.
 - **Furos do design-2, decididos:** (1) manter L-5 (quem marca com menos de 27 h não recebe lembrete); levar a Matheus. (2) Consentimento diz "por WhatsApp ou e-mail" para o lembrete. (3) Aceites antigos: aceito, o produto ainda não foi publicado. (4) Autenticação SMTP recusada é temporária no pipeline. (5) Hash refeito depois do rebase.
+- **Junção com a D-057 (PR 119):** versão dos termos passa a `2026-12-31-provisorio` e `VERSAO_COM_LEMBRETE` a `2026-12-31`, porque a D-057 usou a 30. A migração temporária saiu.
+- **E-5 revisto:** o link de remarcação vai só no lembrete por WhatsApp. O e-mail não é verificado e quem souber o telefone pode trocá-lo; ele não pode levar um link que altera a reserva.

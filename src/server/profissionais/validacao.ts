@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { normalizarNome } from '@/lib/texto';
-import { esquemaEmail } from '@/server/auth/confirmacao-email';
+import { normalizarEmailOpcional } from '@/lib/email';
 
 import { MENSAGENS_PROFISSIONAL } from './tipos';
 import type { ErrosProfissional } from './tipos';
@@ -18,23 +18,6 @@ export type DadosProfissional = { nome: string; email: string | null };
 
 /** Só `nome` e `email` (opcional); qualquer outro campo, ou um valor que não é objeto, é recusado. */
 const esquemaEntrada = z.strictObject({ nome: z.unknown(), email: z.unknown().optional() });
-
-/** Ausente, null, '' ou só espaços → null (sem e-mail). */
-function ehEmailVazio(v: unknown): boolean {
-  return v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
-}
-
-/**
- * E-mail opcional normalizado: vazio → null; senão `esquemaEmail` (trim, minúsculas, até 254
- * caracteres, formato). `undefined` = inválido.
- */
-export function normalizarEmailOpcional(v: unknown): string | null | undefined {
-  if (ehEmailVazio(v)) {
-    return null;
-  }
-  const r = esquemaEmail.safeParse(v);
-  return r.success ? r.data : undefined;
-}
 
 /** RN-9. Todos os erros juntos. */
 export function validarDadosProfissional(

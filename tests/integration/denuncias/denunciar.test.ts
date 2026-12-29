@@ -124,7 +124,7 @@ describe('CA-5: resposta uniforme sem gravar', () => {
     const doA = await criarAvaliacao(c, a);
     const cancelada = await criarAvaliacao(c, a, { status: 'cancelado' });
     const anonimizada = await criarAvaliacao(c, a);
-    await c.query(`UPDATE cliente SET anonimizada_em = now(), nome = NULL, telefone_e164 = NULL WHERE id = $1`, [anonimizada.clienteId]);
+    await c.query(`UPDATE cliente SET anonimizada_em = now(), nome = NULL, telefone_e164 = NULL, email = NULL WHERE id = $1`, [anonimizada.clienteId]);
     const alvos: [string, ReturnType<typeof ctxPublico>][] = [
       [retirada.avaliacaoId, ctxPublico(a)],
       [doA.avaliacaoId, ctxPublico(b)],

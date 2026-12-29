@@ -68,7 +68,7 @@ function sair(saida: SaidaInterna): never {
 }
 
 function registrar(dados: Record<string, unknown>): void {
-  // RN-21: só ids e enumerados; nunca nome, telefone, chave, aceites nem mensagem do banco.
+  // RN-21: só ids e enumerados; nunca nome, telefone, e-mail, chave, aceites nem mensagem do banco.
   console.info(JSON.stringify({ evento: 'reserva.criar', ...dados }));
 }
 
@@ -247,7 +247,8 @@ export async function criarReserva(
       }
 
       // 8. Cliente → limite (E4.2) → reserva → itens → consentimento.
-      const cliente = await upsertCliente(ctx, { nome: entrada.cliente.nome, telefone: entrada.cliente.telefone }, r);
+      const { nome, telefone, email } = entrada.cliente;
+      const cliente = await upsertCliente(ctx, { nome, telefone, email }, r);
       if (cliente.resultado !== 'ok') throw new Error('upsert da cliente recusou uma entrada já validada');
       const clienteId = cliente.cliente.id;
 

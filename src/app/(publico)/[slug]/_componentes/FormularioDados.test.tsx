@@ -29,7 +29,7 @@ const base = (o: Partial<EstadoReserva>): EstadoReserva => ({
   status: 'editando',
   mensagem: null,
   erros: {},
-  valores: { nome: 'Maria', telefone: '123', mensagensReserva: true, conviteAvaliacao: true },
+  valores: { nome: 'Maria', telefone: '123', email: 'maria@x.com', mensagensReserva: true, conviteAvaliacao: true },
   chave: CHAVE,
   resumo: null,
   repetida: false,
@@ -71,9 +71,13 @@ describe('FormularioDados (CA-7, CA-8, CA-10)', () => {
   });
 
   it('erros por campo, valores preservados e o foco no aviso geral', async () => {
-    await enviar(base({ mensagem: 'Revise.', erros: { nome: 'Nome curto.', telefone: 'Telefone inválido.', mensagensReserva: 'Aceite.' } }));
+    await enviar(base({ mensagem: 'Revise.', erros: { nome: 'Nome curto.', telefone: 'Telefone inválido.', email: 'E-mail inválido.', mensagensReserva: 'Aceite.' } }));
     expect(await screen.findByText('Nome curto.')).toBeTruthy();
     expect(screen.getByText('Telefone inválido.')).toBeTruthy();
+    const email = screen.getByRole('textbox', { name: /^E-mail/ }) as HTMLInputElement;
+    expect([email.name, email.type, email.autocomplete, email.maxLength, email.value]).toEqual(['email', 'email', 'email', 254, 'maria@x.com']);
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(email.getAttribute('aria-describedby')!.split(' ').pop()!)!.textContent).toContain('E-mail inválido.');
     expect((screen.getByRole('textbox', { name: /Nome/ }) as HTMLInputElement).value).toBe('Maria');
     expect((screen.getByRole('textbox', { name: /Telefone/ }) as HTMLInputElement).value).toBe('123');
     expect(screen.getByRole('alert').textContent).toContain('Revise.');
@@ -189,6 +193,8 @@ describe('FormularioDados: reescolha por item (CA-10, web-design §5.6)', () => 
     expect(radios.map((r) => r.value)).toEqual([valorDoItem(BIA, H('10:45')), valorDoItem(BIA, NOVO), valorDoItem(CARLA, H('12:00'))]);
 
     // Dados preservados; reenvio leva os itens mantidos, o novo horário e o índice reaberto.
+    const email = screen.getByRole('textbox', { name: /^E-mail/ }) as HTMLInputElement;
+    expect([email.name, email.type, email.autocomplete, email.maxLength, email.value]).toEqual(['email', 'email', 'email', 254, 'maria@x.com']);
     expect((screen.getByRole('textbox', { name: /Nome/ }) as HTMLInputElement).value).toBe('Maria');
     expect((screen.getByRole('checkbox', { name: /lembrete do meu horário/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(radios[1]);

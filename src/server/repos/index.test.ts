@@ -136,7 +136,7 @@ describe('repositórios de tenant sem consultar o banco', () => {
         r.clientes.buscarPorId(c, ID),
         r.clientes.listar(c),
         r.clientes.renomear(c, ID, 'x'),
-        r.clientes.upsert(c, { nome: 'x', telefoneE164: '+5511987654321' }),
+        r.clientes.upsert(c, { nome: 'x', telefoneE164: '+5511987654321', email: null }),
         r.clientes.buscar(c, { nome: '', digitos: null, pagina: 1 }),
         r.clientes.atualizar(c, ID, { nome: 'x', telefoneE164: '+5511987654321' }),
         r.clientes.buscarPorTelefone(c, '+5511987654321'),

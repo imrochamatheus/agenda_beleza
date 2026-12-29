@@ -94,7 +94,7 @@ describe('gerador do link (CA-2, RN-2, RN-3, RN-5)', () => {
     const s = await salaoNovo();
     const outro = await salaoNovo();
     const anon = await criarAvaliavel(c, s);
-    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [anon.clienteId]);
+    await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [anon.clienteId]);
     await expect(gerador()(ctxSistema(s), anon.reservaId)).rejects.toThrow();
     const doOutro = await criarAvaliavel(c, outro);
     await expect(gerador()(ctxSistema(s), doOutro.reservaId)).rejects.toThrow();

@@ -28,6 +28,7 @@ const valores: ValoresReservaManual = valoresVazios({
   ],
   nome: 'Ana',
   telefone: '11 91234-5678',
+  email: 'ana@x.com',
   mensagens: true,
   confirmarEncaixe: true,
 });
@@ -53,7 +54,7 @@ describe('lerFormularioReservaManual', () => {
       'item-1-servico': 'a', 'item-1-profissional': 'p1', 'item-1-hora': '09:00',
       'item-2-servico': 'b', 'item-2-profissional': 'p2', 'item-2-hora': '10:00',
       'item-3-servico': 'ignorado',
-      nome: 'Ana', telefone: '1', consentimento_mensagens: 'on', confirmarEncaixe: 'sim', chave: 'k', estranho: 'x',
+      nome: 'Ana', telefone: '1', email: 'ana@x.com', consentimento_mensagens: 'on', confirmarEncaixe: 'sim', chave: 'k', estranho: 'x',
     });
     const { entrada, valores: v, chave, linha } = lerFormularioReservaManual(fd);
     expect(entrada).toEqual({
@@ -62,7 +63,7 @@ describe('lerFormularioReservaManual', () => {
         { servicoId: 'a', profissionalId: 'p1', hora: '09:00' },
         { servicoId: 'b', profissionalId: 'p2', hora: '10:00' },
       ],
-      nome: 'Ana', telefone: '1', aceites: { mensagensReserva: 'on' }, confirmarEncaixe: 'sim', chaveRequisicao: 'k',
+      nome: 'Ana', telefone: '1', email: 'ana@x.com', aceites: { mensagensReserva: 'on' }, confirmarEncaixe: 'sim', chaveRequisicao: 'k',
     });
     expect(v.itens).toHaveLength(2);
     expect(v.mensagens).toBe(true);
@@ -93,11 +94,13 @@ describe('lerFormularioReservaManual', () => {
     expect(vazio.entrada.chaveRequisicao).toBeNull();
     expect(vazio.entrada.aceites).toEqual({ mensagensReserva: null });
     expect(vazio.valores.itens).toEqual([{ servicoId: '', profissionalId: '', hora: '' }]);
-    const fd = formulario({ nome: 'n'.repeat(500), telefone: '9'.repeat(500), 'item-1-hora': '123456', 'item-1-servico': 'x'.repeat(90) });
+    const fd = formulario({ nome: 'n'.repeat(500), telefone: '9'.repeat(500), email: 'e'.repeat(500), 'item-1-hora': '123456', 'item-1-servico': 'x'.repeat(90) });
     fd.set('data', new File(['x'], 'x.txt'));
     const { valores: v, entrada } = lerFormularioReservaManual(fd);
     expect(v.nome).toHaveLength(100);
     expect(v.telefone).toHaveLength(30);
+    // 320 > 254: um e-mail longo demais continua longo demais no reenvio.
+    expect(v.email).toHaveLength(320);
     expect(v.itens[0].hora).toBe('12345');
     expect(v.itens[0].servicoId).toHaveLength(40);
     expect(entrada.data).toBe('');
@@ -108,7 +111,7 @@ describe('aplicarLinha (sem gravar, CA-36)', () => {
   it('adicionar: uma linha vazia a mais, tudo preservado, status e foco na nova linha; confirmação desmarcada', () => {
     const e = aplicarLinha(valores, 'k', { tipo: 'adicionar' });
     expect(e.valores.itens).toEqual([...valores.itens, { servicoId: '', profissionalId: '', hora: '' }]);
-    expect(e.valores).toMatchObject({ data: '2026-12-01', nome: 'Ana', telefone: '11 91234-5678', mensagens: true, confirmarEncaixe: false });
+    expect(e.valores).toMatchObject({ data: '2026-12-01', nome: 'Ana', telefone: '11 91234-5678', email: 'ana@x.com', mensagens: true, confirmarEncaixe: false });
     expect(e.statusLinha).toBe('Linha de serviço adicionada.');
     expect(e.foco).toBe(3);
     expect(e.chave).toBe('k');
@@ -198,12 +201,12 @@ describe('paraEstado', () => {
     const a = paraEstado(
       {
         resultado: 'invalido',
-        erros: { data: 'd', itens: 'q', nome: 'n', telefone: 't', porItem: { 1: { servico: 's', profissional: 'p', inicio: 'i' }, 2: {} } },
+        erros: { data: 'd', itens: 'q', nome: 'n', telefone: 't', email: 'e', porItem: { 1: { servico: 's', profissional: 'p', inicio: 'i' }, 2: {} } },
       },
       valores,
       P,
     );
-    expect(a.erros).toEqual({ data: 'd', itens: 'q', nome: 'n', telefone: 't' });
+    expect(a.erros).toEqual({ data: 'd', itens: 'q', nome: 'n', telefone: 't', email: 'e' });
     expect(a.errosPorLinha).toEqual({ 1: { servico: 's', profissional: 'p', hora: 'i' }, 2: {} });
     expect(a.mensagem).toBeNull();
     expect(paraEstado({ resultado: 'invalido', erros: { chave: 'c' } }, valores, P).mensagem).toBe('c');

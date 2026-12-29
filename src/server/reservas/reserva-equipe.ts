@@ -113,12 +113,12 @@ export type FormularioValidado =
 /**
  * Validação PURA do formulário (sem banco; também usada pela vitrine `/dev/reserva-nova`): quantidade (1..10),
  * data, serviço/profissional/hora de cada item, serviço repetido ("Este serviço já está no Serviço n") e
- * cliente (nome e telefone). Ids em minúsculas; não confere se existem.
+ * cliente (nome, telefone e e-mail opcional). Ids em minúsculas; não confere se existem.
  */
 export function validarFormularioDaEquipe(e: EntradaReservaEquipe): FormularioValidado {
   const itens = lerItens(e?.itens);
   const erros: ErrosReservaEquipe = {};
-  const cliente = validarEntradaCliente({ nome: e?.nome, telefone: e?.telefone });
+  const cliente = validarEntradaCliente({ nome: e?.nome, telefone: e?.telefone, email: e?.email }, 'opcional');
   if (!cliente.ok) Object.assign(erros, cliente.erros);
   if (itens.length === 0 || itens.length > MAXIMO_ITENS_EQUIPE) erros.itens = MENSAGENS_FORMULARIO_EQUIPE.quantidade;
   const data = lerData(e?.data);
@@ -190,7 +190,7 @@ export async function criarReservaDaEquipe(
     ctx,
     {
       itens: pedidos,
-      cliente: { nome: e.nome, telefone: e.telefone },
+      cliente: { nome: e.nome, telefone: e.telefone, email: e.email },
       aceites: e.aceites,
       chaveRequisicao: typeof e.chaveRequisicao === 'string' && e.chaveRequisicao !== '' ? e.chaveRequisicao : null,
       modo: 'encaixe',

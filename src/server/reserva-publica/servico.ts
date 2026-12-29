@@ -26,7 +26,7 @@ import type { ItemPedido } from '@/server/reservas/tipos';
 import { partesLocais } from '@/server/tempo/fuso';
 
 function registrar(resultado: string, salaoId: string | null): void {
-  // Só o resultado e o salão: nunca nome, telefone nem chave.
+  // Só o resultado e o salão: nunca nome, telefone, e-mail nem chave.
   console.info(JSON.stringify({ evento: 'reserva_publica.resultado', resultado, salaoId }));
 }
 
@@ -150,7 +150,7 @@ export async function reservarPelaPagina(
     contextoDeSistema(salaoId, 'reserva_publica'),
     {
       itens: pedidos.itens,
-      cliente: { nome: e.nome, telefone: e.telefone },
+      cliente: { nome: e.nome, telefone: e.telefone, email: e.email },
       aceites: e.aceites,
       chaveRequisicao: e.chaveRequisicao,
       modo: 'normal',
@@ -176,7 +176,7 @@ export async function reservarPelaPagina(
     case 'profissional_indisponivel':
       return { resultado: 'voltar', passo: 'servico', indice: r.itens.length > 0 ? Math.min(...r.itens) : 0, aviso: 'profissional_indisponivel' };
     case 'invalido': {
-      // O criarReserva para no primeiro grupo de erros; a cliente vê nome, telefone e aceite juntos.
+      // O criarReserva para no primeiro grupo de erros; a cliente vê nome, telefone, e-mail e aceite juntos.
       const aceites = validarConsentimentoDaReserva(e.aceites);
       return { resultado: 'invalido', erros: { ...r.erros, ...(aceites.ok ? {} : aceites.erros) } };
     }

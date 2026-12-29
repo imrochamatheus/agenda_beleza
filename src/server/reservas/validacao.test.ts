@@ -27,7 +27,7 @@ function entrada(sobre: Partial<EntradaCriarReserva> = {}): EntradaCriarReserva 
       { servicoId: S1, profissionalId: PROF, inicio: T0 },
       { servicoId: S2, profissionalId: PROF2, inicio: T1 },
     ],
-    cliente: { nome: 'Ana Souza', telefone: '(11) 91234-5678' },
+    cliente: { nome: 'Ana Souza', telefone: '(11) 91234-5678', email: 'Ana@X.com' },
     aceites: { mensagensReserva: true },
     agora: new Date('2026-11-21T12:00:00.000Z'),
     ...sobre,
@@ -60,6 +60,7 @@ describe('validarEntradaReserva', () => {
       ],
       nome: 'Ana Souza',
       telefoneE164: '+5511912345678',
+      email: 'ana@x.com',
       chave: S1,
       modo: 'normal',
       malformados: { servicos: false, profissionais: [] },
@@ -68,13 +69,23 @@ describe('validarEntradaReserva', () => {
 
   it('telefone estrangeiro, curto ou com letras → invalido/telefone', () => {
     for (const telefone of ['+1 202 555 0143', '123', 'abc-defg', '', null, 42]) {
-      expect(invalido(entrada({ cliente: { nome: 'Ana', telefone } })).telefone).toBeTruthy();
+      expect(invalido(entrada({ cliente: { nome: 'Ana', telefone, email: 'a@x.com' } })).telefone).toBeTruthy();
     }
   });
 
+  it('D-057 RN-4/RN-11: sem e-mail, só o contexto de equipe reserva; inválido é recusado nos dois', () => {
+    const semEmail = (email: unknown) => entrada({ cliente: { nome: 'Ana', telefone: '11912345678', email } });
+    for (const vazio of [undefined, null, '', '  ']) {
+      expect(invalido(semEmail(vazio), sistema)).toEqual({ email: 'Informe o e-mail.' });
+      expect(validarEntradaReserva(semEmail(vazio), equipe)).toMatchObject({ ok: true, email: null });
+    }
+    expect(invalido(semEmail('ana@'), sistema).email).toBeTruthy();
+    expect(invalido(semEmail('ana@'), equipe).email).toBeTruthy();
+  });
+
   it('nome vazio ou longo → invalido/nome', () => {
-    expect(invalido(entrada({ cliente: { nome: '  ', telefone: '11912345678' } })).nome).toBeTruthy();
-    expect(invalido(entrada({ cliente: { nome: 'A'.repeat(200), telefone: '11912345678' } })).nome).toBeTruthy();
+    expect(invalido(entrada({ cliente: { nome: '  ', telefone: '11912345678', email: 'a@x.com' } })).nome).toBeTruthy();
+    expect(invalido(entrada({ cliente: { nome: 'A'.repeat(200), telefone: '11912345678', email: 'a@x.com' } })).nome).toBeTruthy();
   });
 
   it('todos os erros juntos, e nenhum campo extra', () => {
@@ -82,10 +93,10 @@ describe('validarEntradaReserva', () => {
       entrada({
         itens: itens({ servicoId: S1, profissionalId: PROF, inicio: new Date('2026-12-01T13:00:00.500Z') }, { servicoId: S1, profissionalId: PROF, inicio: T1 }),
         chaveRequisicao: 'x',
-        cliente: { nome: '', telefone: '1' },
+        cliente: { nome: '', telefone: '1', email: '' },
       }),
     );
-    expect(Object.keys(erros).sort()).toEqual(['chave', 'itens', 'nome', 'porItem', 'telefone']);
+    expect(Object.keys(erros).sort()).toEqual(['chave', 'email', 'itens', 'nome', 'porItem', 'telefone']);
     expect(erros.porItem).toEqual({ 0: { inicio: MENSAGENS_RESERVA.inicio } });
   });
 

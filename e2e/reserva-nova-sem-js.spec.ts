@@ -38,7 +38,7 @@ async function valoresDaLinha(page: Page, n: number) {
 }
 
 test.describe('CA-36: reserva manual sem JavaScript', () => {
-  test('adicionar 2 linhas e remover a do meio preserva data, linhas, nome, telefone e consentimento', async ({ page }) => {
+  test('adicionar 2 linhas e remover a do meio preserva data, linhas, nome, telefone, e-mail e consentimento', async ({ page }) => {
     const dia = proximaTerca();
     await page.goto(`/dev/reserva-nova?data=${dia}`);
     await expect(linha(page, 1)).toBeVisible();
@@ -47,6 +47,7 @@ test.describe('CA-36: reserva manual sem JavaScript', () => {
     await page.getByLabel('Nome da cliente').fill('Maria Souza');
     await page.getByLabel('Telefone (WhatsApp)').fill('11912345678');
     await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
+    await page.getByLabel('E-mail da cliente (opcional)').fill('maria@exemplo.example');
 
     await enviar(page, 'Adicionar outro serviço');
     await expect(page.getByText('Linha de serviço adicionada.')).toBeVisible();
@@ -64,6 +65,7 @@ test.describe('CA-36: reserva manual sem JavaScript', () => {
     await expect(page.getByLabel('Data')).toHaveValue(dia);
     await expect(page.getByLabel('Nome da cliente')).toHaveValue('Maria Souza');
     await expect(page.getByLabel('Telefone (WhatsApp)')).toHaveValue('11912345678');
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).toHaveValue('maria@exemplo.example');
     await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
     // Nada foi registrado por adicionar ou remover.
     await expect(page.locator('#reserva-criada')).toHaveCount(0);
@@ -125,8 +127,11 @@ test.describe('CA-36: reserva manual sem JavaScript', () => {
   test('erros voltam na resposta com os valores preservados', async ({ page }) => {
     await page.goto('/dev/reserva-nova');
     await page.getByLabel('Nome da cliente').fill('Joana');
+    await page.getByLabel('E-mail da cliente (opcional)').fill('joana@');
     await enviar(page, 'Registrar reserva');
     await expect(page.locator('#reserva-resumo-erros')).toContainText('Telefone');
     await expect(page.getByLabel('Nome da cliente')).toHaveValue('Joana');
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).toHaveValue('joana@');
+    await expect(page.getByLabel('E-mail da cliente (opcional)')).toHaveAttribute('aria-invalid', 'true');
   });
 });

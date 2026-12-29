@@ -45,6 +45,17 @@ export type ReservaDoBanco = {
 
 type ItemJson = Omit<ItemDoBanco, 'inicio' | 'fim'> & { inicio: string; fim: string };
 
+/** E-mail gravado da cliente do telefone (E.164) no salão (D-057); `undefined` se ela não existe. */
+export async function emailDaCliente(slug: string, e164: string): Promise<string | null | undefined> {
+  return comBanco(async (c) => {
+    const r = await c.query<{ email: string | null }>(
+      `SELECT c.email FROM cliente c JOIN salao_slug sl ON sl.salao_id = c.salao_id AND sl.slug = $1 WHERE c.telefone_e164 = $2`,
+      [slug, e164],
+    );
+    return r.rows[0]?.email;
+  });
+}
+
 /** Reservas do telefone (E.164) no salão, por início, com os itens por (inicio, id). */
 export async function reservasDoTelefone(slug: string, e164: string): Promise<ReservaDoBanco[]> {
   return comBanco(async (c) => {

@@ -155,7 +155,8 @@ export async function enviarMensagem(
       slugAtual: c.slugAtual,
       appUrl: deps.appUrl(),
       link:
-        tipo === 'lembrete' || tipo === 'remarcacao'
+        // Só no WhatsApp: o e-mail da cliente não é verificado, e o link permite alterar a reserva.
+        destino.canal === 'whatsapp'
           ? await produzirLinkRemarcacao(deps.gerarLinkRemarcacao, alvo.salaoId, inicio.reservaId)
           : null,
     });

@@ -48,7 +48,7 @@ function tresItens(c: Cenario, dia: DataCivil, h: number) {
 }
 
 const reservar = (c: Cenario, telefone: string, itens: ReturnType<typeof tresItens>, chave: string | null = randomUUID()) =>
-  criarReserva(c.ctxSistema, entradaReserva(c, { itens, chaveRequisicao: chave, cliente: { nome: 'Ana', telefone } }), {
+  criarReserva(c.ctxSistema, entradaReserva(c, { itens, chaveRequisicao: chave, cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }), {
     antesDaReserva: criarAntesDaReserva({ chave, agora: AGORA }),
   });
 

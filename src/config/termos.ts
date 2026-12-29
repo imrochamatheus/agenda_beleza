@@ -4,16 +4,16 @@
  * e nova entrada em `HASHES_POR_VERSAO` (src/config/termos.test.ts). Nenhum outro arquivo deve
  * repetir a versão como literal.
  */
-export const VERSAO_TERMOS = '2026-12-30-provisorio';
+export const VERSAO_TERMOS = '2026-12-31-provisorio';
 
 /**
  * Primeira versão cujo aceite de `mensagens_reserva` vale para o lembrete (D-056 L-9). NÃO acompanha
  * VERSAO_TERMOS: só mudaria se o consentimento do lembrete deixasse de valer. Sem sufixo de propósito.
  */
-export const VERSAO_COM_LEMBRETE = '2026-12-30';
+export const VERSAO_COM_LEMBRETE = '2026-12-31';
 
 /** Data de calendário (AAAA-MM-DD), sem fuso. Exibida por `formatarDataCivil` (src/lib/format.ts). */
-export const VIGENCIA_TERMOS = '2026-12-30';
+export const VIGENCIA_TERMOS = '2026-12-31';
 
 export const FINALIDADES = ['mensagens_reserva', 'convite_avaliacao', 'publicacao_avaliacao'] as const;
 export type Finalidade = (typeof FINALIDADES)[number];

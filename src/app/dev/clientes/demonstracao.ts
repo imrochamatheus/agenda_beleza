@@ -30,7 +30,7 @@ export const CLIENTES_DEMONSTRACAO: ClienteVisao[] = [
 export const TELEFONE_EM_USO_DEMONSTRACAO = '+5511900000002';
 export const CLIENTE_EXISTENTE_DEMONSTRACAO = { id: 'demo-existente', nome: 'Yara Demonstração' };
 
-export const CLIENTE_DETALHE_DEMONSTRACAO = { nome: 'Maria Souza', telefone: '+5511987654321' };
+export const CLIENTE_DETALHE_DEMONSTRACAO = { nome: 'Maria Souza', telefone: '+5511987654321', email: 'maria.souza@exemplo.example' };
 
 /** D-050: uma reserva de dois serviços com profissionais diferentes (um cancelado) e uma toda cancelada. */
 export const HISTORICO_DEMONSTRACAO: ItemHistorico[] = [

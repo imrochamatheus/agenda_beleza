@@ -11,6 +11,7 @@ import { RoteiroDoDia } from '@/components/ui/RoteiroDoDia';
 import type { ParadaDoRoteiro } from '@/components/ui/RoteiroDoDia';
 import { formatarHora, formatarMoeda } from '@/lib/format';
 import { siteConfig } from '@/lib/site';
+import { LIMITES_CLIENTE } from '@/server/clientes/tipos';
 import type { DadosDoWidget } from '@/server/protecao/widget-tipos';
 import { hrefOutroDia, hrefSeguirSem } from '@/server/reserva-publica/passos';
 import { MENSAGENS_PASSO, MENSAGENS_RESERVA_PUBLICA } from '@/server/reserva-publica/tipos';
@@ -137,7 +138,7 @@ function GradesDaReescolha({ base, r }: { base: string; r: ReescolhaNoEstado }) 
 }
 
 /**
- * Passo final: nome, telefone e consentimento (D-026 RN-8..RN-11; D-050 §5.4–5.6). Um único `useActionState`;
+ * Passo final: nome, telefone, e-mail e consentimento (D-026 RN-8..RN-11; D-057; D-050 §5.4–5.6). Um único `useActionState`;
  * funciona por POST sem JavaScript (a resposta é a página com o estado da ação). O estado manda: confirmação,
  * "indisponível", reescolha dos itens que caíram ou os erros por campo com os valores digitados preservados.
  * A mesma chave de idempotência volta em toda resposta.
@@ -244,6 +245,16 @@ export function FormularioDados({
           maxLength={30}
           defaultValue={valores.telefone}
           erro={erros.telefone}
+        />
+        <Field
+          rotulo="E-mail"
+          name="email"
+          tipo="email"
+          autoComplete="email"
+          obrigatorio
+          maxLength={LIMITES_CLIENTE.emailMax}
+          defaultValue={valores.email}
+          erro={erros.email}
         />
         <CaixasConsentimento idPrefixo="consentimento" erros={erros} valores={valores} />
         <WidgetTurnstile dados={humano} />

@@ -19,7 +19,7 @@ export async function inserirCliente(c: pg.Client, salaoId: string, nome: string
 
 /** Anonimiza pelo SQL (a ação é da E5.2): nome e telefone nulos e `anonimizada_em`. */
 export async function anonimizarPorSql(c: pg.Client, clienteId: string): Promise<void> {
-  await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
+  await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
 }
 
 /** Linha inteira da cliente (to_jsonb): prova byte a byte de "nada mudou". */

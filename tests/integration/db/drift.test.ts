@@ -102,6 +102,10 @@ const CONSTRAINTS_SQL_BRUTO: [string, string, 'x' | 'c'][] = [
   ['reserva_ordem_chk', 'reserva', 'c'],
   ['cliente_anonimizacao_chk', 'cliente', 'c'],
   ['cliente_telefone_e164_chk', 'cliente', 'c'],
+  // D-057 (migração 20261128000000_cliente_email)
+  ['cliente_email_anonimizacao_chk', 'cliente', 'c'],
+  ['cliente_email_minusculo_chk', 'cliente', 'c'],
+  ['cliente_email_tamanho_chk', 'cliente', 'c'],
   ['mensagem_destinatario_e164_chk', 'mensagem', 'c'],
   ['mensagem_revisao_chk', 'mensagem', 'c'],
   // D-056 (migração 20261229000200_mensagem_canal)
@@ -276,6 +280,20 @@ describe('CA-1: catálogo depois do migrate deploy', () => {
         def: 'UNIQUE (salao_id, posicao) DEFERRABLE INITIALLY DEFERRED',
       },
     ]);
+  });
+
+  it('D-057: cliente.email é text nulo, sem default e sem índice (não é identidade)', async () => {
+    expect(
+      await linhas(
+        `SELECT data_type AS tipo, is_nullable AS nulo, column_default AS padrao FROM information_schema.columns
+         WHERE table_schema = 'public' AND table_name = 'cliente' AND column_name = 'email'`,
+      ),
+    ).toEqual([{ tipo: 'text', nulo: 'YES', padrao: null }]);
+    expect(
+      await linhas(
+        `SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = 'cliente' AND indexdef LIKE '%email%'`,
+      ),
+    ).toEqual([]);
   });
 
   it('D-020: as listas do perfil são text[] NOT NULL com default vazio (o diff do Prisma não confere a nulidade)', async () => {
@@ -496,10 +514,9 @@ describe('CA-22: o reset desta execução não depende de TRUNCATE', () => {
       { migration_name: '20261125000000_convite_pendente_unico', antes: false, ok: true },
       { migration_name: '20261126000000_sim_mp_operacao_atualizar_meio_pagamento', antes: false, ok: true },
       { migration_name: '20261127000000_reserva_item_autonomo', antes: false, ok: true },
+      { migration_name: '20261128000000_cliente_email', antes: false, ok: true },
       { migration_name: '20261229000000_tipo_mensagem_lembrete', antes: false, ok: true },
       { migration_name: '20261229000100_reserva_confirmada_inicio', antes: false, ok: true },
-      // Temporária: sai quando a D-057 trouxer `cliente.email`.
-      { migration_name: '20261229000150_temporario_cliente_email', antes: false, ok: true },
       { migration_name: '20261229000200_mensagem_canal', antes: false, ok: true },
     ]);
     const [velhas] = await linhas<{ n: number }>('SELECT count(*)::int AS n FROM auditoria WHERE ocorrido_em < $1', [

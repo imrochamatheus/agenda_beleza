@@ -33,7 +33,8 @@ export type ItemPedido = { servicoId: string; profissionalId: string; inicio: Da
 export type EntradaCriarReserva = {
   /** 1..10, `servicoId` sem repetição; a posição é a `ordem` gravada. Todos na mesma data local (RN-3). */
   itens: readonly ItemPedido[];
-  cliente: { nome: unknown; telefone: unknown };
+  /** `email` (D-057): obrigatório fora do contexto de equipe; na equipe, vazio mantém o guardado. */
+  cliente: { nome: unknown; telefone: unknown; email: unknown };
   aceites: unknown;
   /** UUID gerado ao renderizar o formulário público; nulo para a equipe. */
   chaveRequisicao?: string | null;
@@ -44,7 +45,7 @@ export type EntradaCriarReserva = {
 };
 
 export type CausaIndisponibilidade = '23P01' | 'revalidacao' | 'entre_itens';
-export type CampoInvalidoReserva = 'itens' | 'nome' | 'telefone' | 'chave';
+export type CampoInvalidoReserva = 'itens' | 'nome' | 'telefone' | 'email' | 'chave';
 export type CampoDoItem = 'servico' | 'profissional' | 'inicio';
 export type ErrosReserva = Partial<Record<CampoInvalidoReserva, string>> & {
   /** Por índice do item pedido. */
@@ -159,6 +160,8 @@ export type EntradaReservaEquipe = {
   itens: { servicoId: unknown; profissionalId: unknown; /** HH:MM, no fuso do salão. */ hora: unknown }[];
   nome: unknown;
   telefone: unknown;
+  /** Opcional para a equipe (D-057 RN-11): vazio não altera o e-mail guardado. */
+  email: unknown;
   aceites: unknown;
   /** Só `true`/'on' confirma (D-029 RN-3; D-050 RN-17: uma confirmação vale para todos os itens). */
   confirmarEncaixe: unknown;

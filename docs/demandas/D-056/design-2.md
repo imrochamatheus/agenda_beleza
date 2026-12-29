@@ -12,7 +12,7 @@ Descartadas: decidir o canal no T1 (uma retentativa poderia trocar de canal depo
 - **E-2, limite:** conta por `criado_em` no mês civil do salão. Contam `pendente`, `enviando`, `enviada` e `falhou/resultado_incerto` (pode ter saído e sido cobrada); as demais não.
 - **E-3, credencial de e-mail recusada (`autenticacao`) é temporária**, embora a porta diga permanente: é falha do operador, como `configuracao_invalida` no WhatsApp. Senão uma senha vencida perderia todos os avisos.
 - **E-4, contato nunca fica vazio:** WhatsApp do salão → telefone → `APP_URL/<slug atual>` → `APP_URL`.
-- **E-5, link de remarcação:** pedido para `lembrete` (nos dois canais) e `remarcacao`; nunca para cancelamento ou convite. Ausente, `null`, vazio, não http(s) ou exceção: segue sem link.
+- **E-5, link de remarcação:** pedido só para `lembrete` por WhatsApp (e-mail não é verificado; revisto na junção com a D-057). Ausente, `null`, vazio, não http(s) ou exceção: segue sem link.
 - **E-6, e-mails sem o nome da cliente:** o endereço não é verificado e pode ser de outra pessoa.
 - **E-7, consentimento também cobre lembrete por e-mail:** C-4 pode mandá-lo por e-mail, e o texto de C-9 só citaria WhatsApp. O texto do §5 diz "por WhatsApp ou e-mail".
 

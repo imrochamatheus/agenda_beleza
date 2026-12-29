@@ -16,7 +16,8 @@ import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_COM_LEMBRETE, VERSAO_TERMOS, 
 const HASHES_POR_VERSAO: Record<string, string> = {
   '2026-11-21-provisorio': 'cc355434d3fdeaf007111c69e513cb766c7d45d4bf5b04f13394e20cbce97a0a',
   '2026-12-29-provisorio': 'ea18b08c36b6444d67805945610e50349cbcb2f430c59625abe6bb15c8d44ecc',
-  '2026-12-30-provisorio': '367fdf21833d6763f2da6f35bcc84fbcd77d21fa7f8f03bd6eef8e99e14feb30',
+  '2026-12-30-provisorio': '7417c0179dc9d92655d780e1c92c36836ef03c080d479d35e0163922d8316261',
+  '2026-12-31-provisorio': '72f641fd8b961b0f75fca9c61d0f09f0d28b320466a709eaf2ebfcfda26857f6',
 };
 
 function canonico(v: unknown): unknown {
@@ -114,6 +115,18 @@ describe('D-056 CA-23: o lembrete nos textos', () => {
     expect(VERSAO_COM_LEMBRETE).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(VERSAO_TERMOS >= VERSAO_COM_LEMBRETE).toBe(true);
     expect('2026-12-29-provisorio' >= VERSAO_COM_LEMBRETE).toBe(false);
+  });
+});
+
+describe('D-057 RN-17: os documentos dizem que o e-mail é coletado', () => {
+  const secao = (doc: 'termos' | 'privacidade', id: string) => DOCUMENTOS[doc].secoes.find((s) => s.id === id)!.paragrafos.join(' ');
+  it('coleta, finalidade e anonimização; sem conta', () => {
+    expect(secao('termos', 'reservas')).toContain('seu nome, seu número de WhatsApp e seu e-mail. Não é preciso criar conta.');
+    expect(secao('privacidade', 'dados-coletados')).toContain('coletamos seu nome, seu número de WhatsApp e seu e-mail.');
+    expect(secao('privacidade', 'dados-coletados')).toContain('Não há conta de cliente.');
+    expect(secao('privacidade', 'finalidades')).toContain('serve para o salão entrar em contato com você');
+    expect(secao('privacidade', 'seus-direitos')).toContain('apaga seu nome, seu telefone e seu e-mail');
+    expect(VIGENCIA_TERMOS).toBe('2026-12-31');
   });
 });
 

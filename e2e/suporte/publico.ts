@@ -119,10 +119,17 @@ export async function escolherHorarioDe(page: Page, profissional: string, hora: 
 /** Instante UTC (ISO) do valor de um item (`<profissionalId>_<isoUTC>`). */
 export const instanteDoValor = (valor: string): string => valor.slice(valor.indexOf('_') + 1);
 
-export async function preencherDados(page: Page, d: { nome: string; telefone: string; token?: 'valido' | 'invalido' }) {
+/** Campo de e-mail do passo final (D-057); o nome acessível começa por "E-mail". */
+export const campoEmail = (page: Page) => page.getByRole('textbox', { name: /^E-mail/ });
+
+export async function preencherDados(
+  page: Page,
+  d: { nome: string; telefone: string; email?: string; token?: 'valido' | 'invalido' },
+) {
   await expect(page.getByRole('heading', { level: 2, name: 'Seus dados' })).toBeVisible();
   await page.getByRole('textbox', { name: /Nome/ }).fill(d.nome);
   await page.getByRole('textbox', { name: /Telefone/ }).fill(d.telefone);
+  await campoEmail(page).fill(d.email ?? 'cliente.e2e@exemplo.example');
   await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
   if (d.token === 'invalido') await seletorDeCaptcha(page).selectOption({ label: 'Token inválido' });
 }

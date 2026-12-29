@@ -83,6 +83,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Para que usamos os dados',
         paragrafos: [
           'Usamos seus dados para registrar e administrar sua reserva, para enviar o lembrete do horário por WhatsApp ou e-mail e para avisar por e-mail sobre remarcação e cancelamento. Se você aceitar, também enviamos por e-mail o convite para avaliar o atendimento.',
+          'O e-mail fica no seu cadastro do salão escolhido e também serve para o salão entrar em contato com você.',
           `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },

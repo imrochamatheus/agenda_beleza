@@ -332,14 +332,15 @@ describe('enviarMensagem: contato e link de remarcação (D-056 CB-10, CB-11)', 
     expect(JSON.stringify([m.logs, m.concluidos])).not.toContain('SEGREDO');
   });
 
-  it('a remarcação também leva o link; o convite não o pede', async () => {
+  it('por e-mail (endereço não verificado) nenhum aviso pede nem leva o link', async () => {
     const gerarLinkRemarcacao = vi.fn(async () => LINK);
     const r = montar({ tipo: 'remarcacao', gerarLinkRemarcacao });
     await enviarMensagem(ID, tent(1), r.deps);
-    expect(r.emails[0].texto).toContain(`(11) 91234-5678 ou ${LINK}`);
+    expect(r.emails[0].texto).toContain('(11) 91234-5678');
+    expect(r.emails[0].texto).not.toContain(LINK);
     const c = montar({ tipo: 'convite_avaliacao', gerarLink: async () => 'https://x.test/a', gerarLinkRemarcacao });
     await enviarMensagem(ID, tent(1), c.deps);
-    expect(gerarLinkRemarcacao).toHaveBeenCalledTimes(1);
+    expect(gerarLinkRemarcacao).not.toHaveBeenCalled();
   });
 
   it('sem número do salão: a página pública, montada com o APP_URL injetado', async () => {

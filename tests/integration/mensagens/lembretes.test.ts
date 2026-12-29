@@ -47,7 +47,7 @@ async function marcar(ce: Cenario, itens: readonly ItemNovo[], quando = AGORA) {
     ce.ctxEquipe,
     {
       itens: itens.map((i) => ({ servicoId: i.servicoId ?? ce.A, profissionalId: i.profissionalId ?? ce.ana, inicio: sp(i.data!, i.hora) })),
-      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo() },
+      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo(), email: 'cliente@exemplo.test' },
       aceites: { mensagensReserva: true },
       modo: 'encaixe',
       agora: quando,
@@ -303,7 +303,7 @@ describe('consentimento e anonimização (CA-19 a CA-22, CA-32)', () => {
   });
 
   it.each([
-    ['2026-12-30-provisorio', true],
+    ['2026-12-31-provisorio', true],
     ['2027-03-01', true],
     ['2026-12-29-provisorio', false],
     ['versao-de-teste', false],

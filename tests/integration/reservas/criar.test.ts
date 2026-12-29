@@ -144,8 +144,8 @@ describe('CB-1 (D-056): criar não registra nem enfileira mensagem', () => {
   it('a mesma cliente em duas reservas: uma linha de cliente', async () => {
     const c = await criarCenarioReserva();
     const telefone = telefoneNovo();
-    const a = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone } }));
-    const b = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone }, ...um(c, sp(DIA, '12:00')) }));
+    const a = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
+    const b = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, ...um(c, sp(DIA, '12:00')) }));
     expect([a.resultado, b.resultado]).toEqual(['criada', 'criada']);
     expect(await db().cliente.count({ where: { salaoId: c.s.salaoId, telefoneE164: { not: null } } })).toBe(2);
   });

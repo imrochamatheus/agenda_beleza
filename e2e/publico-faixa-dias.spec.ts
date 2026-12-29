@@ -22,7 +22,7 @@ function registrarUrls(page: Page): string[] {
   return urls;
 }
 
-const SEM_DADO_PESSOAL = /nome=|telefone=|aceite|consent|mensagensReserva|conviteAvaliacao|Maria|9\d{4}-?\d{4}/i;
+const SEM_DADO_PESSOAL = /nome=|telefone=|email=|@|%40|aceite|consent|mensagensReserva|conviteAvaliacao|Maria|9\d{4}-?\d{4}/i;
 
 test('CA-5/CA-7/CA-9/CA-10: régua no passo do 1º serviço, "Alterar" do item 0, troca de dia e de semana', async ({ page }) => {
   const urls = registrarUrls(page);

@@ -40,7 +40,11 @@ export async function editarClienteAcao(_anterior: EstadoFormularioCliente, fd: 
     revalidatePath(rota);
   }
   return {
-    ...estadoInicial({ nome: d.cliente.nome ?? '', telefone: d.cliente.telefoneFormatado ?? '' }),
+    ...estadoInicial({
+      nome: d.cliente.nome ?? '',
+      telefone: d.cliente.telefoneFormatado ?? '',
+      email: d.cliente.email ?? '',
+    }),
     sucesso: d.alterada ? MENSAGENS_CLIENTE.salva : MENSAGENS_CLIENTE.semAlteracao,
   };
 }
