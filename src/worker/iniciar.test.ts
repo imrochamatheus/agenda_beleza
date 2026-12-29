@@ -130,7 +130,7 @@ describe('iniciarWorker', () => {
         {
           evento: 'worker.iniciado',
           em: '2026-11-18T12:00:00.000Z',
-          filas: ['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
+          filas: ['assinatura-prazos', 'assinatura-reajuste', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
         },
         { evento: 'worker.heartbeat', em: '2026-11-18T12:00:00.000Z' },
       ]);
@@ -168,6 +168,8 @@ describe('iniciarWorker', () => {
         'updateQueue:exemplo',
         'createQueue:assinatura-prazos',
         'updateQueue:assinatura-prazos',
+        'createQueue:assinatura-reajuste',
+        'updateQueue:assinatura-reajuste',
         'createQueue:whatsapp-reserva',
         'updateQueue:whatsapp-reserva',
         'createQueue:reconciliar-mensagens',
@@ -176,10 +178,12 @@ describe('iniciarWorker', () => {
         'updateQueue:limpar-rate-limit',
         'work:exemplo',
         'work:assinatura-prazos',
+        'work:assinatura-reajuste',
         'work:whatsapp-reserva',
         'work:reconciliar-mensagens',
         'work:limpar-rate-limit',
         'schedule:assinatura-prazos',
+        'schedule:assinatura-reajuste',
         'schedule:reconciliar-mensagens',
         'schedule:limpar-rate-limit',
         'getSchedules',
@@ -194,6 +198,7 @@ describe('iniciarWorker', () => {
         expect.any(Function),
       );
       expect(fila.schedule).toHaveBeenCalledWith('assinatura-prazos', '*/5 * * * *', {}, { tz: 'UTC', ...retry });
+      expect(fila.schedule).toHaveBeenCalledWith('assinatura-reajuste', '17 * * * *', {}, { tz: 'UTC', ...retry });
       expect(fila.schedule).toHaveBeenCalledWith('reconciliar-mensagens', '* * * * *', {}, { tz: 'UTC', ...retry });
       expect(fila.schedule).toHaveBeenCalledWith('limpar-rate-limit', '17 * * * *', {}, { tz: 'UTC', ...retry });
     });
@@ -330,7 +335,7 @@ describe('iniciarWorker', () => {
     });
 
     it.each([
-      ['MP_ADAPTER', ['APP_URL', 'MP_ACCESS_TOKEN', 'MP_PREAPPROVAL_PLAN_ID', 'MP_WEBHOOK_SECRET']],
+      ['MP_ADAPTER', ['APP_URL', 'MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET']],
       [
         'WHATSAPP_ADAPTER',
         [

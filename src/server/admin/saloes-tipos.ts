@@ -68,6 +68,8 @@ export type DetalheSalao = {
     testeFimEm: string | null;
     /** Há vínculo com o provedor (sem expor o identificador). */
     vinculada: boolean;
+    /** Valor do plano DESTA assinatura, em texto (D-055 RN-21). */
+    plano: string;
   } | null;
 };
 

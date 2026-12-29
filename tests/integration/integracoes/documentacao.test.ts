@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_AVISO_REAJUSTE, DIAS_TESTE, PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
+import { formatarDataCivil, formatarMoeda } from '@/lib/format';
 import { ErroDeAmbiente, chavesDeclaradas, validarEnv } from '@/server/env';
 import * as ambienteEmail from '@/server/integrations/email/ambiente';
 import { opcoesDoTransporte } from '@/server/integrations/email/real';
@@ -24,6 +25,7 @@ import * as ambienteWhatsApp from '@/server/integrations/whatsapp/ambiente';
 import { CODIGOS_ERRO_WHATSAPP, ORDEM_PARAMETROS } from '@/server/integrations/whatsapp/mapeamento';
 import { MODELOS_WHATSAPP } from '@/server/integrations/whatsapp/port';
 import { criarWhatsAppSimulado } from '@/server/integrations/whatsapp/simulado';
+import { REGISTRO } from '@/worker/handlers/registry';
 
 import { conectar, emailNovo, telefoneNovo } from '../../support/sql';
 
@@ -158,7 +160,6 @@ describe('CA-25: README × .env.example × env.ts', () => {
     expect((erro as ErroDeAmbiente).variaveis).toEqual([
       'APP_URL',
       'MP_ACCESS_TOKEN',
-      'MP_PREAPPROVAL_PLAN_ID',
       'MP_WEBHOOK_SECRET',
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_PHONE_NUMBER_ID',
@@ -212,6 +213,26 @@ describe('CA-25: README × .env.example × env.ts', () => {
   });
 });
 
+describe('D-055: oferta e filas documentadas', () => {
+  const GUIA = readFileSync(new URL('../../../docs/GUIA_TESTES_LOCAIS.md', import.meta.url), 'utf8');
+
+  it('a seção da oferta traz os valores, os meses, a data limite e a antecedência de src/config/plano.ts', () => {
+    const texto = secao('Oferta contratada e fim da promoção');
+    const real = (centavos: number) => formatarMoeda(centavos).replace(/\u00a0/g, ' ');
+    expect(texto).toContain(`${real(PROMOCAO.precoMensalCentavos)} por ${PROMOCAO.meses} meses`);
+    expect(texto).toContain(real(PRECO_MENSAL_CENTAVOS));
+    expect(texto).toContain(formatarDataCivil(PROMOCAO.ultimoDia));
+    expect(texto).toContain(`${DIAS_AVISO_REAJUSTE} dias`);
+  });
+
+  it('a tabela de filas do README é a do registro do worker, com política e agendamento; o guia cita todas', () => {
+    const linhas = [...secao('Fila de jobs e worker').matchAll(/^ +\| `([a-z-]+)` \| `(standard|exclusive)`[^|]*\| [^|]+ \| (?:`([^`]+)`|—) \|/gm)];
+    const naTabela = linhas.map((m) => [m[1], m[2], m[3] ?? null]).sort();
+    expect(naTabela).toEqual(REGISTRO.map((d) => [d.fila, d.politica, d.cron ?? null]).sort());
+    for (const d of REGISTRO) expect(GUIA, d.fila).toContain(`| \`${d.fila}\` |`);
+  });
+});
+
 describe('D-048 CA-4/CA-2: tabela de variáveis do README × .env.example', () => {
   it('CA-4: as variáveis da tabela do README são exatamente as do .env.example (ambos os sentidos)', () => {
     const tabela = secao('Variáveis de ambiente');
@@ -222,6 +243,21 @@ describe('D-048 CA-4/CA-2: tabela de variáveis do README × .env.example', () =
     expect(naTabela.filter((v) => !noExemplo.includes(v)), 'na tabela e fora do .env.example').toEqual([]);
     expect(noExemplo.filter((v) => !naTabela.includes(v)), 'no .env.example e fora da tabela').toEqual([]);
     expect(naTabela).toEqual(expect.arrayContaining(['APP_PORT', 'E2E_PORT']));
+  });
+
+  it('CA-9 (D-055): o id de plano do Mercado Pago não existe mais em src/, .env.example, README nem guia', () => {
+    const raiz = fileURLToPath(new URL('../../../', import.meta.url));
+    const arquivos = [
+      '.env.example',
+      'README.md',
+      'docs/GUIA_TESTES_LOCAIS.md',
+      ...readdirSync(`${raiz}src`, { recursive: true, encoding: 'utf8' })
+        .filter((f) => /\.tsx?$/.test(f) && !f.startsWith('generated'))
+        .map((f) => `src/${f}`),
+    ];
+    expect(arquivos.length).toBeGreaterThan(100);
+    const com = arquivos.filter((f) => /PREAPPROVAL_PLAN_ID|com_plano/.test(readFileSync(`${raiz}${f}`, 'utf8')));
+    expect(com).toEqual([]);
   });
 
   it('CA-2/CA-3: uma subseção por provedor real, com as variáveis, e o custo por mensagem da Meta como risco', () => {
@@ -283,6 +319,7 @@ describe('CA-25: comandos e recursos dos simulados documentados', () => {
       salaoId: randomUUID(),
       emailPagador: emailNovo(),
       urlRetorno: `${APP_URL}/assinatura/retorno`,
+      valorCentavos: PRECO_MENSAL_CENTAVOS,
     });
     expect(urlCheckout).toBe(modelo!.replace('${APP_URL}', APP_URL).replace('<id>', assinaturaId));
 
@@ -339,6 +376,7 @@ describe('CA-25: comandos e recursos dos simulados documentados', () => {
       salaoId: randomUUID(),
       emailPagador: emailNovo(),
       urlRetorno: `${APP_URL}/retorno`,
+      valorCentavos: PRECO_MENSAL_CENTAVOS,
     });
     await mp.autorizar(assinaturaId);
     await mp.aprovarCobranca(assinaturaId);

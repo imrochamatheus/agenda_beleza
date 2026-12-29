@@ -1,3 +1,5 @@
+import { PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
+import { textoDaOferta } from '@/server/assinatura/plano-texto';
 import type { DetalheSalao, LinhaSalao } from '@/server/admin/saloes-tipos';
 import type { AtualDoSalao } from '@/server/admin/saloes-validacao';
 
@@ -25,6 +27,10 @@ export const SALOES_DEMONSTRACAO: LinhaSalao[] = Array.from({ length: 23 }, (_, 
   };
 });
 
+/** Duas assinaturas com valores diferentes: a promocional e a de preço cheio (D-055 CA-28). */
+const PLANO_PROMOCIONAL = textoDaOferta({ valorCentavos: PROMOCAO.precoMensalCentavos, mesesPromocao: PROMOCAO.meses });
+const PLANO_CHEIO = textoDaOferta({ valorCentavos: PRECO_MENSAL_CENTAVOS, mesesPromocao: null });
+
 export function detalheDeDemonstracao(vista: string): DetalheSalao {
   const comum: DetalheSalao = {
     id: ID_DEMONSTRACAO,
@@ -33,11 +39,11 @@ export function detalheDeDemonstracao(vista: string): DetalheSalao {
     ...base,
     suspensoEm: null,
     gestor: { nome: 'Ana Gestora', email: 'ana@exemplo.com.br', confirmado: true },
-    assinatura: { estado: 'em_teste', testeFimEm: FIM_DO_TESTE_DEMONSTRACAO, vinculada: true },
+    assinatura: { estado: 'em_teste', testeFimEm: FIM_DO_TESTE_DEMONSTRACAO, vinculada: true, plano: PLANO_PROMOCIONAL },
   };
-  if (vista === 'detalhe-suspenso') return { ...comum, suspensoEm: '2030-11-20T12:12:00.000Z', assinatura: { estado: 'suspensa', testeFimEm: null, vinculada: true } };
+  if (vista === 'detalhe-suspenso') return { ...comum, suspensoEm: '2030-11-20T12:12:00.000Z', assinatura: { estado: 'suspensa', testeFimEm: null, vinculada: true, plano: PLANO_CHEIO } };
   if (vista === 'detalhe-sem-assinatura') return { ...comum, assinatura: null };
-  if (vista === 'detalhe-ativa') return { ...comum, assinatura: { estado: 'ativa', testeFimEm: null, vinculada: true } };
+  if (vista === 'detalhe-ativa') return { ...comum, assinatura: { estado: 'ativa', testeFimEm: null, vinculada: true, plano: PLANO_CHEIO } };
   return comum;
 }
 

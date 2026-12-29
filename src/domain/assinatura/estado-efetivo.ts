@@ -1,11 +1,11 @@
 import { TABELA_CAPACIDADES } from './capacidades';
 import type { Capacidades, SituacaoOperacional } from './capacidades';
 import { ESTADOS_ASSINATURA } from './tipos';
-import type { EstadoAssinatura } from './tipos';
+import type { EstadoAssinatura, Reajuste } from './tipos';
 
 export type EstadoBruto = {
   suspensoManualEm: Date | null;
-  assinatura: { estado: string; carenciaAte: Date | null; acessoAte: Date | null } | null;
+  assinatura: { estado: string; carenciaAte: Date | null; acessoAte: Date | null; reajuste?: Reajuste | null } | null;
 };
 
 export type EstadoEfetivo = {
@@ -14,6 +14,8 @@ export type EstadoEfetivo = {
   capacidades: Capacidades;
   carenciaAte?: Date;
   acessoAte?: Date;
+  /** Reajuste avisado e ainda não vigente; só em `ativa` (D-055 RN-20). */
+  reajuste?: Reajuste;
 };
 
 const copia = (s: SituacaoOperacional): Capacidades => ({ ...TABELA_CAPACIDADES[s] });
@@ -40,6 +42,9 @@ export function decidirEstadoEfetivo(bruto: EstadoBruto, agora: Date): EstadoEfe
   const r: EstadoEfetivo = { estado, motivo: 'assinatura', capacidades: copia(estado) };
   if (estado === 'em_carencia' && a.carenciaAte !== null) {
     r.carenciaAte = a.carenciaAte;
+  }
+  if (estado === 'ativa' && a.reajuste && agora.getTime() < a.reajuste.em.getTime()) {
+    r.reajuste = a.reajuste;
   }
   return r;
 }

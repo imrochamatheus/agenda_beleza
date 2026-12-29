@@ -1,4 +1,4 @@
-import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { inicioDoTeste } from '@/domain/assinatura';
 import { integracoes } from '@/server/integrations/registry';
 import type { AssinaturaProvedor, PortaMercadoPago } from '@/server/integrations/mercadopago/port';
 import { repos } from '@/server/repos';
@@ -11,7 +11,7 @@ import { aplicarEventoAssinatura } from './servico';
 
 // Retorno do checkout (D-040 RN-6..RN-9). O navegador só dispara a consulta: nenhum parâmetro da
 // requisição entra aqui. O provedor é consultado FORA de transação (RN-4) e só uma autorização
-// confirmada por ele inicia o teste, com o fim contado da autorização.
+// confirmada por ele inicia o teste (fim pela primeira cobrança informada, D-055 RN-7).
 
 export type DepsRetorno = {
   mp?: PortaMercadoPago;
@@ -21,12 +21,12 @@ export type DepsRetorno = {
 /** Aplica a autorização já consultada: confirma o vínculo sob a trava e usa `aplicarEventoAssinatura`. */
 export async function processarAutorizada(
   ctx: ContextoEscopado,
-  vigente: Pick<AssinaturaVigente, 'id'>,
+  vigente: Pick<AssinaturaVigente, 'id' | 'valorCentavos'>,
   p: AssinaturaProvedor,
   agora: Date,
   deps: Pick<DepsRetorno, 'log'> & { eventoId?: string } = {},
 ): Promise<ResultadoRetorno> {
-  if (p.valorCentavos !== PRECO_MENSAL_CENTAVOS) {
+  if (p.valorCentavos !== vigente.valorCentavos) {
     deps.log?.('assinatura.valor_divergente', { assinaturaId: vigente.id });
   }
   return emTransacao(async (r) => {
@@ -35,7 +35,7 @@ export async function processarAutorizada(
     }
     const res = await aplicarEventoAssinatura(
       ctx,
-      { tipo: 'teste_iniciado', iniciadoEm: p.autorizadaEm ?? agora },
+      { tipo: 'teste_iniciado', iniciadoEm: inicioDoTeste(p.autorizadaEm, p.proximaCobrancaEm, agora) },
       agora,
       {
         r,

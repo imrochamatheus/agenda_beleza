@@ -44,6 +44,7 @@ describe('RepoAssinatura.lerDetalhe', () => {
       carenciaAte: null,
       acessoAte: null,
       provedorAssinaturaId: 'prov-1',
+      valor: { valorCentavos: 3999, promocao: null, reajuste: null, testeFimEm: D('2027-04-01T00:00:00Z') },
     });
   });
 

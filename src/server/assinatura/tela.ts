@@ -3,6 +3,7 @@ import type { EstadoAssinatura } from '@/domain/assinatura';
 import { repos } from '@/server/repos';
 import type { ContextoEscopado } from '@/server/tenant/context';
 
+import { descreverPlano } from './plano-texto';
 import { LIMITE_PAGAMENTOS, acoesDoEstado } from './tela-tipos';
 import type { DatasDaTela, TelaAssinatura } from './tela-tipos';
 
@@ -28,10 +29,17 @@ export async function lerTelaAssinatura(ctx: ContextoEscopado, agora: Date): Pro
     if (efetivo.estado === 'em_carencia' && a.carenciaAte) datas.carenciaAte = a.carenciaAte;
     if (efetivo.estado === 'cancelada' && a.acessoAte) datas.acessoAte = a.acessoAte;
   }
+  const estadoReal = a !== null && (ESTADOS_ASSINATURA as readonly string[]).includes(a.estado) ? (a.estado as EstadoAssinatura) : null;
   return {
     estado: efetivo.estado,
-    estadoReal: a !== null && (ESTADOS_ASSINATURA as readonly string[]).includes(a.estado) ? (a.estado as EstadoAssinatura) : null,
+    estadoReal,
     fuso: d.fuso,
+    plano: descreverPlano(
+      efetivo.estado === 'manual' ? (estadoReal ?? 'sem_assinatura') : efetivo.estado,
+      a?.valor ?? null,
+      d.fuso,
+      agora,
+    ),
     datas,
     acoes: acoesDoEstado(efetivo.estado),
     pagamentos: pagos.map((p) => ({ data: p.criadoEm, valorCentavos: p.valorCentavos, situacao: p.status })),

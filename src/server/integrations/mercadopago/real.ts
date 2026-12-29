@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto';
 import type { ConfigMercadoPagoReal } from './ambiente';
 import { criarClienteHttp, idParaCaminho, URL_BASE_PADRAO } from './http';
 import {
-  ESTRATEGIA_CRIACAO,
   extrairProximaCobranca,
   lerIdCriado,
   lerInitPoint,
   mapearPagamento,
   mapearPreapproval,
   montarCorpoAdiamento,
+  montarCorpoAlteracaoValor,
   montarCorpoCancelamento,
   montarCorpoCriacao,
 } from './mapeamento';
@@ -21,6 +21,7 @@ import {
   type PortaMercadoPago,
   ProvedorNaoSuportaAdiamento,
   validarCriacaoAssinatura,
+  validarValor,
 } from './port';
 import { validarWebhookReal } from './webhook';
 
@@ -69,8 +70,8 @@ export function criarMercadoPagoReal(
         metodo: 'POST',
         caminho: '/preapproval',
         idempotencia: gerarChave(),
-        corpo: montarCorpoCriacao(ESTRATEGIA_CRIACAO, {
-          planoId: config.planoId,
+        corpo: montarCorpoCriacao({
+          valorCentavos: e.valorCentavos,
           emailPagador: e.emailPagador,
           salaoId: e.salaoId,
           urlRetorno: e.urlRetorno,
@@ -117,6 +118,17 @@ export function criarMercadoPagoReal(
       const refletida = extrairProximaCobranca(await http.requisitar({ metodo: 'GET', caminho }));
       if (refletida === null || Math.abs(refletida.getTime() - novaData.getTime()) > TOLERANCIA_ADIAMENTO_MS) {
         throw new ProvedorNaoSuportaAdiamento();
+      }
+    },
+
+    async alterarValor(id, valorCentavos) {
+      const caminho = `/preapproval/${idParaCaminho(id)}`;
+      const invalido = validarValor(valorCentavos);
+      if (invalido) throw invalido;
+      await http.requisitar({ metodo: 'PUT', caminho, corpo: montarCorpoAlteracaoValor(valorCentavos) });
+      // Relê e confere: só um valor refletido pelo provedor conta como alterado (D-055 RN-15).
+      if ((await lerAssinatura(id)).valorCentavos !== valorCentavos) {
+        throw new ErroProvedor('O provedor de pagamento não confirmou o valor novo.');
       }
     },
 

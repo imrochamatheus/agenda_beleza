@@ -182,7 +182,7 @@ async function processar(
 
   const ctx = contextoDeSistema(local.salaoId, 'webhook-mp');
   if (consultado.acao === 'autorizada') {
-    const r = await processarAutorizada(ctx, { id: local.id }, assinaturaProv as AssinaturaProvedor, agora, { log, eventoId });
+    const r = await processarAutorizada(ctx, local, assinaturaProv as AssinaturaProvedor, agora, { log, eventoId });
     return r === 'neutro' ? { resultado: 'ignorado', erro: 'ignorado_pela_maquina', ...base } : { resultado: 'processado', ...base };
   }
   const r: ResultadoAssinatura = await aplicarEventoAssinatura(ctx, consultado.evento, agora, {

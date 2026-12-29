@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { POST, dynamic as dinamicaDecisao } from '@/app/dev/mp-checkout/decisao/route';
 import CheckoutSimulado, { dynamic as dinamicaPagina, generateMetadata } from '@/app/dev/mp-checkout/page';
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
 import {
   carregarCheckoutSimulado,
   decidirCheckoutSimulado,
@@ -47,11 +47,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function pendente(urlRetorno = RETORNO): Promise<string> {
+async function pendente(urlRetorno = RETORNO, valorCentavos: number = PRECO_MENSAL_CENTAVOS): Promise<string> {
   const { assinaturaId } = await mp.criarAssinatura({
     salaoId: randomUUID(),
     emailPagador: emailNovo(),
     urlRetorno,
+    valorCentavos,
   });
   return assinaturaId;
 }
@@ -112,6 +113,7 @@ describe('CA-19: página /dev/mp-checkout', () => {
     expect(html).toContain('R$ 39,99');
     expect(html).toContain(`${DIAS_TESTE} dias grátis`);
     expect(html).toContain('Assinatura Plim');
+    expect(html).not.toContain('Depois,');
     expect(html).toContain('Ambiente simulado: nenhum dado de cartão é pedido.');
     expect(tags(html, 'form').map((f) => f.atributos)).toEqual([
       { method: 'post', action: '/dev/mp-checkout/decisao' },
@@ -128,6 +130,14 @@ describe('CA-19: página /dev/mp-checkout', () => {
     // Teclado: o foco inicial vai para "Autorizar"; nenhum estilo remove o contorno de foco.
     expect(botoes.map((b) => 'autofocus' in b.atributos)).toEqual([true, false]);
     expect(html).not.toMatch(/outline/);
+  });
+
+  it('CA-29 (D-055): valor promocional → mostra o valor, os meses, o valor seguinte e o teste', async () => {
+    const id = await pendente(RETORNO, PROMOCAO.precoMensalCentavos);
+    const texto = (await renderizar({ assinatura: id })).replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
+    expect(texto).toContain('R$ 19,99 por mês');
+    expect(texto).toContain('Por 12 meses. Depois, R$ 39,99 por mês.');
+    expect(texto).toContain('30 dias grátis');
   });
 
   it('CA-19: assinatura já autorizada → informa o estado e só oferece voltar', async () => {
@@ -181,6 +191,7 @@ describe('CA-19: carregarCheckoutSimulado', () => {
     await expect(carregarCheckoutSimulado(id, SIMULADO)).resolves.toEqual({
       assinaturaId: id,
       valorCentavos: PRECO_MENSAL_CENTAVOS,
+      promocao: null,
       diasTeste: DIAS_TESTE,
       estado: 'pendente',
     });

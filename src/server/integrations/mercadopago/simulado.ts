@@ -1,4 +1,4 @@
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE } from '@/config/plano';
 import { ehUuid } from '@/server/repos/ids';
 import { repoSimMercadoPago } from '@/server/repos/sim-mercadopago';
 import type { RepoSimMercadoPago } from '@/server/repos/sim-mercadopago';
@@ -10,6 +10,7 @@ import {
   OperacaoInvalidaNoProvedor,
   RecursoNaoEncontradoNoProvedor,
   validarCriacaoAssinatura,
+  validarValor,
 } from './port';
 import type { NotificacaoWebhook, OperacaoMp, PortaMercadoPago } from './port';
 import { notificacaoSimulada, validarNotificacaoSimulada } from './webhook-simulado';
@@ -27,7 +28,7 @@ const ERRO_FORCADO = 'Falha no provedor de pagamento (erro forçado no simulado)
 export interface ControleMpSimulado {
   /** `pendente → autorizada`; próxima cobrança = `em` + DIAS_TESTE. */
   autorizar(id: string, o?: { em?: Date }): Promise<NotificacaoWebhook>;
-  /** Só em `autorizada`: pagamento `aprovado` e próxima cobrança + 1 mês. */
+  /** Só em `autorizada`: pagamento `aprovado`, com o valor da assinatura, e próxima cobrança + 1 mês. */
   aprovarCobranca(id: string, o?: { em?: Date }): Promise<{ pagamentoId: string; notificacao: NotificacaoWebhook }>;
   /** Só em `autorizada`: pagamento `recusado`; estado e data não mudam. */
   falharCobranca(id: string, o?: { em?: Date }): Promise<{ pagamentoId: string; notificacao: NotificacaoWebhook }>;
@@ -67,7 +68,6 @@ export function criarMercadoPagoSimulado(o: OpcoesMpSimulado): PortaMercadoPago 
     const r = await repo.registrarCobranca(
       id,
       aprovada ? 'aprovado' : 'recusado',
-      PRECO_MENSAL_CENTAVOS,
       em,
       aprovada ? somarUmMes : undefined,
     );
@@ -85,7 +85,7 @@ export function criarMercadoPagoSimulado(o: OpcoesMpSimulado): PortaMercadoPago 
         referenciaExterna: e.salaoId,
         emailPagador: e.emailPagador,
         urlRetorno: e.urlRetorno,
-        valorCentavos: PRECO_MENSAL_CENTAVOS,
+        valorCentavos: e.valorCentavos,
       });
       return { assinaturaId: linha.id, urlCheckout: `${baseCheckout}?assinatura=${linha.id}` };
     },
@@ -139,6 +139,16 @@ export function criarMercadoPagoSimulado(o: OpcoesMpSimulado): PortaMercadoPago 
       if (r === 'nao_encontrada') throw new RecursoNaoEncontradoNoProvedor();
       if (r === 'estado_invalido') throw new OperacaoInvalidaNoProvedor(ESTADO_INVALIDO);
       if (r === 'data_invalida') throw new OperacaoInvalidaNoProvedor(DATA_INVALIDA);
+    },
+
+    async alterarValor(id, valorCentavos) {
+      exigirId(id);
+      const invalido = validarValor(valorCentavos);
+      if (invalido) throw invalido;
+      await falharSeForcado('alterarValor');
+      const r = await repo.alterarValor(id, valorCentavos);
+      if (r === 'nao_encontrada') throw new RecursoNaoEncontradoNoProvedor();
+      if (r === 'estado_invalido') throw new OperacaoInvalidaNoProvedor(ESTADO_INVALIDO);
     },
 
     async urlAtualizarMeioPagamento(id) {

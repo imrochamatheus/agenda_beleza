@@ -1,33 +1,29 @@
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE } from '@/config/plano';
 import type { SituacaoOperacional } from '@/domain/assinatura';
-import { formatarData, formatarMoeda } from '@/lib/format';
+import { formatarData } from '@/lib/format';
 import type { DatasDaTela } from '@/server/assinatura/tela-tipos';
 
 // Textos pt-BR da tela da assinatura (D-042 web-design §5). Nenhum literal de data ou valor: datas só por
-// `formatarData(d, fuso do salão)`, valor por `formatarMoeda(PRECO_MENSAL_CENTAVOS)`, prazo por DIAS_TESTE.
+// `formatarData(d, fuso do salão)`, o plano chega pronto do servidor (`descreverPlano`, D-055), prazo por DIAS_TESTE.
 
 export type LinhaDeDado = { rotulo: string; valor: string; destaque: boolean };
 
 export type TextosDoEstado = { frase: string; apoio: string | null; linhas: LinhaDeDado[] };
 
-export const precoPorMes = (): string => `${formatarMoeda(PRECO_MENSAL_CENTAVOS)}/mês`;
-
-const LINHA_PLANO = (): LinhaDeDado => ({ rotulo: 'Plano', valor: precoPorMes(), destaque: false });
-
-export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, fuso: string): TextosDoEstado {
+export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, fuso: string, textoDoPlano: string): TextosDoEstado {
   const d = (x: Date | undefined) => (x === undefined ? null : formatarData(x, fuso));
-  const plano = LINHA_PLANO();
+  const plano: LinhaDeDado = { rotulo: 'Plano', valor: textoDoPlano, destaque: false };
   switch (estado) {
     case 'sem_assinatura':
       return {
         frase: 'Você ainda não assinou.',
-        apoio: `Teste por ${DIAS_TESTE} dias e depois ${precoPorMes()}.`,
+        apoio: `Os primeiros ${DIAS_TESTE} dias são grátis. Se cancelar nesse período, nada é cobrado.`,
         linhas: [plano],
       };
     case 'pendente':
       return {
         frase: 'Assinatura pendente de autorização.',
-        apoio: 'Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá.',
+        apoio: `Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá. Os primeiros ${DIAS_TESTE} dias são grátis.`,
         linhas: [plano],
       };
     case 'em_teste': {
@@ -65,7 +61,11 @@ export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, 
       };
     }
     case 'encerrada':
-      return { frase: 'Assinatura encerrada.', apoio: 'Painel somente leitura.', linhas: [plano] };
+      return {
+        frase: 'Assinatura encerrada.',
+        apoio: `Painel somente leitura. Ao assinar novamente, os primeiros ${DIAS_TESTE} dias são grátis.`,
+        linhas: [plano],
+      };
     default:
       return {
         frase: 'Salão suspenso pela administração.',

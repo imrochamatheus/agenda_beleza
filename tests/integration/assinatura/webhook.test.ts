@@ -213,7 +213,7 @@ describe('efeito e idempotência (CA-2, CA-3, CA-6, CA-9)', () => {
 describe('recurso desconhecido (CA-7) e isolamento', () => {
   it('assinatura do provedor sem vínculo local e id inexistente: 200, ignorado, sem efeito', async () => {
     const s = await criarSalaoComAssinatura('ativa');
-    const { assinaturaId: solto } = await mp.criarAssinatura({ salaoId: s.salaoId, emailPagador: 'a@b.com', urlRetorno: 'http://localhost:3000/x' });
+    const { assinaturaId: solto } = await mp.criarAssinatura({ salaoId: s.salaoId, emailPagador: 'a@b.com', urlRetorno: 'http://localhost:3000/x', valorCentavos: 3999 });
     await mp.autorizar(solto, { em: AGORA });
     const desconhecida = await enviar(nAssinatura(solto));
     expect(desconhecida.status).toBe(200);
@@ -239,7 +239,7 @@ describe('recurso desconhecido (CA-7) e isolamento', () => {
   it('vínculo de outro salão: vinculo_invalido, nada muda; o salão B nunca é tocado', async () => {
     const a = await criarSalaoComAssinatura('suspensa');
     const b = await salaoComMp('suspensa');
-    const { assinaturaId: simDeB } = await mp.criarAssinatura({ salaoId: b.salaoId, emailPagador: 'a@b.com', urlRetorno: 'http://localhost:3000/x' });
+    const { assinaturaId: simDeB } = await mp.criarAssinatura({ salaoId: b.salaoId, emailPagador: 'a@b.com', urlRetorno: 'http://localhost:3000/x', valorCentavos: 3999 });
     await mp.autorizar(simDeB, { em: AGORA });
     await obterPrisma().assinatura.update({ where: { id: a.assinaturaId }, data: { provedorAssinaturaId: simDeB } });
     const antesB = await lerAssinatura(b.assinaturaId);

@@ -2,6 +2,8 @@ import { Prisma } from '@/generated/prisma/client';
 import type { FiltroSuspensao, EstadoFiltro } from '@/server/admin/saloes-tipos';
 import type { EstadoAssinatura } from '@/domain/assinatura';
 
+import { paraValorContratado } from './assinatura';
+import type { ColunasDeValor, ValorContratado } from './assinatura';
 import { obterPrisma } from './db';
 import { criarRepos } from './index';
 import type { Repos } from './index';
@@ -100,7 +102,7 @@ export type LinhaDoDetalhe = {
   intervaloMin: number;
   suspensoManualEm: Date | null;
   gestor: { nome: string; email: string; confirmado: boolean } | null;
-  assinatura: { estado: EstadoAssinatura; testeFimEm: Date | null; vinculada: boolean } | null;
+  assinatura: { estado: EstadoAssinatura; testeFimEm: Date | null; vinculada: boolean; valor: ValorContratado } | null;
 };
 
 type DetalheBruto = {
@@ -117,9 +119,8 @@ type DetalheBruto = {
   gestor_email: string | null;
   gestor_confirmado: boolean | null;
   estado: EstadoAssinatura | null;
-  teste_fim_em: Date | null;
   vinculada: boolean | null;
-};
+} & ColunasDeValor;
 
 /** Salão + regras + slug atual + gestor + assinatura vigente, em um comando e sem trava. Sem linha → null. */
 export async function lerDetalhe(salaoId: string): Promise<LinhaDoDetalhe | null> {
@@ -127,7 +128,8 @@ export async function lerDetalhe(salaoId: string): Promise<LinhaDoDetalhe | null
     SELECT s.id::text AS id, s.nome, sl.slug, s.fuso, s.grade_min, s.antecedencia_min, s.janela_dias,
            s.intervalo_min, s.suspenso_manual_em,
            g.nome AS gestor_nome, g.email AS gestor_email, (g.email_confirmado_em IS NOT NULL) AS gestor_confirmado,
-           a.estado::text AS estado, a.teste_fim_em, (a.provedor_assinatura_id IS NOT NULL) AS vinculada
+           a.estado::text AS estado, a.teste_fim_em, (a.provedor_assinatura_id IS NOT NULL) AS vinculada,
+           a.valor_centavos, a.promocao_valor_centavos, a.promocao_meses, a.reajuste_valor_centavos, a.reajuste_em
       FROM salao s
       JOIN salao_slug sl ON sl.salao_id = s.id AND sl.atual
       LEFT JOIN assinatura a ON a.salao_id = s.id AND a.estado <> 'encerrada'
@@ -145,7 +147,10 @@ export async function lerDetalhe(salaoId: string): Promise<LinhaDoDetalhe | null
     intervaloMin: l.intervalo_min,
     suspensoManualEm: l.suspenso_manual_em,
     gestor: l.gestor_email === null ? null : { nome: l.gestor_nome as string, email: l.gestor_email, confirmado: l.gestor_confirmado === true },
-    assinatura: l.estado === null ? null : { estado: l.estado, testeFimEm: l.teste_fim_em, vinculada: l.vinculada === true },
+    assinatura:
+      l.estado === null
+        ? null
+        : { estado: l.estado, testeFimEm: l.teste_fim_em, vinculada: l.vinculada === true, valor: paraValorContratado(l) },
   };
 }
 

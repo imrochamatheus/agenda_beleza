@@ -66,4 +66,26 @@ test.describe('faixa do plano no painel', () => {
       await analisarComAxe(page, estado);
     });
   }
+
+  test('D-055: novo valor avisado ao gestor, com link alcançável por teclado; o profissional não vê', async ({ page }) => {
+    await abrir(page, '?estado=ativa&reajuste=1');
+    const faixa = page.getByRole('status');
+    await expect(faixa).toContainText('Sua assinatura passa a custar R$ 39,99 por mês a partir de 20/05/2028.');
+    const link = faixa.getByRole('link', { name: 'Ver assinatura' });
+    await expect(link).toHaveAttribute('href', '/painel/assinatura');
+    for (let i = 0; i < 40 && !(await link.evaluate((e) => e === document.activeElement)); i += 1) await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await semRolagemHorizontal(page, 'reajuste');
+    await analisarComAxe(page, 'reajuste');
+    await abrir(page, '?estado=ativa&reajuste=1&papel=profissional');
+    await expect(page.getByRole('status')).toHaveCount(0);
+  });
+
+  test('D-055: sem JavaScript a faixa do novo valor também aparece', async ({ browser, baseURL }) => {
+    const contexto = await browser.newContext({ javaScriptEnabled: false, ...(baseURL ? { baseURL } : {}) });
+    const page = await contexto.newPage();
+    await page.goto('/dev/aviso-plano?estado=ativa&reajuste=1');
+    await expect(page.getByRole('link', { name: 'Ver assinatura' })).toBeVisible();
+    await contexto.close();
+  });
 });

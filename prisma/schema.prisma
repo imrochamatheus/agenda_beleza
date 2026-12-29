@@ -543,19 +543,29 @@ model ReservaItem {
 // ---------------------------------------------------------------------------
 
 /// Uma assinatura vigente por salão: índice parcial assinatura_vigente_por_salao_uniq (SQL bruto).
+/// D-055: CHECKs assinatura_{valor,promocao,reajuste,valor_contratado}_chk (SQL).
 model Assinatura {
-  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  salaoId              String           @map("salao_id") @db.Uuid
-  estado               EstadoAssinatura @default(pendente)
-  provedorAssinaturaId String?          @unique @map("provedor_assinatura_id")
-  testeFimEm           DateTime?        @map("teste_fim_em") @db.Timestamptz(6)
-  periodoPagoAte       DateTime?        @map("periodo_pago_ate") @db.Timestamptz(6)
-  primeiraFalhaEm      DateTime?        @map("primeira_falha_em") @db.Timestamptz(6)
-  carenciaAte          DateTime?        @map("carencia_ate") @db.Timestamptz(6)
-  canceladaEm          DateTime?        @map("cancelada_em") @db.Timestamptz(6)
-  acessoAte            DateTime?        @map("acesso_ate") @db.Timestamptz(6)
-  criadoEm             DateTime         @default(now()) @map("criado_em") @db.Timestamptz(6)
-  atualizadoEm         DateTime         @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  salaoId               String           @map("salao_id") @db.Uuid
+  estado                EstadoAssinatura @default(pendente)
+  provedorAssinaturaId  String?          @unique @map("provedor_assinatura_id")
+  testeFimEm            DateTime?        @map("teste_fim_em") @db.Timestamptz(6)
+  periodoPagoAte        DateTime?        @map("periodo_pago_ate") @db.Timestamptz(6)
+  primeiraFalhaEm       DateTime?        @map("primeira_falha_em") @db.Timestamptz(6)
+  carenciaAte           DateTime?        @map("carencia_ate") @db.Timestamptz(6)
+  canceladaEm           DateTime?        @map("cancelada_em") @db.Timestamptz(6)
+  acessoAte             DateTime?        @map("acesso_ate") @db.Timestamptz(6)
+  /// D-055: valor mensal atual, em centavos. Sem default: vem de src/config/plano.ts.
+  valorCentavos         Int              @map("valor_centavos")
+  /// Contrato da promoção (os dois ou nenhum; nulo = sem promoção). Não muda depois de contratado.
+  promocaoValorCentavos Int?             @map("promocao_valor_centavos")
+  promocaoMeses         Int?             @map("promocao_meses")
+  /// Aviso de reajuste enviado (os três ou nenhum). reajusteEm = vigência.
+  reajusteValorCentavos Int?             @map("reajuste_valor_centavos")
+  reajusteEm            DateTime?        @map("reajuste_em") @db.Timestamptz(6)
+  reajusteAvisadoEm     DateTime?        @map("reajuste_avisado_em") @db.Timestamptz(6)
+  criadoEm              DateTime         @default(now()) @map("criado_em") @db.Timestamptz(6)
+  atualizadoEm          DateTime         @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)
 
   salao      Salao                 @relation(fields: [salaoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   pagamentos AssinaturaPagamento[]
@@ -783,6 +793,7 @@ enum SimMpOperacao {
   cancelarAssinatura
   adiarProximaCobranca
   urlAtualizarMeioPagamento
+  alterarValor
 
   @@map("sim_mp_operacao")
 }

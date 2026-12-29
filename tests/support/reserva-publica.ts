@@ -19,7 +19,7 @@ export const enfileirar = async () => ({ criado: true as const, id: 'job' });
 export type EstadoDaAssinatura = 'pendente' | 'em_teste' | 'ativa' | 'em_carencia' | 'suspensa' | 'cancelada' | 'encerrada';
 
 export async function definirAssinatura(salaoId: string, estado: EstadoDaAssinatura, acessoAte: Date | null = null): Promise<void> {
-  await obterPrisma().assinatura.create({ data: { salaoId, estado, acessoAte } });
+  await obterPrisma().assinatura.create({ data: { salaoId, estado, acessoAte, valorCentavos: 3999 } });
 }
 
 let contadorDeIp = 0;

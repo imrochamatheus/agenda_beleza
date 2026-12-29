@@ -87,7 +87,7 @@ const ENUMS: Record<string, string[]> = {
   resultado_auditoria: ['sucesso', 'falha'],
   sim_mp_estado_assinatura: ['pendente', 'autorizada', 'cancelada'],
   sim_mp_status_pagamento: ['aprovado', 'recusado'],
-  sim_mp_operacao: ['criarAssinatura', 'consultarAssinatura', 'consultarPagamento', 'cancelarAssinatura', 'adiarProximaCobranca', 'urlAtualizarMeioPagamento'],
+  sim_mp_operacao: ['criarAssinatura', 'consultarAssinatura', 'consultarPagamento', 'cancelarAssinatura', 'adiarProximaCobranca', 'urlAtualizarMeioPagamento', 'alterarValor'],
   sim_whatsapp_tipo_falha: ['temporaria', 'permanente'],
 };
 
@@ -119,6 +119,11 @@ const CONSTRAINTS_SQL_BRUTO: [string, string, 'x' | 'c'][] = [
   ['reserva_item_revisao_chk', 'reserva_item', 'c'],
   ['mensagem_item_tipo_chk', 'mensagem', 'c'],
   ['assinatura_pagamento_valor_chk', 'assinatura_pagamento', 'c'],
+  // D-055 (migração 20261229100000_assinatura_valor_reajuste)
+  ['assinatura_valor_chk', 'assinatura', 'c'],
+  ['assinatura_promocao_chk', 'assinatura', 'c'],
+  ['assinatura_reajuste_chk', 'assinatura', 'c'],
+  ['assinatura_valor_contratado_chk', 'assinatura', 'c'],
   ['bloqueio_ordem_chk', 'bloqueio', 'c'],
   // D-007 (migração 20261119000000_simuladores_integracao, parte 2)
   ['sim_mp_assinatura_estado_chk', 'sim_mp_assinatura', 'c'],
@@ -488,6 +493,8 @@ describe('CA-22: o reset desta execução não depende de TRUNCATE', () => {
       { migration_name: '20261125000000_convite_pendente_unico', antes: false, ok: true },
       { migration_name: '20261126000000_sim_mp_operacao_atualizar_meio_pagamento', antes: false, ok: true },
       { migration_name: '20261127000000_reserva_item_autonomo', antes: false, ok: true },
+      { migration_name: '20261229100000_assinatura_valor_reajuste', antes: false, ok: true },
+      { migration_name: '20261229100100_sim_mp_operacao_alterar_valor', antes: false, ok: true },
     ]);
     const [velhas] = await linhas<{ n: number }>('SELECT count(*)::int AS n FROM auditoria WHERE ocorrido_em < $1', [
       inicio,

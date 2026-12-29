@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { FaixaDoPlano } from '@/components/layout/FaixaDoPlano';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
+import { PRECO_MENSAL_CENTAVOS } from '@/config/plano';
 import { decidirEstadoEfetivo } from '@/domain/assinatura';
 import type { EstadoBruto } from '@/domain/assinatura';
 import { siteConfig } from '@/lib/site';
@@ -47,6 +48,17 @@ const ESTADOS_DE_DEMONSTRACAO: Readonly<Record<string, EstadoBruto>> = {
   manual: { ...ASSINATURA('ativa'), suspensoManualEm: AGORA },
 };
 
+/** `?estado=ativa&reajuste=1` (D-055): novo valor avisado, em 20/05/2028 no fuso do salão (23:30 locais). */
+const COM_NOVO_VALOR: EstadoBruto = {
+  suspensoManualEm: null,
+  assinatura: {
+    estado: 'ativa',
+    carenciaAte: null,
+    acessoAte: null,
+    reajuste: { valorCentavos: PRECO_MENSAL_CENTAVOS, em: new Date('2028-05-21T02:30:00Z') },
+  },
+};
+
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function DemonstracaoAvisoPlano({ searchParams }: Props) {
@@ -54,7 +66,10 @@ export default async function DemonstracaoAvisoPlano({ searchParams }: Props) {
   const params = await searchParams;
   const chave = typeof params.estado === 'string' && Object.hasOwn(ESTADOS_DE_DEMONSTRACAO, params.estado) ? params.estado : 'sem_assinatura';
   const papel = ehPapelDeSalao(params.papel) ? params.papel : 'gestor';
-  const estado = decidirEstadoEfetivo(ESTADOS_DE_DEMONSTRACAO[chave], AGORA);
+  const estado = decidirEstadoEfetivo(
+    chave === 'ativa' && params.reajuste === '1' ? COM_NOVO_VALOR : ESTADOS_DE_DEMONSTRACAO[chave],
+    AGORA,
+  );
   const aviso = avisoDoPlano(estado, papel, FUSO);
   return (
     <PanelLayout

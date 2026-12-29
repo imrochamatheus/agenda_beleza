@@ -151,7 +151,7 @@ export async function salaoEmTeste(
   const assinaturaId = await criarAssinaturaEm(s.salaoId, o.estado ?? 'em_teste', { testeFimEm: fim });
   let simId: string | null = null;
   if (o.semVinculo !== true) {
-    const criada = await mp.criarAssinatura({ salaoId: s.salaoId, emailPagador: s.gestor.email, urlRetorno: `${APP_URL}/painel/assinatura/retorno` });
+    const criada = await mp.criarAssinatura({ salaoId: s.salaoId, emailPagador: s.gestor.email, urlRetorno: `${APP_URL}/painel/assinatura/retorno`, valorCentavos: 3999 });
     simId = criada.assinaturaId;
     await mp.autorizar(simId);
     await obterPrisma().assinatura.update({ where: { id: assinaturaId }, data: { provedorAssinaturaId: simId } });

@@ -52,6 +52,28 @@ describe('página /dev/assinatura', () => {
     expect(screen.getByRole('heading', { level: 2, name: frase })).toBeTruthy();
   });
 
+  it.each([
+    [{}, 'R$ 19,99/mês por 12 meses, depois R$ 39,99/mês'],
+    [{ preco: 'cheio' }, 'R$ 39,99/mês'],
+    [{ situacao: 'em_teste' }, 'R$ 19,99/mês até 20/06/2028, depois R$ 39,99/mês'],
+    [{ situacao: 'ativa', preco: '__proto__' }, 'R$ 19,99/mês até 20/05/2028, depois R$ 39,99/mês'],
+    [{ situacao: 'ativa', preco: 'avisada' }, 'R$ 19,99/mês. A partir de 20/05/2028, passa a R$ 39,99/mês.'],
+    [{ situacao: 'ativa', preco: 'vencida' }, 'R$ 19,99/mês. O novo valor, de R$ 39,99/mês, vale nas próximas cobranças.'],
+    [{ situacao: 'ativa', preco: 'aplicada' }, 'R$ 39,99/mês'],
+    [{ situacao: 'cancelada', preco: 'avisada' }, 'R$ 19,99/mês'],
+    [{ situacao: 'manual' }, 'R$ 19,99/mês até 20/05/2028, depois R$ 39,99/mês'],
+  ])('D-055 CA-26: %j mostra o plano "%s"', async (params, plano) => {
+    vi.stubEnv('VITRINE_COMPONENTES', 'true');
+    await renderizar(params);
+    expect(screen.getByText('Plano').nextElementSibling?.textContent?.replaceAll('\u00a0', ' ')).toBe(plano);
+  });
+
+  it('os links preservam o preço pedido', async () => {
+    vi.stubEnv('VITRINE_COMPONENTES', 'true');
+    await renderizar({ situacao: 'ativa', preco: 'avisada' });
+    expect(screen.getByRole('link', { name: 'Cancelar assinatura' }).getAttribute('href')).toBe('/dev/assinatura?situacao=ativa&preco=avisada&cancelar=1');
+  });
+
   it('?cancelar=1 abre a etapa 2 e os links preservam a situação e o histórico', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     await renderizar({ situacao: 'ativa', cancelar: '1', historico: '12' });

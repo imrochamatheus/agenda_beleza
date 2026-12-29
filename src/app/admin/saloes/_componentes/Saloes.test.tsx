@@ -84,7 +84,7 @@ describe('ListaDeSaloes', () => {
 
 describe('CabecalhoDoSalao', () => {
   it('um único h1, endereço, selos e volta à lista', () => {
-    render(<CabecalhoDoSalao salao={{ nome: 'Studio', slug: 'studio', assinatura: { estado: 'ativa', testeFimEm: null, vinculada: true }, suspensoEm: '2030-01-01T00:00:00.000Z' }} hrefLista="/admin/saloes" />);
+    render(<CabecalhoDoSalao salao={{ nome: 'Studio', slug: 'studio', assinatura: { estado: 'ativa', testeFimEm: null, vinculada: true, plano: 'R$ 19,99/mês' }, suspensoEm: '2030-01-01T00:00:00.000Z' }} hrefLista="/admin/saloes" />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByText('/studio')).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'Situação' })).getAllByRole('listitem')).toHaveLength(2);
@@ -95,7 +95,7 @@ describe('CabecalhoDoSalao', () => {
 const DETALHE: DetalheSalao = {
   id: 'abc', nome: 'Studio Aurora', slug: 'aurora', fuso: 'America/Sao_Paulo', gradeMin: 15, antecedenciaMin: 120, janelaDias: 60, intervaloMin: 0,
   suspensoEm: null, gestor: { nome: 'Ana Gestora', email: 'ana@exemplo.com.br', confirmado: true },
-  assinatura: { estado: 'em_teste', testeFimEm: '2030-11-30T17:00:00.000Z', vinculada: true },
+  assinatura: { estado: 'em_teste', testeFimEm: '2030-11-30T17:00:00.000Z', vinculada: true, plano: 'R$ 19,99/mês' },
 };
 const FUSOS = opcoesDeFuso('America/Sao_Paulo');
 
@@ -207,7 +207,7 @@ describe('PainelDoSalao: suspensão', () => {
   });
 
   it('salão suspenso: data e hora no fuso, motivo opcional, reativar numa etapa; aviso da assinatura suspensa', async () => {
-    const suspenso: DetalheSalao = { ...DETALHE, suspensoEm: '2030-11-20T12:12:00.000Z', assinatura: { estado: 'suspensa', testeFimEm: null, vinculada: true } };
+    const suspenso: DetalheSalao = { ...DETALHE, suspensoEm: '2030-11-20T12:12:00.000Z', assinatura: { estado: 'suspensa', testeFimEm: null, vinculada: true, plano: 'R$ 19,99/mês' } };
     const { a, chamadas } = acoes();
     painel(a, suspenso);
     expect(screen.getByText('Suspenso manualmente em 20/11/2030 às 09:12.')).toBeTruthy();
@@ -308,7 +308,7 @@ describe('PainelDoSalao: teste gratuito', () => {
     const { unmount } = painel(acoes().a);
     const dl = document.querySelector('dl') as HTMLElement;
     expect(dl.textContent).toContain('Em período de teste');
-    expect(dl.textContent).toContain('R$');
+    expect(dl.textContent).toContain('PlanoR$ 19,99/mês');
     expect(dl.textContent).toContain('30/11/2030 às 14:00');
     unmount();
     painel(acoes().a, { ...DETALHE, assinatura: null }, 'sem_assinatura');

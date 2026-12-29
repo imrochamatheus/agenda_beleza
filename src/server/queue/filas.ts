@@ -10,6 +10,7 @@ import { ErroPayloadInvalido } from './erros';
 export const FILA = {
   exemplo: 'exemplo',
   assinaturaPrazos: 'assinatura-prazos',
+  assinaturaReajuste: 'assinatura-reajuste',
   whatsappReserva: 'whatsapp-reserva',
   reconciliarMensagens: 'reconciliar-mensagens',
   limparRateLimit: 'limpar-rate-limit',
@@ -38,6 +39,8 @@ export const CONTRATOS = {
     payload: z.strictObject({ esperaMs: z.int().min(0).max(60_000).optional() }),
   },
   'assinatura-prazos': { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
+  // D-055: aviso e aplicação do valor que vale depois da promoção.
+  'assinatura-reajuste': { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
   // Contrato definitivo (D-024): a chave é `reserva:tipo:revisao`; o payload não leva dado pessoal nem link.
   'whatsapp-reserva': {
     politica: 'exclusive',

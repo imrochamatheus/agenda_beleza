@@ -63,16 +63,16 @@ afterAll(async () => {
 });
 
 describe('CA-7: registro de produção', () => {
-  it('worker.iniciado lista exatamente as 5 filas, e elas existem no pg-boss', async () => {
+  it('worker.iniciado lista exatamente as 6 filas, e elas existem no pg-boss', async () => {
     expect(w.saidas).toEqual([]);
     expect(w.log.doTipo('worker.iniciado')).toEqual([
-      expect.objectContaining({ filas: ['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'] }),
+      expect.objectContaining({ filas: ['assinatura-prazos', 'assinatura-reajuste', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'] }),
     ]);
     // A-4 do DBA: a fila interna __pgboss__* (criada pelo schedule) fica fora da contagem.
     const filas = await sql.query<{ name: string }>(
       "SELECT name FROM pgboss.queue WHERE name NOT LIKE '\\_\\_pgboss\\_\\_%' ORDER BY name",
     );
-    expect(filas.rows.map((r) => r.name)).toEqual(['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
+    expect(filas.rows.map((r) => r.name)).toEqual(['assinatura-prazos', 'assinatura-reajuste', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
   });
 });
 
@@ -95,6 +95,7 @@ describe('CA-1: job enfileirado pela app é processado pelo handler', () => {
     const jobs: Array<[string, string]> = [];
     for (const [fila, payload, chave] of [
       [FILA.assinaturaPrazos, {}, undefined],
+      [FILA.assinaturaReajuste, {}, undefined],
       [FILA.reconciliarMensagens, {}, undefined],
       [FILA.whatsappReserva, { mensagemId: randomUUID() }, `stub-${randomUUID()}`],
     ] as const) {
@@ -110,7 +111,7 @@ describe('CA-1: job enfileirado pela app é processado pelo handler', () => {
       }
     }
     for (const [fila, id] of jobs) await esperarEstado(boss, fila, id, 'completed');
-    expect(jobs.map(([f]) => f).sort()).toEqual(['assinatura-prazos', 'reconciliar-mensagens', 'whatsapp-reserva']);
+    expect(jobs.map(([f]) => f).sort()).toEqual(['assinatura-prazos', 'assinatura-reajuste', 'reconciliar-mensagens', 'whatsapp-reserva']);
     expect(await tabelasPublic()).toEqual(tabelasAntes);
     expect(await contagensPublic()).toEqual(contagensAntes);
   }, 30_000);

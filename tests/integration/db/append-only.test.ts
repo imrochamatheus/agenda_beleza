@@ -40,7 +40,7 @@ const casos: Caso[] = [
     coluna: 'causa',
     inserir: async () => {
       const s = await criarSalao(c);
-      const a = await c.query<{ id: string }>('INSERT INTO assinatura (salao_id) VALUES ($1) RETURNING id', [s]);
+      const a = await c.query<{ id: string }>('INSERT INTO assinatura (salao_id, valor_centavos) VALUES ($1, 3999) RETURNING id', [s]);
       const r = await c.query<{ id: string }>(
         "INSERT INTO assinatura_transicao (assinatura_id, de, para, causa) VALUES ($1, 'pendente', 'em_teste', 'cadastro') RETURNING id",
         [a.rows[0].id],

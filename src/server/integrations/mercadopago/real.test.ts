@@ -20,7 +20,7 @@ const TOKEN = 'APP_USR-token-ultra-secreto';
 const SEGREDO = 'segredo-webhook-ultra';
 const SALAO = '6f1c2c0e-1b2a-4c3d-8e4f-5a6b7c8d9e0f';
 const AGORA = new Date('2026-11-22T12:00:00.000Z');
-const CONFIG = { accessToken: TOKEN, webhookSecret: SEGREDO, planoId: 'plano-79' };
+const CONFIG = { accessToken: TOKEN, webhookSecret: SEGREDO };
 
 type Req = { metodo: string; caminho: string; cabecalhos: IncomingMessage['headers']; corpo: unknown };
 type Programada = { status: number; corpo?: unknown; texto?: string; derrubar?: boolean; atrasoMs?: number };
@@ -75,7 +75,7 @@ const PRE = (o: Record<string, unknown> = {}) => ({
   auto_recurring: { transaction_amount: '79.00' },
   ...o,
 });
-const ENTRADA = { salaoId: SALAO, emailPagador: 'g@exemplo.com', urlRetorno: 'https://a.com.br/assinatura' };
+const ENTRADA = { salaoId: SALAO, emailPagador: 'g@exemplo.com', urlRetorno: 'https://a.com.br/assinatura', valorCentavos: 1999 };
 
 describe('estrutura', () => {
   it('expõe exatamente os métodos da porta', () => {
@@ -84,7 +84,7 @@ describe('estrutura', () => {
 });
 
 describe('CA-1: criar, consultar e cancelar', () => {
-  it('criarAssinatura: POST /preapproval com Authorization, X-Idempotency-Key e o corpo da estratégia', async () => {
+  it('criarAssinatura: POST /preapproval com Authorization, X-Idempotency-Key e o valor contratado no corpo', async () => {
     fila.push({ status: 201, corpo: PRE({ status: 'pending' }) });
     const r = await porta({ urlNotificacao: 'https://a.com.br/api/webhooks/mercadopago' }).criarAssinatura(ENTRADA);
     expect(r).toEqual({ assinaturaId: 'ab12', urlCheckout: PRE().init_point });
@@ -94,12 +94,15 @@ describe('CA-1: criar, consultar e cancelar', () => {
     expect(q.cabecalhos['content-type']).toBe('application/json');
     expect(q.cabecalhos['x-idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
     expect(q.corpo).toMatchObject({
-      preapproval_plan_id: 'plano-79',
       external_reference: SALAO,
       payer_email: 'g@exemplo.com',
       back_url: 'https://a.com.br/assinatura',
       notification_url: 'https://a.com.br/api/webhooks/mercadopago',
     });
+    expect(q.corpo).toMatchObject({
+      auto_recurring: { transaction_amount: 19.99, free_trial: { frequency: 30, frequency_type: 'days' } },
+    });
+    expect(q.corpo).not.toHaveProperty('preapproval_plan_id');
     expect(JSON.stringify(q.corpo)).not.toMatch(/card/i);
   });
 
@@ -220,6 +223,44 @@ describe('CA-5: adiarProximaCobranca', () => {
   });
 });
 
+describe('CA-24 (D-055): alterarValor', () => {
+  const COM_VALOR = (transaction_amount: unknown) => PRE({ auto_recurring: { transaction_amount } });
+
+  it('PUT só com transaction_amount, relê e resolve se o valor foi refletido; repetir é inofensivo', async () => {
+    for (let i = 0; i < 2; i++) {
+      recebidas = [];
+      fila.push({ status: 200, corpo: COM_VALOR(39.99) }, { status: 200, corpo: COM_VALOR('39.99') });
+      await expect(porta().alterarValor('ab12', 3999)).resolves.toBeUndefined();
+      expect(recebidas.map((r) => [r.metodo, r.caminho])).toEqual([['PUT', '/preapproval/ab12'], ['GET', '/preapproval/ab12']]);
+      expect(recebidas[0].corpo).toEqual({ auto_recurring: { transaction_amount: 39.99 } });
+    }
+  });
+
+  it('releitura com o valor antigo é ErroProvedor', async () => {
+    fila.push({ status: 200, corpo: COM_VALOR(39.99) }, { status: 200, corpo: COM_VALOR(19.99) });
+    await expect(porta().alterarValor('ab12', 3999)).rejects.toBeInstanceOf(ErroProvedor);
+  });
+
+  it.each([
+    [400, OperacaoInvalidaNoProvedor],
+    [404, RecursoNaoEncontradoNoProvedor],
+    [503, ErroProvedor],
+  ])('PUT %s vira erro da porta, sem repetir nem vazar o token', async (status, classe) => {
+    fila.push({ status, corpo: { message: `segredo ${TOKEN}` } });
+    const erro = (await porta().alterarValor('ab12', 3999).catch((e: unknown) => e)) as Error;
+    expect(erro).toBeInstanceOf(classe);
+    expect(recebidas).toHaveLength(1);
+    expect(JSON.stringify([erro.message, erro.name, erro.cause, erro.stack])).not.toContain(TOKEN);
+  });
+
+  it('valor inválido não faz HTTP', async () => {
+    for (const v of [0, -1, 19.99, Number.NaN]) {
+      await expect(porta().alterarValor('ab12', v)).rejects.toBeInstanceOf(OperacaoInvalidaNoProvedor);
+    }
+    expect(recebidas).toHaveLength(0);
+  });
+});
+
 describe('CA-6: urlAtualizarMeioPagamento', () => {
   it('authorized devolve o init_point', async () => {
     fila.push({ status: 200, corpo: PRE() });
@@ -310,6 +351,7 @@ describe('CA-11: ids', () => {
       () => p.consultarPagamento(id),
       () => p.cancelarAssinatura(id),
       () => p.adiarProximaCobranca(id, new Date('2027-01-10T12:00:00Z')),
+      () => p.alterarValor(id, 3999),
       () => p.urlAtualizarMeioPagamento(id),
     ]) {
       await expect(chamada()).rejects.toBeInstanceOf(RecursoNaoEncontradoNoProvedor);

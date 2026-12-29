@@ -54,6 +54,23 @@ describe('avisoDoPlano', () => {
     );
   });
 
+  it('D-055 RN-20: novo valor avisado, só ao gestor, só na ativa e só até a vigência', () => {
+    const b = (estado: string, em = VIRADA): EstadoBruto => ({
+      suspensoManualEm: null,
+      assinatura: { estado, carenciaAte: VIRADA, acessoAte: VIRADA, reajuste: { valorCentavos: 3999, em } },
+    });
+    expect(aviso(b('ativa'))).toEqual({
+      tipo: 'info',
+      texto: 'Sua assinatura passa a custar R$\u00a039,99 por mês a partir de 30/11/2026.',
+      link: { rotulo: 'Ver assinatura', href: '/painel/assinatura' },
+    });
+    expect(aviso(b('ativa'), 'gestor', 'UTC')?.texto).toContain('a partir de 01/12/2026.');
+    expect(aviso(b('ativa'), 'profissional')).toBeNull();
+    expect(aviso(b('ativa', AGORA))).toBeNull();
+    expect(aviso(b('em_carencia'))?.texto).toMatch(/^Pagamento não confirmado\./);
+    expect(aviso({ ...b('ativa'), suspensoManualEm: AGORA })?.texto).toMatch(/^Salão suspenso/);
+  });
+
   it('a data sai no fuso do salão, não no do processo (virada de dia)', () => {
     const b = com('em_carencia', { carenciaAte: VIRADA });
     expect(aviso(b, 'gestor', 'America/Sao_Paulo')?.texto).toContain('até 30/11/2026;');

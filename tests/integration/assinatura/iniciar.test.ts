@@ -175,7 +175,7 @@ describe('iniciarAssinatura', () => {
     const a = await criarSalaoD40();
     const b = await criarSalaoD40();
     // assinatura do provedor do salão B, sem vínculo em nenhuma linha local
-    const alheia = await mp.criarAssinatura({ salaoId: b.salaoId, emailPagador: 'b@exemplo.com', urlRetorno: `${APP_URL}/r` });
+    const alheia = await mp.criarAssinatura({ salaoId: b.salaoId, emailPagador: 'b@exemplo.com', urlRetorno: `${APP_URL}/r`, valorCentavos: 3999 });
     const simB = { id: alheia.assinaturaId };
     await mp.autorizar(simB.id, { em: AGORA });
     const idA = await criarAssinaturaEm(a.salaoId, 'pendente');
@@ -199,14 +199,14 @@ describe('iniciarAssinatura', () => {
     // estado já ativa e provedor autorizado: neutro (o evento é ignorado)
     const c = await criarSalaoD40();
     const id = await criarAssinaturaEm(c.salaoId, 'ativa');
-    const criada = await mp.criarAssinatura({ salaoId: c.salaoId, emailPagador: 'x@exemplo.com', urlRetorno: `${APP_URL}/r` });
+    const criada = await mp.criarAssinatura({ salaoId: c.salaoId, emailPagador: 'x@exemplo.com', urlRetorno: `${APP_URL}/r`, valorCentavos: 3999 });
     await mp.autorizar(criada.assinaturaId, { em: AGORA });
     await obterPrisma().assinatura.update({ where: { id }, data: { provedorAssinaturaId: criada.assinaturaId } });
     expect(await consultarRetorno(c.ctx, AGORA, { mp })).toBe('neutro');
     // provedor pendente com estado não pendente: neutro
     const d = await criarSalaoD40();
     const id2 = await criarAssinaturaEm(d.salaoId, 'em_teste');
-    const criada2 = await mp.criarAssinatura({ salaoId: d.salaoId, emailPagador: 'x@exemplo.com', urlRetorno: `${APP_URL}/r` });
+    const criada2 = await mp.criarAssinatura({ salaoId: d.salaoId, emailPagador: 'x@exemplo.com', urlRetorno: `${APP_URL}/r`, valorCentavos: 3999 });
     await obterPrisma().assinatura.update({ where: { id: id2 }, data: { provedorAssinaturaId: criada2.assinaturaId } });
     expect(await consultarRetorno(d.ctx, AGORA, { mp })).toBe('neutro');
   });

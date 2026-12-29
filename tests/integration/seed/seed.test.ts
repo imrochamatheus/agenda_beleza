@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ofertaVigente } from '@/config/plano';
 import { garantirSuperAdmin } from '@/server/auth/admin/garantir-super-admin';
 import { servirFoto } from '@/server/fotos/entrega';
 import { integracoes } from '@/server/integrations/registry';
@@ -171,12 +172,23 @@ describe('CA-5: perfil, funcionamento, fotos e avaliações', () => {
 describe('CA-6: assinaturas e super admin', () => {
   it('A em teste por DIAS_TESTE dias; B ativa', async () => {
     const r = await c.query(`
-      SELECT s.nome, a.estado::text AS estado, a.teste_fim_em, a.periodo_pago_ate, a.criado_em
+      SELECT s.nome, a.estado::text AS estado, a.teste_fim_em, a.periodo_pago_ate, a.criado_em,
+             a.valor_centavos, a.promocao_valor_centavos, a.promocao_meses
         FROM assinatura a JOIN salao s ON s.id = a.salao_id ORDER BY s.nome`);
     expect(r.rows.map((x) => [x.nome, x.estado])).toEqual([['Ateliê Bromélia', 'ativa'], ['Studio Aurora', 'em_teste']]);
     const teste = r.rows[1];
     expect(Math.round((teste.teste_fim_em.getTime() - teste.criado_em.getTime()) / 86_400_000)).toBe(30);
     expect(r.rows[0].periodo_pago_ate).not.toBeNull();
+    // CA-32 (D-055): as duas nascem com a oferta do momento da semente.
+    for (const x of r.rows) {
+      const o = ofertaVigente(x.criado_em);
+      expect([x.valor_centavos, x.promocao_valor_centavos, x.promocao_meses]).toEqual([
+        o.valorCentavos,
+        o.mesesPromocao === null ? null : o.valorCentavos,
+        o.mesesPromocao,
+      ]);
+    }
+    expect(r.rows[0].teste_fim_em).toEqual(r.rows[0].criado_em);
   });
 
   it('o super admin existe sem TOTP; garantirSuperAdmin de novo devolve existente e não muda o hash', async () => {

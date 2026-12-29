@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 import type { PrismaClient } from '@/generated/prisma/client';
 import { VERSAO_TERMOS } from '@/config/termos';
-import { DIAS_TESTE } from '@/config/plano';
+import { DIAS_TESTE, ofertaVigente } from '@/config/plano';
 import { garantirSuperAdmin } from '@/server/auth/admin/garantir-super-admin';
 import { gerarHashSenha } from '@/server/auth/senha';
 import { detectarTipo } from '@/server/imagem/detectar';
@@ -296,15 +296,19 @@ async function inserirSalao(
 
       // Assinatura gravada direto (a E6.3, com o Mercado Pago, ainda não existe): sem CHECK que exija campo extra.
       if (spec.assinatura !== null) {
+        const oferta = ofertaVigente(agora);
         await tx.assinatura.createMany({
           data: [
             {
               id: id.assinatura,
               salaoId: id.salao,
               estado: spec.assinatura,
+              valorCentavos: oferta.valorCentavos,
+              promocaoValorCentavos: oferta.mesesPromocao === null ? null : oferta.valorCentavos,
+              promocaoMeses: oferta.mesesPromocao,
               ...(spec.assinatura === 'em_teste'
                 ? { testeFimEm: new Date(agora.getTime() + DIAS_TESTE * DIA_MS) }
-                : { periodoPagoAte: new Date(agora.getTime() + 30 * DIA_MS) }),
+                : { testeFimEm: agora, periodoPagoAte: new Date(agora.getTime() + 30 * DIA_MS) }),
               criadoEm: agora,
             },
           ],

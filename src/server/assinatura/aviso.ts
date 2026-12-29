@@ -2,15 +2,15 @@
 // sem relógio. A data sai de `formatarData` no fuso do salão (único formatador de datas, `src/lib/format.ts`).
 import type { EstadoEfetivo } from '@/domain/assinatura';
 import { ROTAS } from '@/config/navegacao';
-import { formatarData } from '@/lib/format';
+import { formatarData, formatarMoeda } from '@/lib/format';
 import type { PapelDeSalao } from '@/server/tenant/context';
 
-/** `link` (D-040): só o gestor na `pendente`, para ir a /painel/assinatura. */
+/** `link` (D-040, D-055): só o gestor, para ir a /painel/assinatura. */
 export type AvisoDePlano = { tipo: 'info' | 'aviso'; texto: string; link?: { rotulo: string; href: string } };
 
 const FALE_COM_O_GESTOR = 'Fale com o gestor do salão.';
 
-/** `null` quando não há o que avisar (em_teste, ativa, sem_assinatura). Falha fechada quanto ao papel: só o gestor vê texto de ação. */
+/** `null` quando não há o que avisar (em_teste, sem_assinatura, ativa sem novo valor avisado). Falha fechada quanto ao papel: só o gestor vê texto de ação. */
 export function avisoDoPlano(estado: EstadoEfetivo, papel: PapelDeSalao, fuso: string): AvisoDePlano | null {
   const gestor = papel === 'gestor';
   switch (estado.estado) {
@@ -21,6 +21,14 @@ export function avisoDoPlano(estado: EstadoEfetivo, papel: PapelDeSalao, fuso: s
           ? 'Assinatura pendente. Você já pode configurar o salão, mas o agendamento fica indisponível até a assinatura ser ativada.'
           : 'O salão está com a assinatura pendente de regularização. O agendamento fica indisponível até a assinatura ser ativada.',
         ...(gestor ? { link: { rotulo: 'Assinar agora', href: ROTAS.assinatura } } : {}),
+      };
+    case 'ativa':
+      // Novo valor avisado e ainda não vigente (D-055 RN-20).
+      if (!gestor || estado.reajuste === undefined) return null;
+      return {
+        tipo: 'info',
+        texto: `Sua assinatura passa a custar ${formatarMoeda(estado.reajuste.valorCentavos)} por mês a partir de ${formatarData(estado.reajuste.em, fuso)}.`,
+        link: { rotulo: 'Ver assinatura', href: ROTAS.assinatura },
       };
     case 'em_carencia': {
       const ate = estado.carenciaAte !== undefined ? ` até ${formatarData(estado.carenciaAte, fuso)}` : '';

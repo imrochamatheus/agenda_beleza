@@ -8,6 +8,8 @@ import { entradaIgual } from '../../support/admin-saloes';
 import { encerrarPrisma } from '@/server/repos/db';
 import { METADADOS_ACAO, metadadosDaAcao } from '@/server/tenant/define-acao';
 import type { CredenciaisAdmin } from '@/server/tenant/define-acao-admin';
+import { PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
+import { formatarMoeda as moeda } from '@/lib/format';
 import { lerSalao } from '@/server/admin/saloes';
 
 import { adminDeTeste, salaoComAssinatura, salaoEmTeste, salaoNoBanco } from '../../support/admin-saloes';
@@ -100,6 +102,20 @@ describe('CA-10: ninguém além do super admin com TOTP', () => {
     for (const salaoId of [randomUUID(), 'nao-e-uuid']) {
       for (const f of Object.values(chamadas(salaoId))) expect(await f(adm.cred)).toEqual({ ok: false, erro: 'nao_encontrado', status: 404 });
     }
+  });
+
+  it('D-055 CA-28: o plano é o de cada assinatura; pendente mostra a oferta de agora', async () => {
+    const adm = await adminDeTeste();
+    const promo = moeda(PROMOCAO.precoMensalCentavos);
+    const cheio = moeda(PRECO_MENSAL_CENTAVOS);
+    const promocao = { valorCentavos: PROMOCAO.precoMensalCentavos, promocaoValorCentavos: PROMOCAO.precoMensalCentavos, promocaoMeses: 12 };
+    const a = await salaoComAssinatura('ativa', { ...promocao, testeFimEm: new Date('2027-01-16T02:30:00Z') });
+    const b = await salaoComAssinatura('ativa');
+    const p = await salaoComAssinatura('pendente', promocao);
+    const plano = async (id: string) => (await lerSalao(adm.ctx, id, new Date('2027-04-01T00:00:00Z'))).assinatura?.plano;
+    expect(await plano(a.salaoId)).toBe(`${promo}/mês até 15/01/2028, depois ${cheio}/mês`);
+    expect(await plano(b.salaoId)).toBe(`${cheio}/mês`);
+    expect(await plano(p.salaoId)).toBe(`${cheio}/mês`);
   });
 
   it('estender de verdade pela ação usa o adaptador do registro (simulado) e grava', async () => {

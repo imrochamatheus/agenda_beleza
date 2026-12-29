@@ -42,7 +42,7 @@ describe('CA-1: estados, indicador de suspensão, slug atual e gestor', () => {
     await obterPrisma().salao.update({ where: { id: susp.salaoId }, data: { suspensoManualEm: new Date() } });
     // Uma encerrada antiga + uma vigente: vale a vigente.
     const dupla = await salaoComAssinatura('encerrada', {}, { salao: { nome: `${p} dupla` } });
-    await obterPrisma().assinatura.create({ data: { salaoId: dupla.salaoId, estado: 'ativa' } });
+    await obterPrisma().assinatura.create({ data: { salaoId: dupla.salaoId, estado: 'ativa', valorCentavos: 3999 } });
 
     const l = await listar({ q: p });
     expect(l.total).toBe(10);
