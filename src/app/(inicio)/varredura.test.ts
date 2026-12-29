@@ -29,7 +29,7 @@ function problemas(texto: string): string[] {
     ['componente cliente', /['"]use client['"]/.test(texto)],
     ['next/link', /['"]next\/link['"]/.test(texto)],
     ['foto', /<img\b(?! src=\{mascote\.src\})|['"]next\/image['"]/.test(texto)],
-    ['preço ou prazo literal', /79|30 dias/.test(texto)],
+    ['preço ou prazo literal', /39,99|19,99|30 dias/.test(texto)],
   ];
   return regras.filter(([, quebrada]) => quebrada).map(([nome]) => nome);
 }
@@ -55,7 +55,8 @@ describe('sanidade: cada regra recusa um caso ruim', () => {
     ["'use client';", 'componente cliente'],
     ["import Link from 'next/link';", 'next/link'],
     ['<img src="/x.png" />', 'foto'],
-    ['<p>R$ 79,00</p>', 'preço ou prazo literal'],
+    ['<p>R$ 39,99</p>', 'preço ou prazo literal'],
+    ['<p>R$ 19,99</p>', 'preço ou prazo literal'],
     ['<p>30 dias grátis</p>', 'preço ou prazo literal'],
   ])('%s', (texto, regra) => {
     expect(problemas(texto)).toEqual([regra]);

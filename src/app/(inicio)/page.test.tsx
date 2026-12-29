@@ -1,11 +1,8 @@
 /** @vitest-environment jsdom */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS, PROMOCAO } from '@/config/plano';
 import { formatarMoeda } from '@/lib/format';
 import { siteConfig } from '@/lib/site';
 
@@ -13,9 +10,20 @@ import { siteConfig } from '@/lib/site';
 vi.mock('./plim-atendendo.svg', () => ({ default: { src: '/mascote.svg', width: 328, height: 340 } }));
 vi.mock('next/font/local', () => ({ default: () => ({ className: 'cls', variable: 'var-fonte' }) }));
 
-const { default: Home, metadata } = await import('./page');
+const { default: Home, metadata, revalidate } = await import('./page');
 
-afterEach(cleanup);
+// Último e primeiro instante de cada lado da virada (fim de 28/02/2027 em Brasília).
+const NA_PROMOCAO = new Date('2027-03-01T02:59:59.999Z');
+const DEPOIS = new Date('2027-03-01T03:00:00Z');
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NA_PROMOCAO);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const regiao = (nome: string) => within(screen.getByRole('region', { name: nome }));
 const destino = (elemento: HTMLElement) => elemento.getAttribute('href');
@@ -39,7 +47,7 @@ describe('página inicial (D-053)', () => {
 
   it('RN-11: a primeira seção cita salão, barbearia e studio', () => {
     render(<Home />);
-    expect(regiao(siteConfig.inicio.titulo).getByText(/salão, barbearia e studio/)).toBeTruthy();
+    expect(regiao(siteConfig.inicio.titulo).getByText(/salão, barbearia ou studio/)).toBeTruthy();
   });
 
   it('CA-27: um h1, um main e nenhum nível de título pulado', () => {
@@ -55,21 +63,21 @@ describe('página inicial (D-053)', () => {
     const { container } = render(<Home />);
     const texto = textoSemMarca(container).replaceAll(siteConfig.confirmacao, '').replace(siteConfig.inicio.titulo, '');
     expect(texto).not.toMatch(
-      /plim|suas clientes|sozinhas|telegram|lembrete|notificação|agente|robô|assistente|inteligência artificial|sem cartão|sem compromisso|trinks|appbarber|appbeleza/i,
+      /plim|suas clientes|sozinhas|telegram|notificação|agente|robô|assistente|inteligência artificial|sem cartão|sem compromisso|trinks|appbarber|appbeleza/i,
     );
     expect(texto).not.toMatch(/[—–]/);
   });
 
-  it('CA-18: o WhatsApp avisa em três momentos, só para quem autorizou', () => {
+  it('CA-18: avisos em três momentos, cada um no seu canal', () => {
     render(<Home />);
-    const secao = regiao('Mudou o horário? Quem marcou fica sabendo.');
+    const secao = regiao('O aviso certo na hora certa, sem você digitar');
     expect(secao.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Marcou',
-      'Remarcou',
-      'Cancelou',
+      'Marcou no site',
+      'Lembrete por WhatsApp',
+      'Avaliação por e-mail',
     ]);
     expect(secao.getAllByRole('listitem')).toHaveLength(3);
-    expect(secao.getByText(/em três momentos, só para quem autorizou receber/)).toBeTruthy();
+    expect(secao.getByText('Lembrete e avaliação, só para quem autorizou receber.')).toBeTruthy();
   });
 
   it('R2-10: toda confirmação de horário começa com a frase da marca', () => {
@@ -78,22 +86,16 @@ describe('página inicial (D-053)', () => {
     expect(pedido?.querySelector('span')?.textContent).toBe('Plim, marcado! Até terça, às 10:00.');
   });
 
-  it('R3-6: as três mensagens são os modelos do WhatsApp preenchidos', () => {
-    const doc = readFileSync(join(process.cwd(), 'docs/whatsapp-templates.md'), 'utf8');
-    const preencher = (modelo: string, valores: string[]) => {
-      const texto = new RegExp(`### \`${modelo}\`[^\\n]*\\nTexto: \`([^\\n]*)\`\\n`).exec(doc)![1];
-      return valores.reduce((t, v, i) => t.replace(`{{${i + 1}}}`, v), texto);
-    };
-    const salao = 'Espaço Lume';
+  it('R4-5: textos dos avisos; só o lembrete fala em mudar o horário', () => {
     render(<Home />);
-    const mensagens = regiao('Mudou o horário? Quem marcou fica sabendo.').getAllByRole('listitem');
-    expect(mensagens.map((m) => m.querySelector('p')?.textContent)).toEqual([
-      preencher('confirmacao', [salao, '12/01/2027', '10:00 Barba com Davi']),
-      preencher('remarcacao', [salao, 'Barba', 'Davi', '12/01/2027', '15:00']),
-      preencher('cancelamento', [salao, 'Barba', '12/01/2027', '15:00']),
+    const avisos = regiao('O aviso certo na hora certa, sem você digitar').getAllByRole('listitem');
+    expect(avisos.map((a) => a.querySelector('p')?.textContent)).toEqual([
+      'Plim, marcado! Barba com Davi, terça, 12 de janeiro, às 10:00.',
+      'Olá! Lembrete do seu horário no Espaço Lume: 12/01/2027, 10:00 Barba com Davi. Se precisar mudar algo, fale com o salão: [telefone] ou [link].',
+      'Obrigado por ter vindo ao Espaço Lume. Conte como foi sua experiência: [link da avaliação]',
     ]);
-    expect(mensagens[0].querySelector('p')?.textContent).toMatch(/^Plim, marcado! /);
   });
+
 
   it('R3-7: mascote só como ilustração, ao lado do título das dúvidas', () => {
     const { container } = render(<Home />);
@@ -103,22 +105,84 @@ describe('página inicial (D-053)', () => {
     expect(imagens[0].previousElementSibling?.textContent).toBe('Dúvidas frequentes');
   });
 
-  it('CA-19: preço, dias de teste, equipe sem limite e meio de pagamento', () => {
+  // Parágrafos inteiros da região, na ordem.
+  const paragrafos = (nome: string) =>
+    [...screen.getByRole('region', { name: nome }).querySelectorAll('p')].map((p) => p.textContent);
+
+  it('CA-19, R4-1: preço, prazo e plano durante a promoção', () => {
     render(<Home />);
-    const preco = formatarMoeda(PRECO_MENSAL_CENTAVOS);
-    const abertura = screen.getByRole('region', { name: siteConfig.inicio.titulo }).textContent;
-    expect(abertura).toContain(
-      `${preco} por mês, com ${DIAS_TESTE} dias de teste. O teste pede um meio de pagamento.`,
+    const preco = formatarMoeda(PROMOCAO.precoMensalCentavos);
+    expect(paragrafos(siteConfig.inicio.titulo)).toContain(
+      `${DIAS_TESTE} dias grátis. Depois, ${preco} por mês durante 12 meses, para quem assinar até 28/02/2027.`,
     );
-    const plano = screen.getByRole('region', { name: 'Um plano só' }).textContent;
-    expect(plano).toContain(`${preco}/mês`);
-    expect(plano).toContain('Sem limite de profissionais');
-    expect(plano).toContain(`São ${DIAS_TESTE} dias grátis, contados a partir do momento em que você informa o meio`);
+    expect(paragrafos('Comece 2027 com o pé direito')).toEqual([
+      'Promoção de inauguração',
+      `${preco}/mês`,
+      `Durante 12 meses, depois dos ${DIAS_TESTE} dias grátis. Sem limite de profissionais.`,
+      `Para quem assinar até 28/02/2027. Depois dos 12 meses, passa a ${formatarMoeda(PRECO_MENSAL_CENTAVOS)} por mês. Se cancelar durante os dias grátis, não há cobrança.`,
+    ]);
+    expect(paragrafos('Dúvidas frequentes')).toContain('Não. O valor do plano é o mesmo, com quantas pessoas você tiver.');
+  });
+
+  it('CA-19, R4-1: depois da promoção, o preço normal e nada sobre ela', () => {
+    vi.setSystemTime(DEPOIS);
+    const { container } = render(<Home />);
+    const preco = formatarMoeda(PRECO_MENSAL_CENTAVOS);
+    expect(paragrafos(siteConfig.inicio.titulo)).toContain(`${DIAS_TESTE} dias grátis. Depois, ${preco} por mês.`);
+    expect(paragrafos('Um plano só')).toEqual([
+      `${preco}/mês`,
+      'Por salão, barbearia ou studio. Sem limite de profissionais.',
+      `São ${DIAS_TESTE} dias grátis, contados a partir do momento em que você informa o meio de pagamento. Se cancelar durante o teste, não há cobrança.`,
+    ]);
+    expect(paragrafos('Dúvidas frequentes')).toContain('Não. O valor do plano é o mesmo, com quantas pessoas você tiver.');
+    expect(container.textContent).not.toMatch(/19,99|promoção|28\/02|12 meses/i);
+  });
+
+  it('R4: a página se renova a cada hora, para a promoção sair sozinha', () => {
+    expect(revalidate).toBe(3600);
+  });
+
+  it('R4-1: seções na ordem, com os textos e os passos', () => {
+    render(<Home />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'A gente organiza. Você ganha tempo.',
+      'Dois toques no mesmo horário. Só um marca.',
+      'Você diz quem faz o quê',
+      'O aviso certo na hora certa, sem você digitar',
+      'Como começar',
+      'Comece 2027 com o pé direito',
+      'Dúvidas frequentes',
+      'Sua agenda pode abrir hoje.',
+    ]);
+    expect(paragrafos(siteConfig.inicio.titulo)[0]).toBe(
+      'A agenda online que organiza os horários do seu salão, barbearia ou studio. Assim sobra mais tempo para o resto.',
+    );
+    expect(paragrafos('A gente organiza. Você ganha tempo.')[0]).toBe(
+      'Você divulga um endereço só seu. A pessoa escolhe o serviço e o horário pelo celular, e tudo aparece organizado na sua agenda.',
+    );
+    const equipe = paragrafos('Você diz quem faz o quê');
+    expect(equipe[0]).toBe(
+      'A página só oferece quem atende aquele serviço. E você cuida da agenda da equipe inteira em um só lugar.',
+    );
+    expect(equipe).toContain(
+      'Precisou atender fora da jornada? Você marca, sem passar por cima de outro atendimento.',
+    );
+    expect(regiao('Como começar').getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Crie sua conta e confirme o e-mail.',
+      `Informe um meio de pagamento e ganhe ${DIAS_TESTE} dias grátis.`,
+      'Cadastre serviços, equipe e horários.',
+      'Divulgue o endereço da sua página.',
+    ]);
+  });
+
+  it('R4-2: nada do que saiu da divulgação', () => {
+    const { container } = render(<Home />);
+    expect(container.textContent).not.toMatch(/não precisa criar conta|próprio acesso|remarcou|cancelou|remarcar/i);
   });
 
   it('CA-20: apresenta perfil, fotos e avaliações verificadas', () => {
     render(<Home />);
-    const secao = regiao('Quem marca não precisa criar conta');
+    const secao = regiao('A gente organiza. Você ganha tempo.');
     expect(secao.getByText(/^Perfil, fotos/)).toBeTruthy();
     expect(secao.getByText(/^Avaliações verificadas/)).toBeTruthy();
   });
@@ -161,12 +225,12 @@ describe('página inicial (D-053)', () => {
     const duvidas = [...secao.querySelectorAll('details')];
     expect(duvidas.map((d) => d.querySelector('summary')!.textContent)).toEqual([
       'Preciso instalar alguma coisa?',
-      'Quem marca precisa criar conta?',
+      'Como meus clientes marcam?',
       'Posso testar antes de pagar?',
       'O preço muda com o tamanho da equipe?',
       'E quem prefere ligar ou aparecer na hora?',
       'Posso escolher com quanta antecedência aceito reservas?',
-      'E se a pessoa precisar remarcar?',
+      'Minha equipe também pode acessar?',
       'Posso cancelar a assinatura?',
     ]);
     for (const d of duvidas) {
@@ -174,7 +238,15 @@ describe('página inicial (D-053)', () => {
       expect(d.hasAttribute('name')).toBe(false);
       expect(d.querySelector('p')!.textContent).not.toBe('');
     }
-    expect(duvidas[2].textContent).toContain(`Sim, por ${DIAS_TESTE} dias.`);
-    expect(duvidas[3].textContent).toContain(`São ${formatarMoeda(PRECO_MENSAL_CENTAVOS)} por mês`);
+    const resposta = (i: number) => duvidas[i].querySelector('p')!.textContent;
+    expect(resposta(1)).toBe(
+      'Pelo endereço da sua página. A pessoa escolhe o serviço, o dia e o horário, deixa os dados de contato e pronto.',
+    );
+    expect(resposta(2)).toBe(
+      `Sim. Os primeiros ${DIAS_TESTE} dias são grátis e começam quando você informa um meio de pagamento. Se cancelar antes do fim, não há cobrança.`,
+    );
+    expect(resposta(6)).toBe(
+      'Pode. Se você quiser, convide cada profissional por e-mail. Se preferir, só você cuida de tudo.',
+    );
   });
 });

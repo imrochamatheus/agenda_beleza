@@ -98,14 +98,14 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       proximaCobrancaEm: null,
       canceladaEm: null,
     });
-    expect(PRECO_MENSAL_CENTAVOS).toBe(7900);
+    expect(PRECO_MENSAL_CENTAVOS).toBe(3999);
 
     const bruta = await c.query(
       'SELECT referencia_externa, email_pagador, url_retorno, valor_centavos FROM sim_mp_assinatura WHERE id = $1',
       [r.assinaturaId],
     );
     expect(bruta.rows).toEqual([
-      { referencia_externa: salaoA, email_pagador: email, url_retorno: `${APP_URL}/volta?x=1`, valor_centavos: 7900 },
+      { referencia_externa: salaoA, email_pagador: email, url_retorno: `${APP_URL}/volta?x=1`, valor_centavos: 3999 },
     ]);
   });
 
@@ -140,7 +140,7 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
     expect(a.proximaCobrancaEm?.toISOString()).toBe('2027-01-14T12:00:00.000Z');
   });
 
-  it('CA-15: cobrança aprovada → consultarPagamento aprovado, 7900, assinatura certa; próxima cobrança + 1 mês', async () => {
+  it('CA-15: cobrança aprovada → consultarPagamento aprovado, 3999, assinatura certa; próxima cobrança + 1 mês', async () => {
     const id = await autorizada();
     const em = new Date('2026-12-31T15:31:00.000Z');
     const { pagamentoId } = await mp.aprovarCobranca(id, { em });
@@ -149,7 +149,7 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       id: pagamentoId,
       assinaturaId: id,
       status: 'aprovado',
-      valorCentavos: 7900,
+      valorCentavos: 3999,
       ocorridoEm: em,
     });
     const a = await mp.consultarAssinatura(id);
@@ -178,7 +178,7 @@ describe('CA-15: ciclo de vida da assinatura simulada', () => {
       id: pagamentoId,
       assinaturaId: id,
       status: 'recusado',
-      valorCentavos: 7900,
+      valorCentavos: 3999,
       ocorridoEm: em,
     });
     expect(await mp.consultarAssinatura(id)).toEqual(antes);

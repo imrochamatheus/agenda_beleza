@@ -36,6 +36,9 @@ export async function semRolagemHorizontal(page: Page, contexto: string) {
 
 /** axe com as etiquetas WCAG 2.0/2.1 A e AA; zero violações, sem regra desligada (RN-23). */
 export async function analisarComAxe(page: Page, contexto: string) {
+  // Numa navegação sem recarga, o Next troca o <title> um instante depois da URL e do conteúdo:
+  // sem esperar, o axe pode medir a página sem título. Se ele nunca chegar, a espera reprova.
+  await expect(page, `título da página em ${contexto}`).toHaveTitle(/\S/);
   const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const resumo = resultado.violations.map((v) => ({
     id: v.id,
