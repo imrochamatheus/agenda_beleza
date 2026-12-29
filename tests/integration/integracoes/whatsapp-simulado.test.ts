@@ -155,10 +155,10 @@ describe('CA-20: WhatsApp simulado', () => {
   });
 
   it('RN-19: modelo fora da lista e chave vazia também são registrados como falha permanente', async () => {
-    const modelo = envio({ modelo: 'lembrete' as EnvioModelo['modelo'] });
+    const modelo = envio({ modelo: 'promocao' as EnvioModelo['modelo'] });
     await expect(wa.enviarModelo(modelo)).rejects.toMatchObject({ codigo: CODIGOS_ENTRADA_INVALIDA.modelo });
     expect((await wa.listarChamadas({ chaveIdempotencia: modelo.chaveIdempotencia })).map((x) => [x.modelo, x.resultado, x.tipoFalha])).toEqual([
-      ['lembrete', 'falha', 'permanente'],
+      ['promocao', 'falha', 'permanente'],
     ]);
 
     const destinatario = telefoneNovo();

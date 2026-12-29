@@ -75,6 +75,7 @@ describe('executarCheckEnv', () => {
       'WHATSAPP_TEMPLATE_CANCELAMENTO',
       'WHATSAPP_TEMPLATE_CONFIRMACAO',
       'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+      'WHATSAPP_TEMPLATE_LEMBRETE',
       'WHATSAPP_TEMPLATE_REMARCACAO',
     ]);
     expect(r.error[0]).not.toContain('abc');
@@ -89,6 +90,7 @@ describe('executarCheckEnv', () => {
       WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
       WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
       WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
+      WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
     });
     expect(r.codigo).toBe(0);
     expect(r.log[0]).toContain('whatsapp=real');

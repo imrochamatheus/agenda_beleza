@@ -77,7 +77,7 @@ describe('CA-14: elegibilidade por finalidade no registro (RN-8)', () => {
 });
 
 describe('CA-13: cliente anonimizada no registro', () => {
-  it.each(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'] as const)('%s nasce cancelada_anonimizacao, sem telefone e sem job', async (tipo) => {
+  it.each(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const)('%s nasce cancelada_anonimizacao, sem telefone e sem job', async (tipo) => {
     const s = await criarCenarioMensagem({ anonimizada: true, revisao: 1, consentimentoConvite: true });
     const r = await registrar(s, tipo);
     expect(r).toMatchObject({ estado: 'cancelada_anonimizacao', precisaEnfileirar: false });

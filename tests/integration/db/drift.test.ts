@@ -80,7 +80,7 @@ const ENUMS: Record<string, string[]> = {
   origem_consentimento: ['publico', 'equipe'],
   estado_assinatura: ['pendente', 'em_teste', 'ativa', 'em_carencia', 'suspensa', 'cancelada', 'encerrada'],
   resultado_webhook: ['recebido', 'processado', 'ignorado', 'rejeitado', 'erro'],
-  tipo_mensagem: ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'],
+  tipo_mensagem: ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'],
   estado_mensagem: ['pendente', 'enviando', 'enviada', 'falhou', 'nao_enviada', 'substituida', 'cancelada_anonimizacao'],
   resultado_tentativa: ['sucesso', 'falha'],
   motivo_denuncia_avaliacao: ['ofensivo', 'falso', 'spam', 'dados_pessoais', 'outro'],
@@ -175,6 +175,8 @@ const INDICES_SQL_BRUTO: [string, string, boolean][] = [
   ['assinatura_vigente_por_salao_uniq', 'assinatura', true],
   ['webhook_evento_dedupe_uniq', 'webhook_evento', true],
   ['reserva_cliente_confirmada_idx', 'reserva', false],
+  // D-056 (migração 20261229000100_reserva_confirmada_inicio)
+  ['reserva_confirmada_inicio_idx', 'reserva', false],
   ['mensagem_pendentes_idx', 'mensagem', false],
   ['mensagem_reconciliacao_idx', 'mensagem', false],
   ['bloqueio_periodo_idx', 'bloqueio', false],
@@ -488,6 +490,8 @@ describe('CA-22: o reset desta execução não depende de TRUNCATE', () => {
       { migration_name: '20261125000000_convite_pendente_unico', antes: false, ok: true },
       { migration_name: '20261126000000_sim_mp_operacao_atualizar_meio_pagamento', antes: false, ok: true },
       { migration_name: '20261127000000_reserva_item_autonomo', antes: false, ok: true },
+      { migration_name: '20261229000000_tipo_mensagem_lembrete', antes: false, ok: true },
+      { migration_name: '20261229000100_reserva_confirmada_inicio', antes: false, ok: true },
     ]);
     const [velhas] = await linhas<{ n: number }>('SELECT count(*)::int AS n FROM auditoria WHERE ocorrido_em < $1', [
       inicio,

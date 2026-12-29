@@ -97,6 +97,7 @@ enum TipoMensagem {
   remarcacao
   cancelamento
   convite_avaliacao
+  lembrete
 
   @@map("tipo_mensagem")
 }
@@ -463,6 +464,8 @@ model Consentimento {
 
 /// [inicio, fim) é o atendimento; ocupado_ate = fim + intervalo vigente (snapshot).
 /// Anti-sobreposição: exclusion reserva_sem_sobreposicao sobre tstzrange(inicio, ocupado_ate, '[)').
+/// Índices parciais em SQL bruto (WHERE status = 'confirmado'): reserva_cliente_confirmada_idx e
+/// reserva_confirmada_inicio_idx (varredura global de lembretes, D-056).
 model Reserva {
   id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   salaoId         String        @map("salao_id") @db.Uuid

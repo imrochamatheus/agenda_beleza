@@ -125,7 +125,7 @@ describe('CA-11: anonimizar × edição × upsert × registro × envio × reenvi
         editar(ctxDoGestor(s), { id: k.clienteId, nome: 'Novo Nome', telefone: telefone() }),
         upsertCliente(ctxDoGestor(s), { telefone: k.tel, nome: 'Outra Pessoa' }),
         emTransacao((r) => registrarMensagem(ctxDoGestor(s), { reservaId: k.reservaId, tipo: 'cancelamento' }, AGORA, r)),
-        enviarMensagem(pendente, { atual: 1, maxima: 5 }, { whatsapp: () => whatsapp as never, agora: () => AGORA, log }),
+        enviarMensagem(pendente, { atual: 1, maxima: 5 }, { whatsapp: () => whatsapp as never, agora: () => AGORA, antecedenciaLembreteMs: () => 24 * 3_600_000, log }),
         reenviarMensagem(ctxDoGestor(s), falhou, AGORA, { enfileirar }),
         repoMensagemSistema().expirarEnviandoPresas(new Date(Date.now() - 60_000), 100, AGORA),
       ]);

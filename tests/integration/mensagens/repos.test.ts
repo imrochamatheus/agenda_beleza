@@ -46,6 +46,8 @@ describe('contextoDeRegistro', () => {
       telefone: s.telefone,
       consentimentoMensagens: true,
       consentimentoConvite: true,
+      // 'versao-de-teste' não começa por data (D-056 F-5).
+      consentimentoLembrete: false,
     });
   });
 
@@ -207,7 +209,7 @@ describe('sistema.iniciarEnvio', () => {
     const meia = 30 * 60_000;
     expect(visto).toEqual({
       tipo: 'confirmacao', mensagemRevisao: 0, reservaId: s.reservaId,
-      reserva: { revisao: 0, status: 'confirmado' },
+      reserva: { revisao: 0, status: 'confirmado', inicio: s.inicio },
       // D-050: itens por (inicio, id) com os nomes atuais de serviço e profissional.
       itens: s.servicoNomes.map((servicoNome, i) => ({
         inicio: new Date(s.inicio.getTime() + i * meia),
@@ -218,7 +220,7 @@ describe('sistema.iniciarEnvio', () => {
         profissionalNome: s.profissionalNome,
       })),
       salaoNome: s.salaoNome, fuso: s.fuso,
-      clienteAnonimizada: false, telefone: s.telefone, consentimentoMensagens: true, consentimentoConvite: false,
+      clienteAnonimizada: false, telefone: s.telefone, consentimentoMensagens: true, consentimentoConvite: false, consentimentoLembrete: false,
     });
     expect(await lerMensagem(id)).toMatchObject({ estado: 'enviando', destinatarioE164: s.telefone, atualizadoEm: AGORA });
     const t = await lerTentativas(id);
@@ -255,7 +257,7 @@ describe('sistema.iniciarEnvio', () => {
     const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, destinatarioE164: s.telefone });
     await anonimizarCliente(s.clienteId);
     const r = await sistema.iniciarEnvio(s.salaoId, id, AGORA, (ctx) => {
-      return decidirElegibilidade({ tipo: ctx.tipo, clienteAnonimizada: ctx.clienteAnonimizada, telefone: ctx.telefone, consentimentoMensagens: ctx.consentimentoMensagens, consentimentoConvite: ctx.consentimentoConvite });
+      return decidirElegibilidade({ tipo: ctx.tipo, clienteAnonimizada: ctx.clienteAnonimizada, telefone: ctx.telefone, consentimentoMensagens: ctx.consentimentoMensagens, consentimentoConvite: ctx.consentimentoConvite, consentimentoLembrete: ctx.consentimentoLembrete });
     });
     expect(r).toEqual({ resultado: 'terminal', estado: 'cancelada_anonimizacao', erroCodigo: null, tipo: 'confirmacao', revisao: 0 });
     expect(await lerMensagem(id)).toMatchObject({ estado: 'cancelada_anonimizacao', destinatarioE164: null, parametros: null });

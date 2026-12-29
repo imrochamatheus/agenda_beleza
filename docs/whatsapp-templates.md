@@ -47,6 +47,18 @@ Ordem das variáveis: cancelamento: salao, servicos, data, horario
 
 Exemplo: `Studio Aurora`, `Corte feminino e escova`, `12/12/2026`, `14:30`.
 
+### `lembrete` (`WHATSAPP_TEMPLATE_LEMBRETE`, sugestão `agenda_lembrete`)
+Texto: `Oi! Passando para lembrar do seu horário no {{1}} em {{2}}: {{3}}. Até lá!`
+
+Ordem das variáveis: lembrete: salao, data, itens
+
+Exemplo: `Studio Aurora`, `12/12/2026`, `09:00 Escova com Ana; 10:00 Hidratação com Bia`.
+
+D-056: sai 24 h antes do primeiro serviço confirmado (`LEMBRETE_ANTECEDENCIA_HORAS`) e lista só os serviços ainda
+confirmados no envio, no mesmo formato da confirmação. Mantenha o texto sem oferta nem convite para marcar de novo:
+conteúdo promocional faz a Meta reclassificar o modelo como MARKETING. Aprove-o **antes** de publicar a versão; sem a
+variável, o modo real não inicia.
+
 ### `convite_avaliacao` (`WHATSAPP_TEMPLATE_CONVITE_AVALIACAO`, sugestão `agenda_convite_avaliacao`)
 Texto: `Olá! Obrigado por ter vindo ao {{1}}. Conte como foi sua experiência: {{2}} Agradecemos a sua visita.`
 

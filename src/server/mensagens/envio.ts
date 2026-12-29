@@ -8,6 +8,7 @@ import { contextoDeSistema } from '@/server/tenant/context';
 import { chaveDaMensagem } from './chave';
 import { conferirVigencia, decidirElegibilidade } from './elegibilidade';
 import { montarParametros, montarParametrosConvite } from './parametros';
+import { lembreteForaDoPrazo } from './prazo-lembrete';
 import { CODIGOS_ERRO } from './tipos';
 import type { GeradorLinkAvaliacao } from './tipos';
 
@@ -21,6 +22,8 @@ export type DependenciasEnvio = {
   /** Sem gerador, o `convite_avaliacao` falha como `link_indisponivel` (A-9). */
   gerarLink?: GeradorLinkAvaliacao;
   agora: () => Date;
+  /** Antecedência do lembrete em ms (D-056): decide se ele ainda está no prazo. */
+  antecedenciaLembreteMs: () => number;
   sistema?: RepoMensagemSistema;
   /** Só `mensagemId`, `tipo`, `revisao`, `tentativa`, `estado`, `erroCodigo` (RN-22). */
   log: (evento: string, campos: CamposDeLog) => void;
@@ -38,21 +41,26 @@ const DETALHE = {
 
 /**
  * Decisão de T1 (função pura): cliente anonimizada vence; depois a vigência pelos itens lidos no envio
- * (D-050 RN-30); depois o consentimento (RN-8). Usa a MESMA `decidirElegibilidade` do registro.
+ * (D-050 RN-30); depois o prazo do lembrete (D-056 RN-9: nunca depois da hora nem atrasado demais, também
+ * em retentativa e reenvio); depois o consentimento (RN-8). Usa a MESMA `decidirElegibilidade` do registro.
  */
-export function decidirNoEnvio(c: ContextoDeEnvio): DecisaoDeEnvio {
+export function decidirNoEnvio(c: ContextoDeEnvio, p: { agora: Date; antecedenciaMs: number }): DecisaoDeEnvio {
   const e = decidirElegibilidade({
     tipo: c.tipo,
     clienteAnonimizada: c.clienteAnonimizada,
     telefone: c.telefone,
     consentimentoMensagens: c.consentimentoMensagens,
     consentimentoConvite: c.consentimentoConvite,
+    consentimentoLembrete: c.consentimentoLembrete,
   });
   if (e.acao === 'terminal' && e.estado === 'cancelada_anonimizacao') {
     return e;
   }
   if (conferirVigencia(c.tipo, { revisao: c.mensagemRevisao }, { status: c.reserva.status, itens: c.itens }) === 'obsoleta') {
     return { acao: 'terminal', estado: 'substituida', erroCodigo: CODIGOS_ERRO.obsoleta };
+  }
+  if (c.tipo === 'lembrete' && lembreteForaDoPrazo(c.reserva.inicio, p.agora, p.antecedenciaMs)) {
+    return { acao: 'terminal', estado: 'nao_enviada', erroCodigo: CODIGOS_ERRO.foraDoPrazo };
   }
   return e;
 }
@@ -82,7 +90,10 @@ export async function enviarMensagem(
     return 'concluida';
   }
 
-  const inicio = await sistema.iniciarEnvio(alvo.salaoId, mensagemId, deps.agora(), decidirNoEnvio);
+  const agora = deps.agora();
+  const inicio = await sistema.iniciarEnvio(alvo.salaoId, mensagemId, agora, (c) =>
+    decidirNoEnvio(c, { agora, antecedenciaMs: deps.antecedenciaLembreteMs() }),
+  );
   if (inicio.resultado === 'nao_reivindicada') {
     deps.log('mensagem.nao_reivindicada', { mensagemId, estado: alvo.estado });
     return 'concluida';

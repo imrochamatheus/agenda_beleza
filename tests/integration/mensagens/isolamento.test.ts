@@ -29,8 +29,8 @@ describe('CA-18: contexto de outro salão', () => {
     const antes = await checksumDeTabelas(['mensagem', 'mensagem_tentativa', 'reserva', 'cliente', 'consentimento'], s1.salaoId);
     const antesS2 = await checksumDeTabelas(['mensagem', 'reserva'], s2.salaoId);
 
-    for (const tipo of ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'] as const) {
-      await expect(emTransacao((r) => registrarMensagem(ctxDo(s2), { reservaId: s1.reservaId, tipo }, new Date(), r))).rejects.toMatchObject({ name: 'NaoEncontrado' });
+    for (const tipo of ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const) {
+      await expect(emTransacao((r) => registrarMensagem(ctxDo(s2), { reservaId: s1.reservaId, tipo, ...(tipo === 'lembrete' && { revisao: 0 }) }, new Date(), r))).rejects.toMatchObject({ name: 'NaoEncontrado' });
     }
     await expect(reenviarMensagem(ctxDo(s2), falhou, new Date(), { enfileirar: p.enfileirar })).rejects.toMatchObject({ name: 'NaoEncontrado' });
     await expect(mensagensDaReserva(ctxDo(s2), s1.reservaId)).rejects.toMatchObject({ name: 'NaoEncontrado' });

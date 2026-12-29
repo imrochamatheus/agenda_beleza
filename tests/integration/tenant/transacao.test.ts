@@ -86,7 +86,7 @@ describe('CA-14: emTransacao', () => {
           duracaoMin: 30,
           encaixe: false,
         },
-      ]);
+      ], new Date());
       return { servico: servico.nome, profissional: profissional.nome, reservaId: nova.id };
     });
     expect(resultado).toMatchObject({ servico: 'Corte confirmado', profissional: 'Ana Confirmada' });
@@ -114,7 +114,7 @@ describe('CA-14: emTransacao', () => {
         if (!nova.criada) throw new Error('reserva não criada');
         await r.reservas.criarItens(ctx, nova.id, [
           { servicoId: s.servicos.ativos[0], profissionalId: s.profissional.profissionalId, ordem: 0, inicio, fim, ocupadoAte: fim, precoCentavos: 1, duracaoMin: 30, encaixe: false },
-        ]);
+        ], new Date());
         throw erro;
       }),
     ).rejects.toBe(erro);

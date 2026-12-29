@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { AVISO_PROVISORIO, DOCUMENTOS } from './termos-documentos';
-import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_TERMOS, VIGENCIA_TERMOS } from './termos';
+import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_COM_LEMBRETE, VERSAO_TERMOS, VIGENCIA_TERMOS } from './termos';
 
 /**
  * Guarda por versão (D-023 A-6, CA-17). Para mudar QUALQUER texto de src/config/termos.ts ou
@@ -16,6 +16,7 @@ import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_TERMOS, VIGENCIA_TERMOS } fro
 const HASHES_POR_VERSAO: Record<string, string> = {
   '2026-11-21-provisorio': 'cc355434d3fdeaf007111c69e513cb766c7d45d4bf5b04f13394e20cbce97a0a',
   '2026-12-29-provisorio': 'ea18b08c36b6444d67805945610e50349cbcb2f430c59625abe6bb15c8d44ecc',
+  '2026-12-30-provisorio': '3a76ee94e88e3f4bc2d58ad71e5f863258e2393bfac6831649b5dfa0cf9bd3e2',
 };
 
 function canonico(v: unknown): unknown {
@@ -80,7 +81,21 @@ describe('textos das finalidades', () => {
     const links = partes.filter((p) => typeof p !== 'string').map((p) => (p as { link: string }).link);
     expect(links).toEqual(['termos', 'privacidade']);
     const texto = partes.map((p) => (typeof p === 'string' ? p : p.texto)).join('');
-    for (const termo of ['WhatsApp', 'confirmação', 'remarcação', 'cancelamento']) expect(texto).toContain(termo);
+    for (const termo of ['WhatsApp', 'confirmação', 'lembrete', 'remarcação', 'cancelamento']) expect(texto).toContain(termo);
+  });
+});
+
+describe('D-056 CA-23: o lembrete nos textos', () => {
+  it('Termos e Privacidade citam o lembrete junto das outras mensagens da reserva', () => {
+    for (const doc of ['termos', 'privacidade'] as const) {
+      expect(JSON.stringify(DOCUMENTOS[doc]), doc).toContain('confirmação, lembrete, remarcação e cancelamento');
+    }
+  });
+
+  it('VERSAO_COM_LEMBRETE é uma data, vale para a versão vigente e não para as anteriores a ela', () => {
+    expect(VERSAO_COM_LEMBRETE).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(VERSAO_TERMOS >= VERSAO_COM_LEMBRETE).toBe(true);
+    expect('2026-12-29-provisorio' >= VERSAO_COM_LEMBRETE).toBe(false);
   });
 });
 

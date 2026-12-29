@@ -245,7 +245,7 @@ export type FuncionamentoDTO = { definido: boolean; linhas: { diaSemana: number;
 // src/server/mensagens; as uniões são conferidas contra os enums do Prisma.
 // ---------------------------------------------------------------------------
 
-export type TipoMensagemDTO = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao';
+export type TipoMensagemDTO = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao' | 'lembrete';
 export type EstadoMensagemDTO =
   | 'pendente'
   | 'enviando'
@@ -259,6 +259,12 @@ export type EstadoMensagemEquivaleAoEnum = Verdadeiro<Igual<EstadoMensagemDTO, E
 
 /** Estados em que uma mensagem pode nascer (RN-8). */
 export type EstadoInicialMensagem = 'pendente' | 'nao_enviada' | 'cancelada_anonimizacao';
+
+/**
+ * Janela da varredura de lembretes (D-056 §3.1): `depoisDe < reserva.inicio <= ate`; `carenciaMs` é a
+ * distância mínima entre o início e a última marcação ou remarcação de um item confirmado.
+ */
+export type JanelaLembrete = { depoisDe: Date; ate: Date; carenciaMs: number };
 
 /** Mensagem a gravar no registro: só `pendente` leva o telefone (RN-15). */
 export type NovaMensagem = {
@@ -295,13 +301,16 @@ export type ContextoDeRegistroDTO = {
   telefone: string | null;
   consentimentoMensagens: boolean;
   consentimentoConvite: boolean;
+  /** Aceite de `mensagens_reserva` numa versão que já citava o lembrete (D-056 L-9). */
+  consentimentoLembrete: boolean;
 };
 
 /**
  * Conferência de vigência (RN-16; D-050 §3.7, dba.md M-4), pura, injetada pelo serviço:
  * confirmacao → r.status = 'confirmado'; convite_avaliacao → r.status = 'concluido';
  * remarcacao → ∃ item com revisao = m.revisao e 'confirmado'; cancelamento → ∃ item com
- * revisao = m.revisao e 'cancelado'. Paridade obrigatória com `PREDICADO_VIGENTE` (repos/mensagem.ts).
+ * revisao = m.revisao e 'cancelado'; lembrete (D-056) → r.status = 'confirmado' e nenhum item 'confirmado'
+ * com revisao > m.revisao. Paridade obrigatória com `PREDICADO_VIGENTE` (repos/mensagem.ts).
  */
 export type ConferirVigenciaFn = (
   tipo: TipoMensagemDTO,
@@ -329,13 +338,14 @@ export type MensagemDaReservaRepoDTO = {
 
 /**
  * Tudo que o envio lê da reserva no mesmo comando (D-024 A-5): sem trava. D-050 §3.1: saem
- * `profissionalNome`/`servicos`/`reserva.inicio`; entram os itens (nomes atuais), por (inicio, id).
+ * `profissionalNome`/`servicos`; entram os itens (nomes atuais), por (inicio, id).
  */
 export type ContextoDeEnvio = {
   tipo: TipoMensagemDTO;
   mensagemRevisao: number;
   reservaId: string;
-  reserva: { revisao: number; status: StatusReserva };
+  /** `inicio` (derivado): primeiro item não cancelado; referência do prazo do lembrete (D-056 D-4). */
+  reserva: { revisao: number; status: StatusReserva; inicio: Date };
   itens: {
     inicio: Date;
     fim: Date;
@@ -350,6 +360,8 @@ export type ContextoDeEnvio = {
   telefone: string | null;
   consentimentoMensagens: boolean;
   consentimentoConvite: boolean;
+  /** Aceite de `mensagens_reserva` numa versão que já citava o lembrete (D-056 L-9). */
+  consentimentoLembrete: boolean;
 };
 
 /** Decisão pura tomada dentro de T1 (elegibilidade + vigência), recebida por callback. */

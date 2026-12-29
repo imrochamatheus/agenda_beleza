@@ -18,7 +18,7 @@ const CONFIG: ConfigWhatsAppReal = {
   phoneNumberId: '1098765',
   versaoApi: 'v25.0',
   idioma: 'pt_BR',
-  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv' },
+  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv', lembrete: 'm_lemb' },
 };
 const PARAMETROS = {
   salao: 'Studio Aurora',
@@ -102,6 +102,7 @@ describe('CA-1/CA-2/CA-3: requisição e sucesso', () => {
     ['remarcacao', 'm_rem', ['Studio Aurora', 'Corte e escova', 'Marina', '12/12/2026', '14:30']],
     ['cancelamento', 'm_canc', ['Studio Aurora', 'Corte e escova', '12/12/2026', '14:30']],
     ['convite_avaliacao', 'm_conv', ['Studio Aurora', LINK]],
+    ['lembrete', 'm_lemb', ['Studio Aurora', '12/12/2026', PARAMETROS.itens]],
   ] as const)('%s: POST no caminho da Meta com Bearer, corpo e ordem corretos; devolve o id', async (modelo, nome, textos) => {
     fila.push(OK);
     const r = await porta().enviarModelo(envio(modelo));

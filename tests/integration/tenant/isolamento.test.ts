@@ -70,7 +70,7 @@ const alterar = {
           duracaoMin: 30,
           encaixe: false,
         },
-      ]);
+      ], new Date());
       return t.reservas.buscarPorId(ctx, i.id);
     }),
   ),

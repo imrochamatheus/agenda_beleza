@@ -41,6 +41,8 @@ export const CODIGOS_ERRO = {
   resultadoIncerto: 'resultado_incerto',
   linkIndisponivel: 'link_indisponivel',
   erroDesconhecido: 'erro_desconhecido',
+  foraDoPrazo: 'fora_do_prazo',
+  semConsentimentoLembrete: 'sem_consentimento_lembrete',
 } as const;
 
 export type ResultadoRegistro = {

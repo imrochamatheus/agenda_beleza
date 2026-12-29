@@ -54,7 +54,7 @@ test.describe('detalhe: seção de mensagens (CA-1, CA-2, CA-4, CA-6, CA-13, CA-
 
   test('vitrine tipo × estado: rótulos com concordância e motivos', async ({ page }) => {
     await abrir(page, '/dev/mensagens-reserva');
-    await expect(page.locator('li[data-estado]')).toHaveCount(28);
+    await expect(page.locator('li[data-estado]')).toHaveCount(35);
     for (const t of [
       'Confirmação enviada',
       'Cancelamento enviado',
@@ -64,6 +64,9 @@ test.describe('detalhe: seção de mensagens (CA-1, CA-2, CA-4, CA-6, CA-13, CA-
       'Convite de avaliação substituído por alteração posterior',
       'Falha ao enviar convite de avaliação por WhatsApp',
       'Link de avaliação indisponível.',
+      'Lembrete enviado',
+      'Falha ao enviar lembrete por WhatsApp',
+      'A cliente ainda não autorizou lembretes.',
       'A cliente não autorizou receber mensagens.',
     ]) {
       await expect(page.getByText(t, { exact: true }).first()).toBeVisible();

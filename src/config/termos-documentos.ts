@@ -45,7 +45,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'mensagens',
         titulo: 'Mensagens por WhatsApp',
         paragrafos: [
-          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: confirmação, remarcação e cancelamento. Não enviamos mensagens promocionais.',
+          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: confirmação, lembrete, remarcação e cancelamento. Não enviamos mensagens promocionais.',
           'O convite para avaliar o atendimento só é enviado se você marcar essa opção, que vem desmarcada.',
         ],
       },
@@ -82,7 +82,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'finalidades',
         titulo: 'Para que usamos os dados',
         paragrafos: [
-          'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, remarcação e cancelamento.',
+          'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, lembrete, remarcação e cancelamento.',
           `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },

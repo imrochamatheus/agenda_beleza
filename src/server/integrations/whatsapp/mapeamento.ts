@@ -16,6 +16,7 @@ export const ORDEM_PARAMETROS: Readonly<Record<ModeloWhatsApp, readonly string[]
   remarcacao: ['salao', 'servicos', 'profissional', 'data', 'horario'],
   cancelamento: ['salao', 'servicos', 'data', 'horario'],
   convite_avaliacao: ['salao', 'link'],
+  lembrete: ['salao', 'data', 'itens'],
 };
 
 /** NÃO CONFIRMADO oficialmente (nenhuma fonte): teto defensivo por parâmetro, em code points. */

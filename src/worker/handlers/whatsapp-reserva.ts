@@ -5,6 +5,7 @@ import type { DependenciasEnvio } from '@/server/mensagens/envio';
 import { ErroReenvioAgendado } from '@/server/mensagens/tipos';
 import { FILA } from '@/server/queue/filas';
 
+import { antecedenciaLembreteMs } from '../antecedencia-lembrete';
 import { definirHandler } from './tipos';
 
 /**
@@ -25,6 +26,7 @@ export function criarWhatsappReserva(deps: Partial<DependenciasEnvio> = {}) {
           whatsapp: deps.whatsapp ?? (() => integracoes().whatsapp),
           gerarLink: deps.gerarLink ?? gerarLinkAvaliacao,
           agora: deps.agora ?? (() => new Date()),
+          antecedenciaLembreteMs: deps.antecedenciaLembreteMs ?? antecedenciaLembreteMs,
           sistema: deps.sistema,
           log: deps.log ?? ((evento, campos) => ctx.log(evento, campos)),
         },

@@ -8,6 +8,7 @@ import { type ClienteFila, criarClienteFila } from '@/server/queue/client';
 import { obterPrisma } from '@/server/repos/db';
 import { emTransacao } from '@/server/repos/transacao';
 import { contextoDeSistema } from '@/server/tenant/context';
+import { criarLembretes } from '@/worker/handlers/lembretes';
 import { criarReconciliarMensagens } from '@/worker/handlers/reconciliar-mensagens';
 import { criarWhatsappReserva } from '@/worker/handlers/whatsapp-reserva';
 import type { DefinicaoFila } from '@/worker/handlers/tipos';
@@ -29,6 +30,8 @@ export type OpcoesPipeline = {
   agora?: () => Date;
   /** Inclui o handler da reconciliação (e seu cron) no worker. Padrão: não. */
   reconciliacao?: boolean;
+  /** Inclui a varredura dos lembretes (e seu cron) no worker (D-056). Padrão: não. */
+  lembretes?: boolean;
   /** Não inicia o worker agora (ver `iniciar`). */
   semWorker?: boolean;
 };
@@ -60,6 +63,7 @@ export async function criarPipeline(o: OpcoesPipeline = {}): Promise<Pipeline> {
   };
   const definicoes: DefinicaoFila[] = [
     criarWhatsappReserva({ whatsapp: () => simulado, gerarLink: o.gerarLink, ...(o.agora ? { agora: o.agora } : {}) }),
+    ...(o.lembretes ? [criarLembretes({ enfileirar, antecedenciaLembreteMs: () => 24 * 3_600_000, ...(o.agora ? { agora: o.agora } : {}) })] : []),
     ...(o.reconciliacao ? [criarReconciliarMensagens({ enfileirar, ...(o.agora ? { agora: o.agora } : {}) })] : []),
   ];
   const boss = await abrirBossDeTeste();
@@ -116,10 +120,11 @@ export async function registrar(
   c: CenarioMensagem,
   tipo: TipoMensagem,
   agora: Date = new Date(),
-  o: { reservaItemId?: string | null; substituir?: boolean } = {},
+  o: { reservaItemId?: string | null; substituir?: boolean; /** Só `lembrete` (D-056 D-2). Padrão 0. */ revisao?: number } = {},
 ): Promise<ResultadoRegistro> {
   return emTransacao(async (r) => {
-    const res = await registrarMensagem(ctxDo(c), { reservaId: c.reservaId, tipo, reservaItemId: o.reservaItemId }, agora, r);
+    const revisao = tipo === 'lembrete' ? (o.revisao ?? 0) : undefined;
+    const res = await registrarMensagem(ctxDo(c), { reservaId: c.reservaId, tipo, reservaItemId: o.reservaItemId, revisao }, agora, r);
     if (o.substituir) await r.mensagens.substituirNaoVigentes(ctxDo(c), c.reservaId, agora);
     return res;
   });

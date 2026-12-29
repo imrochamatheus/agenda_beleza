@@ -19,7 +19,7 @@ export const ESTADOS_MENSAGEM: readonly EstadoMensagem[] = [
   'cancelada_anonimizacao',
 ];
 
-export const TIPOS_MENSAGEM: readonly TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+export const TIPOS_MENSAGEM: readonly TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 
 const SELOS_MENSAGEM: Record<EstadoMensagem, Selo> = {
   enviada: { rotulo: 'Enviada', forma: 'circulo', variante: 'sucesso' },
@@ -36,6 +36,7 @@ const TIPOS: Record<TipoMensagem, string> = {
   remarcacao: 'Remarcação',
   cancelamento: 'Cancelamento',
   convite_avaliacao: 'Convite de avaliação',
+  lembrete: 'Lembrete',
 };
 
 const NEUTRO: Selo = { rotulo: '—', forma: 'traco', variante: 'neutro' };

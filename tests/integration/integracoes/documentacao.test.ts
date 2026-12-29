@@ -142,7 +142,7 @@ describe('CA-25: README × .env.example × env.ts', () => {
     expect(mp).toContain('<APP_URL>/api/webhooks/mercadopago');
     expect(mp).not.toContain('recusado na inicialização');
     expect(wa).toContain('PENDENTE DE VALIDAÇÃO NA META');
-    expect(wa).toContain('4 templates aprovados');
+    expect(wa).toContain('5 templates aprovados');
     expect(wa).toContain('docs/whatsapp-templates.md');
     expect(wa).not.toContain('recusado na inicialização');
     for (const codigo of CODIGOS_ERRO_WHATSAPP) expect(wa, codigo).toContain(`\`${codigo}\``);
@@ -165,11 +165,12 @@ describe('CA-25: README × .env.example × env.ts', () => {
       'WHATSAPP_TEMPLATE_CANCELAMENTO',
       'WHATSAPP_TEMPLATE_CONFIRMACAO',
       'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+      'WHATSAPP_TEMPLATE_LEMBRETE',
       'WHATSAPP_TEMPLATE_REMARCACAO',
     ]);
   });
 
-  it('CA-13 (D-047): docs/whatsapp-templates.md traz os 4 modelos, as variáveis e a ordem do código', () => {
+  it('CA-13 (D-047): docs/whatsapp-templates.md traz os 5 modelos, as variáveis e a ordem do código', () => {
     const doc = readFileSync(fileURLToPath(new URL('../../../docs/whatsapp-templates.md', import.meta.url)), 'utf8');
     for (const modelo of MODELOS_WHATSAPP) expect(doc, modelo).toContain(`\`${modelo}\``);
     for (const [modelo, ordem] of Object.entries(ORDEM_PARAMETROS)) {

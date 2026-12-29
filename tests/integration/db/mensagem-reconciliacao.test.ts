@@ -54,7 +54,7 @@ describe('CA-23: enum tipo_mensagem', () => {
 
   it('recusa tipo desconhecido', async () => {
     const erro = await erroSql(
-      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'lembrete', 0)", [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'promocao', 0)", [
         salaoId,
         reservaId,
       ]),

@@ -14,7 +14,7 @@ export const SALOES_DEMONSTRACAO = [
   { id: '33333333-3333-4333-8333-333333333333', nome: 'Brisa Salão' },
 ] as const;
 
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const ESTADOS: EstadoMensagem[] = ['enviada', 'falhou', 'pendente', 'enviada', 'falhou', 'enviando', 'nao_enviada', 'cancelada_anonimizacao', 'substituida'];
 const MASCARAS = ['+55 (71) 9****-1234', '+55 (11) 9****-4321', '+55 (21) ****-5566', '—'];
 const T0 = Date.parse('2026-11-21T17:05:00Z');

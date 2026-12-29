@@ -25,6 +25,7 @@ describe('CA-23: MODELOS_WHATSAPP é o enum tipo_mensagem do banco', () => {
     );
     expect(r.rows.map((x) => x.v)).toEqual([...MODELOS_WHATSAPP]);
     expect(MODELOS_WHATSAPP).toContain('convite_avaliacao');
+    expect(MODELOS_WHATSAPP).toContain('lembrete');
   });
 
   it('validarEnvioModelo aceita o 4º modelo e o simulado o envia e registra', async () => {
@@ -49,7 +50,7 @@ describe('CA-23: MODELOS_WHATSAPP é o enum tipo_mensagem do banco', () => {
         phoneNumberId: '1',
         versaoApi: 'v25.0',
         idioma: 'pt_BR',
-        modelos: { confirmacao: 'a', remarcacao: 'b', cancelamento: 'c', convite_avaliacao: 'agenda_convite' },
+        modelos: { confirmacao: 'a', remarcacao: 'b', cancelamento: 'c', convite_avaliacao: 'agenda_convite', lembrete: 'd' },
       },
       { fetchImpl },
     );

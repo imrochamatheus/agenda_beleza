@@ -4,13 +4,14 @@ import { conferirVigencia, decidirElegibilidade } from './elegibilidade';
 import type { EntradaElegibilidade } from './elegibilidade';
 import type { TipoMensagem } from './tipos';
 
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const base = (o: Partial<EntradaElegibilidade>): EntradaElegibilidade => ({
   tipo: 'confirmacao',
   clienteAnonimizada: false,
   telefone: '+5511987654321',
   consentimentoMensagens: true,
   consentimentoConvite: true,
+  consentimentoLembrete: true,
   ...o,
 });
 
@@ -32,6 +33,18 @@ describe('decidirElegibilidade (RN-8, RN-12; CA-13, CA-14)', () => {
       estado: 'nao_enviada',
       erroCodigo: 'sem_consentimento',
     });
+  });
+
+  it('lembrete exige só o aceite que já citava o lembrete, com código próprio (D-056 CA-19, D-5)', () => {
+    const tipo = 'lembrete';
+    expect(decidirElegibilidade(base({ tipo, consentimentoConvite: false }))).toEqual({ acao: 'enviar' });
+    expect(decidirElegibilidade(base({ tipo, consentimentoLembrete: false }))).toEqual({
+      acao: 'terminal',
+      estado: 'nao_enviada',
+      erroCodigo: 'sem_consentimento_lembrete',
+    });
+    // e o aceite antigo continua valendo para as outras mensagens
+    expect(decidirElegibilidade(base({ tipo: 'remarcacao', consentimentoLembrete: false }))).toEqual({ acao: 'enviar' });
   });
 
   it.each(TIPOS)('%s: cliente anonimizada ou sem telefone → cancelada_anonimizacao', (tipo) => {
@@ -77,6 +90,19 @@ describe('conferirVigencia (D-050 RN-30; M-4)', () => {
     expect(conferirVigencia('convite_avaliacao', { revisao: 0 }, { status: 'concluido', itens: [it_(3, 'concluido')] })).toBe('vigente');
     expect(conferirVigencia('convite_avaliacao', { revisao: 0 }, { status: 'confirmado', itens: [it_(0, 'concluido')] })).toBe('obsoleta');
     expect(conferirVigencia('convite_avaliacao', { revisao: 0 }, { status: 'nao_compareceu', itens: [] })).toBe('obsoleta');
+  });
+
+  it('lembrete: reserva confirmada e nenhum item confirmado com revisão maior (D-056 L-7)', () => {
+    const v = (revisao: number, itens: ReturnType<typeof it_>[], status: 'confirmado' | 'cancelado' | 'concluido' = 'confirmado') =>
+      conferirVigencia('lembrete', { revisao }, { status, itens });
+    expect(v(0, [it_(0, 'confirmado')])).toBe('vigente');
+    // cancelar um item (revisão 1) mantém o lembrete da revisão 0
+    expect(v(0, [it_(0, 'confirmado'), it_(1, 'cancelado')])).toBe('vigente');
+    expect(v(2, [it_(1, 'confirmado')])).toBe('vigente');
+    // remarcar um item o torna obsoleto
+    expect(v(0, [it_(0, 'confirmado'), it_(1, 'confirmado')])).toBe('obsoleta');
+    expect(v(0, [it_(1, 'cancelado')], 'cancelado')).toBe('obsoleta');
+    expect(v(0, [it_(0, 'concluido')], 'concluido')).toBe('obsoleta');
   });
 
   it('reserva sem itens: remarcação e cancelamento são obsoletos', () => {

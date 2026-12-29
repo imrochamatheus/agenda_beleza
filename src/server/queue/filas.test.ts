@@ -16,9 +16,9 @@ function falha(fila: string, dados: unknown): ErroPayloadInvalido {
 }
 
 describe('FILA e CONTRATOS (RN-8)', () => {
-  it('têm exatamente as 5 filas de produção, com nomes únicos', () => {
+  it('têm exatamente as 6 filas de produção, com nomes únicos', () => {
     const nomes = Object.values(FILA);
-    expect(nomes.sort()).toEqual(['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
+    expect(nomes.sort()).toEqual(['assinatura-prazos', 'exemplo', 'lembretes', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(Object.keys(CONTRATOS).sort()).toEqual(nomes.sort());
   });
@@ -27,6 +27,7 @@ describe('FILA e CONTRATOS (RN-8)', () => {
     expect(CONTRATOS['whatsapp-reserva']).toMatchObject({ politica: 'exclusive', chave: 'obrigatoria' });
     expect(CONTRATOS['assinatura-prazos']).toMatchObject({ politica: 'exclusive', chave: 'opcional' });
     expect(CONTRATOS['reconciliar-mensagens']).toMatchObject({ politica: 'exclusive', chave: 'opcional' });
+    expect(CONTRATOS.lembretes).toMatchObject({ politica: 'exclusive', chave: 'opcional' });
     expect(CONTRATOS.exemplo).toMatchObject({ politica: 'standard', chave: 'opcional' });
   });
 
@@ -43,6 +44,7 @@ describe('validarPayload (CA-10, unitário)', () => {
     expect(validarPayload('whatsapp-reserva', { mensagemId: UUID })).toEqual({ mensagemId: UUID });
     expect(validarPayload('assinatura-prazos', {})).toEqual({});
     expect(validarPayload('reconciliar-mensagens', {})).toEqual({});
+    expect(validarPayload('lembretes', {})).toEqual({});
     expect(validarPayload('exemplo', {})).toEqual({});
     expect(validarPayload('exemplo', { esperaMs: 0 })).toEqual({ esperaMs: 0 });
     expect(validarPayload('exemplo', { esperaMs: 60_000 })).toEqual({ esperaMs: 60_000 });

@@ -41,6 +41,7 @@ function exigirItens<T>(itens: T[], tipo: TipoMensagem): T[] {
 /**
  * - `confirmacao` → `{ salao, data, itens }`: itens não cancelados por início, "09:00 Escova com Ana; 10:00 …"
  *   numa linha só; `data` do primeiro deles (a reserva tem data local única, RN-8).
+ * - `lembrete` (D-056 RN-11) → os mesmos parâmetros e formato da confirmação, só com itens `confirmado`.
  * - `remarcacao` → `{ salao, servicos, profissional, data, horario }` dos itens com `revisao = m.revisao` e
  *   `confirmado` (um item; mensagens antigas da reserva migrada podem citar vários do mesmo profissional).
  * - `cancelamento` → `{ salao, servicos, data, horario }` dos itens com `revisao = m.revisao` e `cancelado`
@@ -52,9 +53,9 @@ export function montarParametros(
   d: DadosDeParametros,
 ): Record<string, string> {
   const salao = umaLinha(d.salaoNome);
-  if (tipo === 'confirmacao') {
+  if (tipo === 'confirmacao' || tipo === 'lembrete') {
     const ativos = exigirItens(
-      porInicio(d.itens.filter((i) => i.status !== 'cancelado')),
+      porInicio(d.itens.filter((i) => (tipo === 'lembrete' ? i.status === 'confirmado' : i.status !== 'cancelado'))),
       tipo,
     );
     return {

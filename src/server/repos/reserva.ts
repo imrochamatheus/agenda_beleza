@@ -48,7 +48,7 @@ export interface RepoReserva {
    * → RangeError sem consultar. Junto com repos/reserva-alteracao.ts, é o ÚNICO escritor de
    * `reserva_item` no código de produção (dba.md Q1).
    */
-  criarItens(ctx: ContextoEscopado, reservaId: string, itens: readonly NovoItemDeReserva[]): Promise<{ id: string; ordem: number }[]>;
+  criarItens(ctx: ContextoEscopado, reservaId: string, itens: readonly NovoItemDeReserva[], agora: Date): Promise<{ id: string; ordem: number }[]>;
   /**
    * D-027 (E4.2) / D-050 RN-18: quantas reservas a cliente tem neste salão com status derivado
    * `confirmado` E algum item `confirmado` com `inicio > agora`, ignorando a de `ignorarChave` (a mesma
@@ -202,16 +202,17 @@ export function criarRepoReserva(db: Executor): RepoReserva {
       return Number(linha.total);
     },
 
-    async criarItens(ctx, reservaId, itens) {
+    async criarItens(ctx, reservaId, itens, agora) {
       const salaoId = exigirEscopo(ctx);
       if (itens.length === 0) {
         throw new RangeError('criarItens: a reserva precisa de ao menos um item');
       }
       const linhas = await db.$queryRaw<{ id: string; ordem: number }[]>`
         INSERT INTO reserva_item (salao_id, reserva_id, servico_id, profissional_id, ordem, inicio, fim, ocupado_ate,
-                                  status, encaixe, revisao, preco_centavos, duracao_min)
+                                  status, encaixe, revisao, preco_centavos, duracao_min, atualizado_em)
         SELECT ${salaoId}::uuid, ${reservaId}::uuid, x.servico_id, x.profissional_id, x.ordem, x.inicio, x.fim,
-               x.ocupado_ate, 'confirmado', x.encaixe, 0, x.preco_centavos, x.duracao_min
+               x.ocupado_ate, 'confirmado', x.encaixe, 0, x.preco_centavos, x.duracao_min,
+               ${agora}::timestamptz
           FROM unnest(${itens.map((i) => i.servicoId)}::uuid[], ${itens.map((i) => i.profissionalId)}::uuid[],
                       ${itens.map((i) => i.ordem)}::int[], ${itens.map((i) => i.inicio.toISOString())}::timestamptz[],
                       ${itens.map((i) => i.fim.toISOString())}::timestamptz[],

@@ -179,7 +179,9 @@ const PREDICADO_VIGENTE = `
    OR (m.tipo = 'remarcacao' AND EXISTS (SELECT 1 FROM reserva_item vi
          WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'confirmado'))
    OR (m.tipo = 'cancelamento' AND EXISTS (SELECT 1 FROM reserva_item vi
-         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado')))`;
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado'))
+   OR (m.tipo = 'lembrete' AND r.status = 'confirmado' AND NOT EXISTS (SELECT 1 FROM reserva_item vi
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.status = 'confirmado' AND vi.revisao > m.revisao)))`;
 
 /** Q4/Q7: consultaAgenda sobre itens. $1 salão, $2 de, $3 ate; `margem` e filtro de profissional ($4) no texto. */
 function agenda(margem: '1 day' | '7 days', comProfissional: boolean): string {

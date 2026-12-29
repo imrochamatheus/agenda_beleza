@@ -168,7 +168,7 @@ describe('D-043 CA-10: escopo do profissional', () => {
 describe('paridade com conferirVigencia (D-050 M-4): o EXISTS da agenda decide como a função pura', () => {
   it('tipo × status do item × revisão do item igual/diferente, com um segundo item de outro status', async () => {
     const ce = await criarCenario();
-    const tipos: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+    const tipos: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
     const status: StatusSql[] = ['confirmado', 'cancelado', 'concluido', 'nao_compareceu'];
     let k = 0;
     let vigentes = 0;
@@ -208,7 +208,7 @@ describe('paridade com conferirVigencia (D-050 M-4): o EXISTS da agenda decide c
         }
       }
     }
-    expect(k).toBe(128);
+    expect(k).toBe(160);
     expect(vigentes).toBeGreaterThan(10);
     expect(obsoletas).toBeGreaterThan(10);
   }, 60_000);

@@ -23,6 +23,7 @@ function montar(pendentes: ReturnType<typeof pendente>[], enviando = 0) {
       chamadas.push({ antesDe, limite });
       return pendentes;
     },
+    listarCandidatasALembrete: async () => [],
     expirarEnviandoPresas: async (antesDe, limite, agora) => {
       presas.push({ antesDe, limite, agora });
       return enviando;

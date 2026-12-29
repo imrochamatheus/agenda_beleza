@@ -12,12 +12,15 @@ const TIPOS: Record<TipoMensagem, { nome: string; genero: Genero }> = {
   remarcacao: { nome: 'Remarcação', genero: 'f' },
   cancelamento: { nome: 'Cancelamento', genero: 'm' },
   convite_avaliacao: { nome: 'Convite de avaliação', genero: 'm' },
+  lembrete: { nome: 'Lembrete', genero: 'm' },
 };
 
 export const MOTIVOS = Object.freeze({
   resultado_incerto: 'Não foi possível confirmar se a mensagem foi entregue.',
   link_indisponivel: 'Link de avaliação indisponível.',
   sem_consentimento: 'A cliente não autorizou receber mensagens.',
+  sem_consentimento_lembrete: 'A cliente ainda não autorizou lembretes.',
+  fora_do_prazo: 'O prazo do lembrete já tinha passado.',
 });
 
 const MOTIVO_ANONIMIZACAO = `${TEXTO_CLIENTE_REMOVIDA.charAt(0).toUpperCase()}${TEXTO_CLIENTE_REMOVIDA.slice(1)}; a mensagem foi cancelada.`;
@@ -51,7 +54,10 @@ export function rotuloDaMensagem(e: EntradaDeRotulo): { rotulo: string; motivo: 
     case 'enviando':
       return { rotulo: `${titulo} ${f ? 'sendo enviada' : 'sendo enviado'}`, motivo: null };
     case 'nao_enviada':
-      return { rotulo: `${titulo} ${f ? 'não enviada' : 'não enviado'}`, motivo: motivoDe(e.erroCodigo, ['sem_consentimento']) };
+      return {
+        rotulo: `${titulo} ${f ? 'não enviada' : 'não enviado'}`,
+        motivo: motivoDe(e.erroCodigo, ['sem_consentimento', 'sem_consentimento_lembrete', 'fora_do_prazo']),
+      };
     case 'cancelada_anonimizacao':
       return { rotulo: `${titulo} ${f ? 'não enviada' : 'não enviado'}`, motivo: MOTIVO_ANONIMIZACAO };
     case 'substituida':

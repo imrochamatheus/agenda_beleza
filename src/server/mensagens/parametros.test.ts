@@ -66,6 +66,26 @@ describe('montarParametros: confirmação consolidada (D-050 RN-27, CA-37)', () 
   });
 });
 
+describe('montarParametros: lembrete (D-056 RN-11, CA-12)', () => {
+  it('mesmos parâmetros e formato da confirmação, só com os itens ainda confirmados', () => {
+    const itens = [
+      item('2026-11-25T18:00:00Z', 'Manicure', 'Carla', { revisao: 2 }),
+      item('2026-11-25T12:00:00Z', 'Escova', 'Ana', { status: 'cancelado', revisao: 1 }),
+      item('2026-11-25T14:00:00Z', 'Corte', 'Duda'),
+      item('2026-11-25T13:00:00Z', 'Hidratação', 'Bia', { status: 'concluido' }),
+    ];
+    const p = montarParametros('lembrete', dados(itens));
+    expect(p).toEqual({ salao: 'Studio Terra', data: '25/11/2026', itens: '11:00 Corte com Duda; 15:00 Manicure com Carla' });
+    expect(Object.keys(p)).toEqual(['salao', 'data', 'itens']);
+    // a confirmação continua usando "não cancelado" (CA-32)
+    expect(montarParametros('confirmacao', dados(itens)).itens).toContain('10:00 Hidratação com Bia');
+  });
+
+  it('sem item confirmado → RangeError', () => {
+    expect(() => montarParametros('lembrete', dados([item('2026-11-25T12:00:00Z', 'Corte', 'Ana', { status: 'concluido' })]))).toThrow(RangeError);
+  });
+});
+
 describe('montarParametros: remarcação e cancelamento por item (D-050 RN-29)', () => {
   const itens = [
     item('2026-11-25T12:00:00Z', 'Escova', 'Ana', { revisao: 0 }),

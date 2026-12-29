@@ -14,13 +14,16 @@ const SALAO = '0b0c5f6e-4a7d-4f0a-9a43-1f7f3c1e2d10';
 const RESERVA = '5d2a9b1c-3e4f-4a5b-8c6d-7e8f9a0b1c2d';
 const TEL = '+5511987654321';
 const AGORA = new Date('2026-11-21T12:00:00Z');
+const INICIO = new Date('2026-11-25T13:00:00Z');
+const HORA = 3_600_000;
+const PRAZO = { agora: AGORA, antecedenciaMs: 24 * HORA };
 const LINK = 'https://app.exemplo/avaliar/SEGREDO-do-link-123';
 
 const contexto = (o: Partial<ContextoDeEnvio> = {}): ContextoDeEnvio => ({
   tipo: 'confirmacao',
   mensagemRevisao: 0,
   reservaId: RESERVA,
-  reserva: { revisao: 0, status: 'confirmado' },
+  reserva: { revisao: 0, status: 'confirmado', inicio: INICIO },
   itens: [
     { inicio: new Date('2026-11-25T13:00:00Z'), fim: new Date('2026-11-25T13:30:00Z'), status: 'confirmado', revisao: 0, servicoNome: 'Corte', profissionalNome: 'Marina' },
     { inicio: new Date('2026-11-25T13:30:00Z'), fim: new Date('2026-11-25T14:00:00Z'), status: 'confirmado', revisao: 0, servicoNome: 'Escova', profissionalNome: 'Bia' },
@@ -31,6 +34,7 @@ const contexto = (o: Partial<ContextoDeEnvio> = {}): ContextoDeEnvio => ({
   telefone: TEL,
   consentimentoMensagens: true,
   consentimentoConvite: true,
+  consentimentoLembrete: true,
   ...o,
 });
 
@@ -69,6 +73,7 @@ function montar(opcoes: {
     whatsapp: () => porta,
     gerarLink: opcoes.gerarLink,
     agora: () => AGORA,
+    antecedenciaLembreteMs: () => PRAZO.antecedenciaMs,
     sistema,
     log: (evento, campos) => logs.push({ evento, campos }),
   };
@@ -102,7 +107,7 @@ describe('enviarMensagem: caminhos sem envio', () => {
   it('o salão do contexto é o da linha e o relógio injetado é usado', async () => {
     const m = montar({});
     await enviarMensagem(ID, tent(1), m.deps);
-    expect(m.sistema.iniciarEnvio).toHaveBeenCalledWith(SALAO, ID, AGORA, decidirNoEnvio);
+    expect(m.sistema.iniciarEnvio).toHaveBeenCalledWith(SALAO, ID, AGORA, expect.any(Function));
     expect(m.sistema.concluirEnvio).toHaveBeenCalledWith(SALAO, ID, 't1', expect.anything(), AGORA);
   });
 });
@@ -236,29 +241,53 @@ describe('enviarMensagem: convite_avaliacao e o link (RN-14, CA-11)', () => {
 
 describe('decidirNoEnvio (RN-8, RN-12, RN-16)', () => {
   it('vigente e consentida → enviar', () => {
-    expect(decidirNoEnvio(contexto())).toEqual({ acao: 'enviar' });
+    expect(decidirNoEnvio(contexto(), PRAZO)).toEqual({ acao: 'enviar' });
   });
 
   it('anonimizada vence a vigência e o consentimento', () => {
-    expect(decidirNoEnvio(contexto({ clienteAnonimizada: true, telefone: null, consentimentoMensagens: false, reserva: { revisao: 9, status: 'cancelado' } }))).toEqual({
+    expect(decidirNoEnvio(contexto({ clienteAnonimizada: true, telefone: null, consentimentoMensagens: false, reserva: { revisao: 9, status: 'cancelado', inicio: INICIO } }), PRAZO)).toEqual({
       acao: 'terminal', estado: 'cancelada_anonimizacao', erroCodigo: null,
     });
   });
 
   it('obsoleta vence a falta de consentimento', () => {
-    expect(decidirNoEnvio(contexto({ tipo: 'remarcacao', consentimentoMensagens: false, mensagemRevisao: 1 }))).toEqual({
+    expect(decidirNoEnvio(contexto({ tipo: 'remarcacao', consentimentoMensagens: false, mensagemRevisao: 1 }), PRAZO)).toEqual({
       acao: 'terminal', estado: 'substituida', erroCodigo: 'obsoleta',
     });
   });
 
   it('sem consentimento → nao_enviada', () => {
-    expect(decidirNoEnvio(contexto({ consentimentoMensagens: false }))).toEqual({ acao: 'terminal', estado: 'nao_enviada', erroCodigo: 'sem_consentimento' });
+    expect(decidirNoEnvio(contexto({ consentimentoMensagens: false }), PRAZO)).toEqual({ acao: 'terminal', estado: 'nao_enviada', erroCodigo: 'sem_consentimento' });
   });
 
   it('convite exige a finalidade do convite e reserva concluída', () => {
-    const c = { tipo: 'convite_avaliacao' as const, reserva: { revisao: 0, status: 'concluido' as const } };
-    expect(decidirNoEnvio(contexto(c))).toEqual({ acao: 'enviar' });
-    expect(decidirNoEnvio(contexto({ ...c, consentimentoConvite: false }))).toMatchObject({ estado: 'nao_enviada' });
-    expect(decidirNoEnvio(contexto({ ...c, reserva: { ...c.reserva, status: 'confirmado' } }))).toMatchObject({ estado: 'substituida' });
+    const c = { tipo: 'convite_avaliacao' as const, reserva: { revisao: 0, status: 'concluido' as const, inicio: INICIO } };
+    expect(decidirNoEnvio(contexto(c), PRAZO)).toEqual({ acao: 'enviar' });
+    expect(decidirNoEnvio(contexto({ ...c, consentimentoConvite: false }), PRAZO)).toMatchObject({ estado: 'nao_enviada' });
+    expect(decidirNoEnvio(contexto({ ...c, reserva: { ...c.reserva, status: 'confirmado' } }), PRAZO)).toMatchObject({ estado: 'substituida' });
+  });
+
+  it('lembrete: 21 h + 1 ms antes sai; 21 h exatas, na hora e depois dela → fora_do_prazo (D-056 CA-15, CA-16)', () => {
+    const em = (msAntes: number, antecedenciaMs = 24 * HORA) =>
+      decidirNoEnvio(contexto({ tipo: 'lembrete' }), { agora: new Date(INICIO.getTime() - msAntes), antecedenciaMs });
+    const fora = { acao: 'terminal', estado: 'nao_enviada', erroCodigo: 'fora_do_prazo' };
+    expect(em(21 * HORA + 1)).toEqual({ acao: 'enviar' });
+    expect(em(21 * HORA)).toEqual(fora);
+    expect(em(0)).toEqual(fora);
+    expect(em(-1)).toEqual(fora);
+    // antecedência menor que a tolerância: vale até o início
+    expect(em(1, 2 * HORA)).toEqual({ acao: 'enviar' });
+    expect(em(0, 2 * HORA)).toEqual(fora);
+    // só o lembrete tem prazo
+    expect(decidirNoEnvio(contexto(), { agora: INICIO, antecedenciaMs: 24 * HORA })).toEqual({ acao: 'enviar' });
+  });
+
+  it('lembrete: anonimizada → vigência → prazo → consentimento, nessa ordem (RN-9)', () => {
+    const p = { agora: INICIO, antecedenciaMs: 24 * HORA };
+    const c = { tipo: 'lembrete' as const, consentimentoLembrete: false };
+    expect(decidirNoEnvio(contexto({ ...c, clienteAnonimizada: true, telefone: null }), p)).toMatchObject({ estado: 'cancelada_anonimizacao' });
+    expect(decidirNoEnvio(contexto({ ...c, reserva: { revisao: 1, status: 'cancelado', inicio: INICIO } }), p)).toMatchObject({ erroCodigo: 'obsoleta' });
+    expect(decidirNoEnvio(contexto(c), p)).toMatchObject({ erroCodigo: 'fora_do_prazo' });
+    expect(decidirNoEnvio(contexto(c), { ...p, agora: new Date(INICIO.getTime() - 22 * HORA) })).toMatchObject({ erroCodigo: 'sem_consentimento_lembrete' });
   });
 });

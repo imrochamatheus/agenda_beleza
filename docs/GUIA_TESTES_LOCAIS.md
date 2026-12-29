@@ -91,6 +91,7 @@ VITRINE_COMPONENTES=false
 QUEUE_RETRY_LIMIT=4
 QUEUE_RETRY_DELAY_SECONDS=30
 QUEUE_RETRY_BACKOFF=true
+LEMBRETE_ANTECEDENCIA_HORAS=24
 
 # --- Adaptadores: todos simulados (sem credenciais) ---
 EMAIL_ADAPTER=simulado
@@ -161,6 +162,7 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 | `QUEUE_RETRY_LIMIT` | worker | novas tentativas depois da 1ª execução (0 a 20) | `4` | opcional (padrão 4) | log `worker.iniciado`; em teste rápido use `1` |
 | `QUEUE_RETRY_DELAY_SECONDS` | worker | atraso antes da 1ª nova tentativa (1 a 3600 s) | `30` (`1` para testes rápidos) | opcional (padrão 30) | intervalo entre `worker.job_falhou` |
 | `QUEUE_RETRY_BACKOFF` | worker | backoff exponencial com jitter (`true`/`false`) | `true` | opcional (padrão true) | idem |
+| `LEMBRETE_ANTECEDENCIA_HORAS` | worker | horas de antecedência do lembrete (1 a 72) | `24` | opcional (padrão 24) | idem |
 
 **Seletores de adaptador** (`simulado` | `real`; vazio ou ausente = `simulado`)
 
@@ -182,6 +184,7 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 | `WHATSAPP_TEMPLATE_CONFIRMACAO` | worker | nome do modelo aprovado (`[a-z0-9_]`) | vazio | `WHATSAPP_ADAPTER=real` | idem |
 | `WHATSAPP_TEMPLATE_REMARCACAO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
 | `WHATSAPP_TEMPLATE_CANCELAMENTO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
+| `WHATSAPP_TEMPLATE_LEMBRETE` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
 | `WHATSAPP_TEMPLATE_CONVITE_AVALIACAO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
 | `WHATSAPP_TEMPLATE_IDIOMA` | worker | idioma dos modelos | vazio (padrão `pt_BR`) | opcional no real | idem |
 
@@ -255,7 +258,7 @@ Só são exigidas quando o seletor correspondente vai para `real`. O código dos
 | Seletor `=real` | Exige | Observações |
 |---|---|---|
 | `EMAIL_ADAPTER` | `SMTP_HOST`, `EMAIL_FROM` (+ `SMTP_USER`/`SMTP_PASSWORD` em par, se houver autenticação) | com usuário e `SMTP_SECURE=false`, o STARTTLS é obrigatório |
-| `WHATSAPP_ADAPTER` | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e os 4 `WHATSAPP_TEMPLATE_*` | modelos sugeridos em `docs/whatsapp-templates.md`; custo por mensagem na Meta |
+| `WHATSAPP_ADAPTER` | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e os 5 `WHATSAPP_TEMPLATE_*` | modelos sugeridos em `docs/whatsapp-templates.md`; custo por mensagem na Meta |
 | `MP_ADAPTER` | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_PREAPPROVAL_PLAN_ID` **e `APP_URL` pública com `https://`** | o Mercado Pago chama `<APP_URL>/api/webhooks/mercadopago`; com `http://localhost` o `check-env` recusa `APP_URL` |
 | `TURNSTILE_ADAPTER` | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | o widget real exige JavaScript no navegador |
 | `STORAGE_ADAPTER` | `S3_ENDPOINT`, `S3_REGIAO`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | chave só com Put/Get/DeleteObject; bucket sem listagem |
@@ -790,6 +793,7 @@ Evidência: `src/server/auth/permissoes.ts` e `tests/integration/tenant/` (isola
 | `exemplo` | — | job de verificação | `npm run fila:exemplo -- 3000` ou `docker compose exec worker node dist/scripts/enfileirar-exemplo.js 3000` → `worker.job_concluido` |
 | `whatsapp-reserva` | — | envia a mensagem (chave `reserva:tipo:revisao`) | `mensagem`, `mensagem_tentativa`, `sim_whatsapp_chamada`; logs `mensagem.enviada` |
 | `reconciliar-mensagens` | a cada minuto | reenfileira `pendente` com mais de 2 min e fecha `enviando` com mais de 5 min como `falhou/resultado_incerto` | log `mensagem.reconciliacao` |
+| `lembretes` | a cada 5 min | registra o lembrete das reservas que começam em até 24 h (`LEMBRETE_ANTECEDENCIA_HORAS`) | `mensagem` com `tipo = 'lembrete'`; log `lembrete.varredura` |
 | `assinatura-prazos` | a cada 5 min | aplica os prazos (fim do teste, carência, suspensão, fim do acesso cancelado) | `assinatura_transicao` |
 | `limpar-rate-limit` | minuto 17 de cada hora | apaga janelas antigas de `rate_limit_janela` | contagem da tabela |
 
@@ -839,7 +843,7 @@ Respondem só com `VITRINE_COMPONENTES=true` no processo do servidor ou em `next
 | Tela global de eventos de webhook, exportação, expurgo e retenção dos dados | não existe | README, seção D-045 |
 | Publicação em servidor (VPS) e bloqueio dos simuladores em ambiente publicado | não definido | README, "Riscos" |
 | Revogação de consentimento por tela | não existe na v1 | README, "Termos, Privacidade e consentimento" |
-| Fora do escopo da v1 | caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento de clientes, apps nativos, agendamento via WhatsApp, lembretes, mensagens promocionais, contas de cliente, vários gestores por salão, preço ou duração por profissional | `CLAUDE.md`, "Out of scope for v1" |
+| Fora do escopo da v1 | caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento de clientes, apps nativos, agendamento via WhatsApp, mensagens promocionais, contas de cliente, vários gestores por salão, preço ou duração por profissional | `CLAUDE.md`, "Out of scope for v1" |
 
 ## 16. Divergências encontradas na documentação
 
@@ -932,7 +936,7 @@ Stack Docker isolada (`COMPOSE_PROJECT_NAME=agendaguia POSTGRES_PORT=5434 APP_PO
 |---|---|
 | `docker compose up -d --build --wait` | postgres e app `(healthy)`, worker `Up` |
 | `curl -s …/api/health` | `{"status":"ok"}` HTTP 200 |
-| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 5 filas (`assinatura-prazos`, `exemplo`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
+| `docker compose logs app` / `worker` | `check-env: ambiente válido (… todos simulado)`; `worker.adaptadores` e `worker.iniciado` com as 6 filas (`assinatura-prazos`, `exemplo`, `lembretes`, `limpar-rate-limit`, `reconciliar-mensagens`, `whatsapp-reserva`) |
 | seed no container **sem** a flag | recusa: "…Para forçar, defina SEED_PERMITIR_PRODUCAO=true." |
 | seed com `-e SEED_PERMITIR_PRODUCAO=true` | `seed: ok (2 salões; credenciais de demonstração no README)` |
 | `superadmin-criar.js` com `-e SUPERADMIN_*` (duas vezes) | `criado`, depois `existente` |

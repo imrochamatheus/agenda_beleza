@@ -18,7 +18,7 @@ const CONFIG: ConfigWhatsAppReal = {
   phoneNumberId: '1098765',
   versaoApi: 'v25.0',
   idioma: 'pt_BR',
-  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv' },
+  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv', lembrete: 'm_lemb' },
 };
 const ITENS = '09:00 Escova com Ana; 10:00 Hidratação com Bia';
 const BASE = { salao: 'Studio Aurora', servicos: 'Corte e escova', profissional: 'Marina', data: '12/12/2026', horario: '14:30', itens: ITENS, link: 'https://x.com.br/a/b' };
@@ -44,6 +44,7 @@ describe('montarCorpo (CA-1/CA-2)', () => {
     ['remarcacao', 'm_rem', ['Studio Aurora', 'Corte e escova', 'Marina', '12/12/2026', '14:30']],
     ['cancelamento', 'm_canc', ['Studio Aurora', 'Corte e escova', '12/12/2026', '14:30']],
     ['convite_avaliacao', 'm_conv', ['Studio Aurora', 'https://x.com.br/a/b']],
+    ['lembrete', 'm_lemb', ['Studio Aurora', '12/12/2026', ITENS]],
   ] as const)('%s: nome, idioma, `to` só dígitos e parâmetros na ordem', (modelo, nome, textos) => {
     expect(montarCorpo(CONFIG, e(modelo))).toEqual({
       messaging_product: 'whatsapp',

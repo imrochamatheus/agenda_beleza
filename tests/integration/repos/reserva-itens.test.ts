@@ -68,9 +68,12 @@ async function criarPeloRepo(
     const fim = new Date(Math.max(...itens.map((i) => i.fim.getTime())));
     const criada = await r.reservas.criar(x.ctx, { clienteId: x.clienteId, origem: 'publico', chaveRequisicao: chave, inicio, fim });
     if (!criada.criada) throw new Error('não criada');
-    return { id: criada.id, itens: await r.reservas.criarItens(x.ctx, criada.id, itens) };
+    return { id: criada.id, itens: await r.reservas.criarItens(x.ctx, criada.id, itens, AGORA_CRIACAO) };
   });
 }
+
+/** Relógio injetado (D-056): criarItens grava `atualizado_em` com ele, não com o do banco. */
+const AGORA_CRIACAO = new Date('2026-11-30T09:00:00Z');
 
 describe('RepoReserva.criar + criarItens', () => {
   it('grava a reserva confirmada (revisão 0) e N itens num só INSERT, com status confirmado e o snapshot', async () => {
@@ -91,12 +94,14 @@ describe('RepoReserva.criar + criarItens', () => {
     ]);
     expect(dto.itens[1].ocupadoAte).toEqual(mais(ini, 120));
     expect(dto.itens.map((i) => i.id).sort()).toEqual(gravados.map((g) => g.id).sort());
+    const atualizados = await obterPrisma().reservaItem.findMany({ where: { reservaId: id }, select: { atualizadoEm: true } });
+    expect(atualizados).toEqual([{ atualizadoEm: AGORA_CRIACAO }, { atualizadoEm: AGORA_CRIACAO }]);
     expect(await conferirDerivados(id)).toBe(1);
   });
 
   it('lista vazia → RangeError; mesma chave → criada: false; buscarPorChave devolve a primeira', async () => {
     const x = await cenario();
-    await expect(repos().reservas.criarItens(x.ctx, '00000000-0000-4000-8000-000000000000', [])).rejects.toThrow(RangeError);
+    await expect(repos().reservas.criarItens(x.ctx, '00000000-0000-4000-8000-000000000000', [], AGORA_CRIACAO)).rejects.toThrow(RangeError);
     const chave = crypto.randomUUID();
     const { id } = await criarPeloRepo(x, [novoItem(x.s1, x.profissionalId, t('2027-02-03T12:00:00Z'))], chave);
     const repetida = await repos().reservas.criar(x.ctx, {

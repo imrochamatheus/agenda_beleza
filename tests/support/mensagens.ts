@@ -13,7 +13,7 @@ import { slugNovo, telefoneNovo } from './sql';
 // Fábricas e leituras dos testes das mensagens de WhatsApp (D-024 T-6). Tudo via Prisma, na base do
 // worker do Vitest (obterPrisma() usa a DATABASE_URL do setup-arquivo). Cada chamada gera dados novos.
 
-export type TipoMsg = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao';
+export type TipoMsg = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao' | 'lembrete';
 export type EstadoMsg =
   | 'pendente'
   | 'enviando'
@@ -46,6 +46,10 @@ export type OpcoesCenario = {
   inicio?: Date;
   /** Consentimento de `mensagens_reserva` (padrão true). */
   consentimentoMensagens?: boolean;
+  /** Versão dos aceites (padrão 'versao-de-teste', que não vale para o lembrete: D-056 F-5). */
+  versaoTermos?: string;
+  /** `atualizado_em` dos itens (D-056 L-5). Padrão: relógio do banco. */
+  itensAtualizadosEm?: Date;
   /** Consentimento de `convite_avaliacao` (padrão false). */
   consentimentoConvite?: boolean;
   anonimizada?: boolean;
@@ -85,12 +89,13 @@ export async function criarCenarioMensagem(o: OpcoesCenario = {}): Promise<Cenar
       : { salaoId, nome: clienteNome, telefoneE164: telefone },
     select: { id: true },
   });
-  await registrarConsentimento(salaoId, cliente.id, 'mensagens_reserva', o.consentimentoMensagens ?? true);
-  await registrarConsentimento(salaoId, cliente.id, 'convite_avaliacao', o.consentimentoConvite ?? false);
+  await registrarConsentimento(salaoId, cliente.id, 'mensagens_reserva', o.consentimentoMensagens ?? true, o.versaoTermos);
+  await registrarConsentimento(salaoId, cliente.id, 'convite_avaliacao', o.consentimentoConvite ?? false, o.versaoTermos);
 
   const inicio = o.inicio ?? instanteFuturo(7, 13);
   const base = { salaoId, profissionalId: profissional.id, clienteId: cliente.id, servicoIds };
   const reservaId = await criarReserva(base, inicio, o.status ?? 'confirmado', o.revisao ?? 0);
+  if (o.itensAtualizadosEm) await db.reservaItem.updateMany({ where: { reservaId }, data: { atualizadoEm: o.itensAtualizadosEm } });
   return {
     salaoId,
     salaoNome,
@@ -107,10 +112,16 @@ export async function criarCenarioMensagem(o: OpcoesCenario = {}): Promise<Cenar
   };
 }
 
-async function registrarConsentimento(salaoId: string, clienteId: string, finalidade: Finalidade, vale: boolean): Promise<void> {
+export async function registrarConsentimento(
+  salaoId: string,
+  clienteId: string,
+  finalidade: Finalidade,
+  vale: boolean,
+  versaoTermos = 'versao-de-teste',
+): Promise<void> {
   if (!vale) return;
   await obterPrisma().consentimento.create({
-    data: { salaoId, clienteId, finalidade, origem: 'publico', versaoTermos: 'versao-de-teste' },
+    data: { salaoId, clienteId, finalidade, origem: 'publico', versaoTermos },
   });
 }
 

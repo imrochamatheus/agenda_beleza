@@ -8,6 +8,7 @@ import {
   CHAVES_FORA_DO_RUNTIME,
   chavesDeclaradas,
   ErroDeAmbiente,
+  lerAntecedenciaLembreteMs,
   modoSelecionado,
   modosAtivos,
   validarEnv,
@@ -25,6 +26,7 @@ const WHATSAPP_OBRIGATORIAS = [
   'WHATSAPP_TEMPLATE_CANCELAMENTO',
   'WHATSAPP_TEMPLATE_CONFIRMACAO',
   'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+  'WHATSAPP_TEMPLATE_LEMBRETE',
   'WHATSAPP_TEMPLATE_REMARCACAO',
 ];
 const WHATSAPP_COMPLETO = {
@@ -36,6 +38,7 @@ const WHATSAPP_COMPLETO = {
   WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
   WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
   WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
+  WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
 };
 
 const CHAVE_TOTP = Buffer.alloc(32, 7).toString('base64');
@@ -216,6 +219,7 @@ describe('validarEnv', () => {
           remarcacao: 'agenda_remarcacao',
           cancelamento: 'agenda_cancelamento',
           convite_avaliacao: 'agenda_convite_avaliacao',
+          lembrete: 'agenda_lembrete',
         },
       },
     });
@@ -257,6 +261,17 @@ describe('validarEnv', () => {
       config: { accessToken: 't', webhookSecret: 's', planoId: 'p' },
     });
     expect(validarEnv({ DATABASE_URL: URL_VALIDA, APP_URL: 'http://x.com' }).integracoes.mercadoPago).toEqual({ modo: 'simulado' });
+  });
+
+  it('D-056 CA-3: LEMBRETE_ANTECEDENCIA_HORAS aceita 1 a 72 (padrão 24) e o resto derruba o ambiente citando a variável', () => {
+    expect(lerAntecedenciaLembreteMs({})).toBe(24 * 3_600_000);
+    expect(lerAntecedenciaLembreteMs({ LEMBRETE_ANTECEDENCIA_HORAS: '' })).toBe(24 * 3_600_000);
+    expect(lerAntecedenciaLembreteMs({ LEMBRETE_ANTECEDENCIA_HORAS: '1' })).toBe(3_600_000);
+    expect(lerAntecedenciaLembreteMs({ LEMBRETE_ANTECEDENCIA_HORAS: '72' })).toBe(72 * 3_600_000);
+    for (const ruim of ['0', '73', '1.5', '-1', 'vinte']) {
+      expect(() => lerAntecedenciaLembreteMs({ LEMBRETE_ANTECEDENCIA_HORAS: ruim }), ruim).toThrow('LEMBRETE_ANTECEDENCIA_HORAS');
+      expect(falhaDe({ DATABASE_URL: URL_VALIDA, LEMBRETE_ANTECEDENCIA_HORAS: ruim }).variaveis, ruim).toEqual(['LEMBRETE_ANTECEDENCIA_HORAS']);
+    }
   });
 
   it('RN-13: lista num único erro, ordenadas, as variáveis da base e de todas as integrações em real', () => {

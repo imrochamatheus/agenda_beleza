@@ -27,14 +27,16 @@ describe('página /dev/mensagens-reserva', () => {
     expect(lidos).not.toHaveBeenCalled();
   });
 
-  it('ligada: 4 tipos × 7 estados, com um único h2 e a falha destacada por texto', async () => {
+  it('ligada: 5 tipos × 7 estados, com um único h2 e a falha destacada por texto', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     render(await DemonstracaoMensagensReserva({ searchParams: Promise.resolve({}) }));
     expect(screen.getAllByRole('heading', { level: 2, name: 'Mensagens de WhatsApp' })).toHaveLength(1);
-    expect(screen.getAllByRole('listitem').filter((li) => li.getAttribute('data-estado') !== null)).toHaveLength(28);
+    expect(screen.getAllByRole('listitem').filter((li) => li.getAttribute('data-estado') !== null)).toHaveLength(35);
     expect(screen.getByText('Cancelamento enviado')).toBeTruthy();
     expect(screen.getByText('Falha ao enviar convite de avaliação por WhatsApp')).toBeTruthy();
     expect(screen.getByText('Link de avaliação indisponível.')).toBeTruthy();
+    expect(screen.getByText('Lembrete enviado')).toBeTruthy();
+    expect(screen.getByText('A cliente ainda não autorizou lembretes.')).toBeTruthy();
     // D-050: a substituição também vem de cancelamento de item; o rótulo não fala só em remarcação.
     expect(screen.getByText('Cancelamento substituído por alteração posterior')).toBeTruthy();
     expect(screen.queryByText(/por remarcação posterior/)).toBeNull();

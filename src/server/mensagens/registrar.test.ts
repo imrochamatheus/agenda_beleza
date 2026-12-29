@@ -18,7 +18,7 @@ function montar(c: Partial<ContextoDeRegistroDTO> = {}, criada = true) {
   const mensagens = {
     contextoDeRegistro: vi.fn(async () => {
       chamadas.push('contexto');
-      return { reservaRevisao: 0, reservaStatus: 'confirmado', clienteAnonimizada: false, telefone: '+5511987654321', consentimentoMensagens: true, consentimentoConvite: true, ...c } as ContextoDeRegistroDTO;
+      return { reservaRevisao: 0, reservaStatus: 'confirmado', clienteAnonimizada: false, telefone: '+5511987654321', consentimentoMensagens: true, consentimentoConvite: true, consentimentoLembrete: true, ...c } as ContextoDeRegistroDTO;
     }),
     inserir: vi.fn(async (_c: unknown, d: NovaMensagem) => {
       chamadas.push('inserir');
@@ -53,6 +53,40 @@ describe('registrarMensagem: revisão derivada (RN-2, A-2)', () => {
     const m = montar({ reservaRevisao: 0 });
     await expect(registrar(m, tipo)).rejects.toThrow(RangeError);
     expect(m.mensagens.inserir).not.toHaveBeenCalled();
+  });
+});
+
+describe('registrarMensagem: lembrete (D-056 D-2)', () => {
+  const lembrar = (m: ReturnType<typeof montar>, revisao?: number, reservaItemId?: string) =>
+    registrarMensagem(ctx, { reservaId: RESERVA, tipo: 'lembrete', revisao, reservaItemId }, AGORA, m.r);
+
+  it('grava a revisão recebida da reavaliação, nunca a da reserva', async () => {
+    const m = montar({ reservaRevisao: 5 });
+    const r = await lembrar(m, 2);
+    expect(m.inseridas[0]).toMatchObject({ tipo: 'lembrete', revisao: 2, reservaItemId: null, estado: 'pendente', destinatarioE164: '+5511987654321' });
+    expect(r).toMatchObject({ chave: `${RESERVA}:lembrete:2`, precisaEnfileirar: true });
+  });
+
+  it('sem aceite que cite o lembrete nasce nao_enviada, sem telefone e sem job (CA-19)', async () => {
+    const m = montar({ consentimentoLembrete: false });
+    const r = await lembrar(m, 0);
+    expect(m.inseridas[0]).toMatchObject({ estado: 'nao_enviada', erroCodigo: 'sem_consentimento_lembrete', destinatarioE164: null });
+    expect(r.precisaEnfileirar).toBe(false);
+  });
+
+  it.each([undefined, -1, 1.5, Number.NaN])('revisão %s é RangeError antes do banco', async (revisao) => {
+    const m = montar();
+    await expect(lembrar(m, revisao)).rejects.toThrow(RangeError);
+    expect(m.chamadas).toEqual([]);
+  });
+
+  it('com item, ou revisão em outro tipo, é RangeError antes do banco', async () => {
+    const m = montar({ reservaRevisao: 1 });
+    await expect(lembrar(m, 0, ITEM)).rejects.toThrow(RangeError);
+    for (const tipo of ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'] as const) {
+      await expect(registrarMensagem(ctx, { reservaId: RESERVA, tipo, revisao: 1 }, AGORA, m.r)).rejects.toThrow(RangeError);
+    }
+    expect(m.chamadas).toEqual([]);
   });
 });
 

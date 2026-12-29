@@ -18,8 +18,8 @@ const VALIDO: EnvioModelo = {
 };
 
 describe('whatsapp/port', () => {
-  it('declara os quatro modelos, iguais ao enum tipo_mensagem (CA-23)', () => {
-    expect(MODELOS_WHATSAPP).toEqual(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao']);
+  it('declara os cinco modelos, iguais ao enum tipo_mensagem (CA-23)', () => {
+    expect(MODELOS_WHATSAPP).toEqual(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete']);
   });
 
   it.each(['+5511987654321', '+551133334444'])('E164_BR aceita %s', (numero) => {
@@ -40,7 +40,7 @@ describe('whatsapp/port', () => {
   it.each([
     ['destinatário não brasileiro', { destinatarioE164: '+12025550123' }, CODIGOS_ENTRADA_INVALIDA.destinatario],
     ['destinatário ausente', { destinatarioE164: undefined }, CODIGOS_ENTRADA_INVALIDA.destinatario],
-    ['modelo fora do v1', { modelo: 'lembrete' }, CODIGOS_ENTRADA_INVALIDA.modelo],
+    ['modelo fora do v1', { modelo: 'promocao' }, CODIGOS_ENTRADA_INVALIDA.modelo],
     ['chave vazia', { chaveIdempotencia: '' }, CODIGOS_ENTRADA_INVALIDA.chaveIdempotencia],
     ['chave só com espaços', { chaveIdempotencia: '  ' }, CODIGOS_ENTRADA_INVALIDA.chaveIdempotencia],
     ['chave ausente', { chaveIdempotencia: undefined }, CODIGOS_ENTRADA_INVALIDA.chaveIdempotencia],

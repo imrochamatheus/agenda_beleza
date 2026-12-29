@@ -167,7 +167,7 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       phoneNumberId: '123',
       versaoApi: 'v25.0',
       idioma: 'pt_BR',
-      modelos: { confirmacao: 'a', remarcacao: 'b', cancelamento: 'c', convite_avaliacao: 'd' },
+      modelos: { confirmacao: 'a', remarcacao: 'b', cancelamento: 'c', convite_avaliacao: 'd', lembrete: 'e' },
     };
     const porta = selecionarWhatsApp({ modo: 'real', config });
 
@@ -201,6 +201,7 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       'WHATSAPP_TEMPLATE_CANCELAMENTO',
       'WHATSAPP_TEMPLATE_CONFIRMACAO',
       'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+      'WHATSAPP_TEMPLATE_LEMBRETE',
       'WHATSAPP_TEMPLATE_REMARCACAO',
     ]);
     expect(criarMercadoPagoReal).not.toHaveBeenCalled();
@@ -217,6 +218,7 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
       WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
       WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
+      WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
     });
     expect(r.modos.whatsapp).toBe('real');
     expect(criarWhatsAppReal).toHaveBeenCalledWith(

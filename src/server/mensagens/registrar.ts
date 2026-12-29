@@ -16,13 +16,16 @@ import type { ResultadoRegistro, TipoMensagem } from './tipos';
  * inteira ("cancelar todos"). D-050: NÃO substitui mais pendentes; o chamador chama
  * `r.mensagens.substituirNaoVigentes` depois de registrar (RN-31).
  *
+ * `revisao` (D-056 D-2) só com `lembrete`, e obrigatória nele: é a devolvida pela reavaliação da varredura
+ * (`revisaoParaLembrete`) na mesma transação. Relê-la aqui reabriria a corrida com uma remarcação.
+ *
  * Elegibilidade (RN-8) avaliada aqui: sem consentimento nasce `nao_enviada`; cliente anonimizada
  * nasce `cancelada_anonimizacao`; nos dois casos não há job nem telefone gravado. Outro salão →
  * NaoEncontrado (RN-13).
  */
 export async function registrarMensagem(
   ctx: ContextoEscopado,
-  e: { reservaId: string; tipo: TipoMensagem; reservaItemId?: string | null },
+  e: { reservaId: string; tipo: TipoMensagem; reservaItemId?: string | null; revisao?: number },
   agora: Date,
   r: Repos,
 ): Promise<ResultadoRegistro> {
@@ -30,9 +33,16 @@ export async function registrarMensagem(
   if (reservaItemId !== null && e.tipo !== 'remarcacao' && e.tipo !== 'cancelamento') {
     throw new RangeError('reservaItemId só é aceito em remarcação ou cancelamento');
   }
+  if (e.tipo === 'lembrete') {
+    if (e.revisao === undefined || !Number.isInteger(e.revisao) || e.revisao < 0) {
+      throw new RangeError('lembrete exige a revisão lida na reavaliação');
+    }
+  } else if (e.revisao !== undefined) {
+    throw new RangeError('revisao só é aceita em lembrete');
+  }
   const c = await r.mensagens.contextoDeRegistro(ctx, e.reservaId);
 
-  let revisao = 0;
+  let revisao = e.revisao ?? 0;
   if (e.tipo === 'remarcacao' || e.tipo === 'cancelamento') {
     if (c.reservaRevisao < 1) {
       throw new RangeError(`${e.tipo} exige reserva com revisão maior ou igual a 1`);
@@ -46,6 +56,7 @@ export async function registrarMensagem(
     telefone: c.telefone,
     consentimentoMensagens: c.consentimentoMensagens,
     consentimentoConvite: c.consentimentoConvite,
+    consentimentoLembrete: c.consentimentoLembrete,
   });
 
   const base = { reservaId: e.reservaId, reservaItemId, tipo: e.tipo, revisao };

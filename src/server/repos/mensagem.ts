@@ -1,4 +1,5 @@
 import { Prisma } from '@/generated/prisma/client';
+import { VERSAO_COM_LEMBRETE } from '@/config/termos';
 import type { ContextoEscopado } from '@/server/tenant/context';
 import { exigirEscopo } from '@/server/tenant/context';
 import { NaoEncontrado } from '@/server/tenant/erros';
@@ -8,6 +9,7 @@ import type {
   ConferirVigenciaFn,
   ContextoDeRegistroDTO,
   EstadoMensagemDTO,
+  JanelaLembrete,
   MensagemDaReservaRepoDTO,
   MensagemLinhaDTO,
   NovaMensagem,
@@ -43,7 +45,37 @@ export const PREDICADO_VIGENTE: Prisma.Sql = Prisma.sql`((m.tipo = 'confirmacao'
    OR (m.tipo = 'remarcacao' AND EXISTS (SELECT 1 FROM reserva_item vi
          WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'confirmado'))
    OR (m.tipo = 'cancelamento' AND EXISTS (SELECT 1 FROM reserva_item vi
-         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado')))`;
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.revisao = m.revisao AND vi.status = 'cancelado'))
+   OR (m.tipo = 'lembrete' AND r.status = 'confirmado' AND NOT EXISTS (SELECT 1 FROM reserva_item vi
+         WHERE vi.salao_id = m.salao_id AND vi.reserva_id = m.reserva_id AND vi.status = 'confirmado' AND vi.revisao > m.revisao)))`;
+
+/**
+ * Reservas que devem receber o lembrete agora (D-056 §3.2), aliases FIXOS `r` e `li`. Fonte ÚNICA da
+ * listagem (repos/mensagem-sistema.ts) e da reavaliação (`revisaoParaLembrete`). 'confirmado' e 'lembrete'
+ * são LITERAIS (nunca parâmetros): sem isso o índice parcial reserva_confirmada_inicio_idx não vale. Não
+ * trava nada; um lembrete em QUALQUER estado com revisão igual ou maior exclui a reserva (RN-4).
+ */
+export const candidatasALembrete = (j: JanelaLembrete): Prisma.Sql => Prisma.sql`
+  FROM reserva r
+ CROSS JOIN LATERAL (
+       SELECT max(i.revisao)::int AS revisao, max(i.atualizado_em) AS atualizado_em
+         FROM reserva_item i
+        WHERE i.salao_id = r.salao_id AND i.reserva_id = r.id AND i.status = 'confirmado') li
+ WHERE r.status = 'confirmado'
+   AND r.inicio > ${j.depoisDe}::timestamptz AND r.inicio <= ${j.ate}::timestamptz
+   AND li.atualizado_em <= r.inicio - ${j.carenciaMs}::int * interval '1 millisecond'
+   AND NOT EXISTS (SELECT 1 FROM mensagem m
+                    WHERE m.salao_id = r.salao_id AND m.reserva_id = r.id
+                      AND m.tipo = 'lembrete' AND m.revisao >= li.revisao)`;
+
+/**
+ * Aceite que vale para o lembrete (D-056 L-9, F-5), alias FIXO `k` (consentimento): `mensagens_reserva` numa
+ * versão que começa por data e não é anterior a VERSAO_COM_LEMBRETE, comparada byte a byte. Usado nos dois
+ * LATERAL de consentimento (registro e envio).
+ */
+export const CONSENTIU_LEMBRETE: Prisma.Sql = Prisma.sql`bool_or(k.finalidade = 'mensagens_reserva'
+                     AND k.versao_termos ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+                     AND k.versao_termos COLLATE "C" >= ${VERSAO_COM_LEMBRETE}::text COLLATE "C")`;
 
 type LinhaMensagem = {
   id: string;
@@ -82,6 +114,12 @@ export interface RepoMensagem {
    * NaoEncontrado se a reserva não for do salão ou o id não for UUID.
    */
   contextoDeRegistro(ctx: ContextoEscopado, reservaId: string): Promise<ContextoDeRegistroDTO>;
+  /**
+   * Reavaliação da varredura (D-056 F-1), na transação que registra: a revisão do lembrete se a reserva
+   * ainda for candidata na janela; `null` se deixou de ser (ou é de outro salão). Id que não é UUID →
+   * NaoEncontrado. Um comando, sem trava.
+   */
+  revisaoParaLembrete(ctx: ContextoEscopado, reservaId: string, janela: JanelaLembrete): Promise<number | null>;
   /**
    * INSERT … ON CONFLICT (reserva_id, tipo, revisao) DO NOTHING RETURNING; se vazio, SELECT da existente.
    * `reservaItemId` (D-050): item da MESMA reserva (FK composta); id que não é UUID → NaoEncontrado.
@@ -174,16 +212,19 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
           telefone_e164: string | null;
           consentimento_mensagens: boolean;
           consentimento_convite: boolean;
+          consentimento_lembrete: boolean;
         }[]
       >`
         SELECT r.revisao, r.status::text AS status, c.anonimizada_em, c.telefone_e164,
                COALESCE(k.mensagens, false) AS consentimento_mensagens,
-               COALESCE(k.convite, false) AS consentimento_convite
+               COALESCE(k.convite, false) AS consentimento_convite,
+               COALESCE(k.lembrete, false) AS consentimento_lembrete
           FROM reserva r
           JOIN cliente c ON c.salao_id = r.salao_id AND c.id = r.cliente_id
           LEFT JOIN LATERAL (
             SELECT bool_or(k.finalidade = 'mensagens_reserva') AS mensagens,
-                   bool_or(k.finalidade = 'convite_avaliacao') AS convite
+                   bool_or(k.finalidade = 'convite_avaliacao') AS convite,
+                   ${CONSENTIU_LEMBRETE} AS lembrete
               FROM consentimento k
              WHERE k.salao_id = c.salao_id AND k.cliente_id = c.id
           ) k ON true
@@ -200,7 +241,19 @@ export function criarRepoMensagem(db: Executor): RepoMensagem {
         telefone: l.telefone_e164,
         consentimentoMensagens: l.consentimento_mensagens,
         consentimentoConvite: l.consentimento_convite,
+        consentimentoLembrete: l.consentimento_lembrete,
       };
+    },
+
+    async revisaoParaLembrete(ctx, reservaId, janela) {
+      const salaoId = exigirEscopo(ctx);
+      if (!ehUuid(reservaId)) {
+        throw new NaoEncontrado();
+      }
+      const [linha] = await db.$queryRaw<{ revisao: number }[]>(Prisma.sql`
+        SELECT li.revisao ${candidatasALembrete(janela)}
+           AND r.salao_id = ${salaoId}::uuid AND r.id = ${reservaId}::uuid`);
+      return linha?.revisao ?? null;
     },
 
     async inserir(ctx, d, agora) {

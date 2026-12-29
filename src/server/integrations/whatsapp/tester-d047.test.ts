@@ -11,7 +11,7 @@ const LINK = 'https://x.test/avaliar/LINK-SENTINELA';
 const FONE = '+5511987654321';
 const config: ConfigWhatsAppReal = {
   accessToken: TOKEN, phoneNumberId: '123456', versaoApi: 'v25.0', idioma: 'pt_BR',
-  modelos: { confirmacao: 'c', remarcacao: 'r', cancelamento: 'x', convite_avaliacao: 'v' },
+  modelos: { confirmacao: 'c', remarcacao: 'r', cancelamento: 'x', convite_avaliacao: 'v', lembrete: 'l' },
 };
 type Req = { url?: string; method?: string; headers: http.IncomingHttpHeaders; body: string };
 let srv: http.Server | undefined;
@@ -32,7 +32,7 @@ const base = { destinatarioE164: FONE, chaveIdempotencia: 'r:confirmacao:0' };
 const P = { salao: 'S', servicos: 'Sv', profissional: '', data: '12/12', horario: '10:00', itens: '10:00 Sv com A', link: LINK };
 
 describe('tester D-047', () => {
-  it('4 modelos: corpo e cabeçalhos', async () => {
+  it('5 modelos: corpo e cabeçalhos', async () => {
     const url = await sobe((res) => { res.writeHead(200); res.end('{"messages":[{"id":"wamid.A"}]}'); });
     const w = criarWhatsAppReal(config, { urlBase: url });
     const esperado: Record<string, [string, string[]]> = {
@@ -100,8 +100,8 @@ describe('tester D-047', () => {
   });
   it('startup nomeia todas', () => {
     const r = lerConfigReal({});
-    expect(r).toEqual({ ok: false, variaveis: ['WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_TEMPLATE_CANCELAMENTO','WHATSAPP_TEMPLATE_CONFIRMACAO','WHATSAPP_TEMPLATE_CONVITE_AVALIACAO','WHATSAPP_TEMPLATE_REMARCACAO'] });
-    expect(lerConfigReal({ WHATSAPP_ACCESS_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '1', WHATSAPP_TEMPLATE_CONFIRMACAO: 'a', WHATSAPP_TEMPLATE_REMARCACAO: 'a', WHATSAPP_TEMPLATE_CANCELAMENTO: 'a', WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'a' })).toMatchObject({ ok: true, config: { versaoApi: 'v25.0', idioma: 'pt_BR' } });
+    expect(r).toEqual({ ok: false, variaveis: ['WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_TEMPLATE_CANCELAMENTO','WHATSAPP_TEMPLATE_CONFIRMACAO','WHATSAPP_TEMPLATE_CONVITE_AVALIACAO','WHATSAPP_TEMPLATE_LEMBRETE','WHATSAPP_TEMPLATE_REMARCACAO'] });
+    expect(lerConfigReal({ WHATSAPP_ACCESS_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '1', WHATSAPP_TEMPLATE_CONFIRMACAO: 'a', WHATSAPP_TEMPLATE_REMARCACAO: 'a', WHATSAPP_TEMPLATE_CANCELAMENTO: 'a', WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'a', WHATSAPP_TEMPLATE_LEMBRETE: 'a' })).toMatchObject({ ok: true, config: { versaoApi: 'v25.0', idioma: 'pt_BR' } });
     expect(lerConfigReal({ WHATSAPP_API_VERSION: 'abc' })).toMatchObject({ ok: false });
     expect(typeof validarEnv).toBe('function');
   });

@@ -33,6 +33,7 @@ describe('rótulos do admin (D-045)', () => {
     expect(rotuloDoTipo('remarcacao', 2)).toBe('Remarcação 2');
     expect(rotuloDoTipo('cancelamento', 3)).toBe('Cancelamento');
     expect(rotuloDoTipo('confirmacao')).toBe('Confirmação');
+    expect(rotuloDoTipo('lembrete', 3)).toBe('Lembrete');
     expect(rotuloDoTipo('xyz')).toBe('—');
     expect(TIPOS_MENSAGEM.every((t) => rotuloDoTipo(t) !== '—')).toBe(true);
   });

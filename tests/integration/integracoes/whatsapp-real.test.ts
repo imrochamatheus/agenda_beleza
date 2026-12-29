@@ -18,7 +18,7 @@ const CONFIG = {
   phoneNumberId: '1098765',
   versaoApi: 'v25.0',
   idioma: 'pt_BR',
-  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv' },
+  modelos: { confirmacao: 'm_conf', remarcacao: 'm_rem', cancelamento: 'm_canc', convite_avaliacao: 'm_conv', lembrete: 'm_lemb' },
 };
 
 let servidor: Server;
@@ -55,6 +55,7 @@ const enviar = (mensagemId: string, atual = 1, maxima = 5) =>
   enviarMensagem(mensagemId, { atual, maxima }, {
     whatsapp: () => criarWhatsAppReal(CONFIG, { urlBase }),
     agora: () => new Date(),
+    antecedenciaLembreteMs: () => 24 * 3_600_000,
     log: (evento, campos) => logs.push({ evento, campos }),
   });
 

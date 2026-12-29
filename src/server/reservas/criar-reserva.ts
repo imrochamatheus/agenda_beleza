@@ -271,7 +271,7 @@ export async function criarReserva(
         fim: env.fim,
       });
       if (!inserida.criada) return sair({ resultado: 'chave_repetida' });
-      const ids = await r.reservas.criarItens(ctx, inserida.id, itens);
+      const ids = await r.reservas.criarItens(ctx, inserida.id, itens, entrada.agora);
 
       if (!semConsentimento) {
         const consentimento = await registrarConsentimentoDaReserva(

@@ -87,16 +87,17 @@ Reativar o acesso quando o pagamento for regularizado. Permitir ao gestor consul
 
 ### Mensagens pelo WhatsApp
 
-Enviar mensagens automáticas pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e quatro modelos de mensagem aprovados:
+Enviar mensagens automáticas pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e cinco modelos de mensagem aprovados:
 
 1. **Confirmação:** após salvar a reserva, uma única mensagem identificando salão, data e, para cada serviço, horário, serviço e profissional.
 2. **Remarcação:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva.
 3. **Cancelamento:** quando a equipe cancela um serviço da reserva ou todos de uma vez.
 4. **Convite de avaliação:** após a reserva ser marcada como concluída, com o link individual de avaliação, somente com o consentimento específico da cliente.
+5. **Lembrete** (D-056): 24 horas antes do primeiro serviço confirmado (antecedência configurável), com salão, data e os serviços confirmados, para a cliente cujo aceite já cita o lembrete.
 
 Solicitar consentimento para as mensagens no formulário público, com caixa separada e opcional para o convite de avaliação.
 
-O envio ocorre depois da gravação da reserva, por uma fila no PostgreSQL (por exemplo, `pg-boss`) processada por um worker separado. Registrar cada tentativa, aplicar novas tentativas com intervalo crescente e usar chave de idempotência por reserva + tipo de evento, para nunca duplicar mensagem nem reserva. Falha no WhatsApp não cancela nem altera o agendamento. Não incluir lembretes ou mensagens promocionais nesta versão.
+O envio ocorre depois da gravação da reserva, por uma fila no PostgreSQL (por exemplo, `pg-boss`) processada por um worker separado. Registrar cada tentativa, aplicar novas tentativas com intervalo crescente e usar chave de idempotência por reserva + tipo de evento, para nunca duplicar mensagem nem reserva. Falha no WhatsApp não cancela nem altera o agendamento. Não incluir mensagens promocionais nesta versão.
 
 O custo por mensagem cobrado pela Meta fica com a plataforma; registrar esse custo como risco a acompanhar.
 
@@ -145,7 +146,7 @@ Testes: Vitest para unidade e integração com PostgreSQL real; Playwright para 
 
 ## Fora da primeira versão
 
-Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos serviços pela cliente (inclusive sinal ou pagamento antecipado), Clubes de assinatura e Pacotes da cliente, horários especiais por data, aplicativos Android/iOS, agendamento por WhatsApp, lembretes, mensagens promocionais, conta de cliente, múltiplos gestores por salão e preço ou duração diferentes por profissional. Evite criar telas ou estruturas extensas para essas funções agora. O roteiro posterior está em `docs/trinks-alinhamento.md`, §6.
+Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos serviços pela cliente (inclusive sinal ou pagamento antecipado), Clubes de assinatura e Pacotes da cliente, horários especiais por data, aplicativos Android/iOS, agendamento por WhatsApp, mensagens promocionais, conta de cliente, múltiplos gestores por salão e preço ou duração diferentes por profissional. Evite criar telas ou estruturas extensas para essas funções agora. O roteiro posterior está em `docs/trinks-alinhamento.md`, §6.
 
 ## Critérios de aceite
 
@@ -154,7 +155,7 @@ Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos s
 3. Horários fora da jornada, fora do funcionamento do salão, bloqueados ou ocupados não são oferecidos na página pública; duas tentativas simultâneas não geram conflito, e encaixes da equipe também não geram sobreposição.
 4. Gestor e profissional veem apenas as agendas permitidas e conseguem alterar, cancelar e marcar status dos atendimentos autorizados.
 5. O fluxo de 30 dias grátis, cobrança mensal, falha, carência, suspensão, regularização e cancelamento funciona com o adaptador local; webhooks repetidos não duplicam efeitos.
-6. Confirmação, remarcação, cancelamento e convite de avaliação por WhatsApp são registrados, enviados pelo adaptador configurado e podem ser repetidos após falha sem duplicar mensagem nem reserva.
+6. Confirmação, remarcação, cancelamento, lembrete e convite de avaliação por WhatsApp são registrados, enviados pelo adaptador configurado e podem ser repetidos após falha sem duplicar mensagem nem reserva.
 7. A cliente anonimizada some das buscas, e o histórico da agenda continua íntegro.
 8. Recuperação de senha e convite de profissional funcionam com o adaptador de e-mail simulado.
 9. O super admin estende um teste, suspende e reativa um salão e reenvia uma mensagem; cada ação aparece no log de auditoria.
@@ -162,4 +163,4 @@ Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos s
 11. A página pública mostra o perfil completo do salão; só reservas concluídas são avaliadas, por link individual de uso único; avaliações de reservas "não compareceu", de clientes anonimizadas ou retiradas pela moderação não são exibidas, e a retirada fica no log de auditoria.
 12. O projeto inicia localmente a partir das instruções do README, com testes automatizados para isolamento entre salões, concorrência da agenda, permissões e eventos de assinatura.
 
-Implemente o fluxo de ponta a ponta e documente, ao final, os comandos para executar e testar o projeto. Indique separadamente os dados necessários para ativar os serviços reais: credenciais do Mercado Pago; conta, número e quatro modelos aprovados da WhatsApp Business Platform; credenciais do provedor de e-mail transacional; chaves do Cloudflare Turnstile; bucket e credenciais do armazenamento compatível com S3. A publicação na internet fica para uma etapa posterior.
+Implemente o fluxo de ponta a ponta e documente, ao final, os comandos para executar e testar o projeto. Indique separadamente os dados necessários para ativar os serviços reais: credenciais do Mercado Pago; conta, número e cinco modelos aprovados da WhatsApp Business Platform; credenciais do provedor de e-mail transacional; chaves do Cloudflare Turnstile; bucket e credenciais do armazenamento compatível com S3. A publicação na internet fica para uma etapa posterior.

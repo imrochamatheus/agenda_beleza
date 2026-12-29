@@ -147,7 +147,7 @@ describe('repositórios de tenant sem consultar o banco', () => {
         r.reservas.buscarPorId(c, ID),
         r.reservas.listarPorPeriodo(c, { de: new Date(0), ate: new Date() }),
         r.reservas.criar(c, { clienteId: ID, origem: 'equipe', chaveRequisicao: null, inicio: new Date(0), fim: new Date() }),
-        r.reservas.criarItens(c, ID, []),
+        r.reservas.criarItens(c, ID, [], new Date()),
         r.reservas.contarFuturasDaCliente(c, { clienteId: ID, agora: new Date(), ignorarChave: null }),
         r.reservas.buscarPorChave(c, ID),
         r.servicos.travarParaItens(c, [ID], []),
@@ -245,7 +245,7 @@ describe('repositórios de tenant sem consultar o banco', () => {
   });
 
   it('D-050: criarItens com lista vazia → RangeError sem consulta; contarFuturas com cliente malformada → 0', async () => {
-    await expect(repos().reservas.criarItens(ctx, ID, [])).rejects.toThrow(RangeError);
+    await expect(repos().reservas.criarItens(ctx, ID, [], new Date())).rejects.toThrow(RangeError);
     expect(await repos().reservas.contarFuturasDaCliente(ctx, { clienteId: 'x', agora: new Date(), ignorarChave: null })).toBe(0);
     expect(await repos().reservas.buscarPorChave(ctx, 'nao-uuid')).toBeNull();
   });

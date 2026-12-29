@@ -28,7 +28,7 @@ test.describe('sem JavaScript', () => {
 
   test('vitrine tipo × estado e estado vazio', async ({ page }) => {
     await page.goto('/dev/mensagens-reserva');
-    await expect(page.locator('li[data-estado]')).toHaveCount(28);
+    await expect(page.locator('li[data-estado]')).toHaveCount(35);
     await page.goto('/dev/mensagens-reserva?vista=vazia');
     await expect(page.getByText('Nenhuma mensagem de WhatsApp para esta reserva.')).toBeVisible();
   });

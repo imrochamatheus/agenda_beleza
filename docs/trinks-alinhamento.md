@@ -147,7 +147,7 @@ Este documento **não** atribui à Pituba preços, profissionais, serviços nem 
 | Reserva online | Vários canais (hotsite, Google, Instagram, app, API) | Backlog E3.1/E3.2/E4.1 | Só a página pública própria | [Ajuda] agenda |
 | Status | Aguardando, confirmado, em atendimento, finalizado, cancelado, não compareceu | 4 status (`confirmado`, `cancelado`, `concluido`, `nao_compareceu`) | Sem alteração; correção `concluido` ↔ `nao_compareceu` (S2) com efeito na avaliação | [Ajuda] agenda |
 | Encaixe | Validação de expediente; liberação de horário | E3.4 com aviso explícito | Preservado. O aviso cobre também "fora do funcionamento do salão". | [Ajuda] agenda, feriados |
-| Notificações | Novo, alteração, cancelamento, lembrete | Confirmação, remarcação, cancelamento (E7) | + `convite_avaliacao`. Lembretes continuam fora da v1. | [Ajuda] agenda |
+| Notificações | Novo, alteração, cancelamento, lembrete | Confirmação, remarcação, cancelamento (E7) | + `convite_avaliacao` e, desde a D-056, `lembrete` (24 h antes). | [Ajuda] agenda |
 | Avaliações | Pesquisa por SMS/WhatsApp após o atendimento; avaliação no app; nota no perfil | Inexistente | E4.5: avaliação verificada por link individual, nota de 1 a 5, comentário, publicação imediata | [Ajuda] pesquisa; [Observado] nota agregada |
 | Moderação | Não documentada | Inexistente | E8.4: denúncia pública + retirada pelo super admin, auditada | — |
 | Conta de cliente, sinal, Clubes, Pacotes, fidelidade, caixa, comissões | Existem, vários como adicionais | Fora da v1 | Roteiro posterior (§6) | [Ajuda] negócios, planos |
@@ -244,7 +244,7 @@ As trilhas abaixo são independentes e nenhuma entra na entrega atual.
 | **Clubes de assinatura** | Planos recorrentes da cliente com o salão | Depende de pagamento de serviços e conta da cliente |
 | **Pacotes** | Venda de pacotes de sessões com saldo | Depende de pagamento de serviços |
 | **Horários especiais** | Horário diferente numa data (substitui o semanal) | Hoje a alternativa é o bloqueio de salão |
-| **Outros módulos** | Fila de espera, recorrência, etiquetas, lembretes, fidelidade, caixa, comissões, NF, SMS/e-mail marketing, IA de atendimento, multiunidade, fotos de profissionais, filtros do relatório de avaliações | Fora da v1 (`PLAN.md`, "Fora da primeira versão") |
+| **Outros módulos** | Fila de espera, recorrência, etiquetas, fidelidade, caixa, comissões, NF, SMS/e-mail marketing, IA de atendimento, multiunidade, fotos de profissionais, filtros do relatório de avaliações | Fora da v1 (`PLAN.md`, "Fora da primeira versão") |
 
 ## 7. Critérios verificáveis da etapa
 

@@ -13,13 +13,14 @@ const COMPLETA = {
   WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
   WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
   WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
+  WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
 };
 
 describe('whatsapp/ambiente (D-047)', () => {
-  it('declara o seletor e as oito variáveis do provedor', () => {
+  it('declara o seletor e as nove variáveis do provedor', () => {
     expect(SELETOR).toBe('WHATSAPP_ADAPTER');
     expect([...CHAVES].sort()).toEqual([...CHAVES]);
-    expect(CHAVES).toHaveLength(8);
+    expect(CHAVES).toHaveLength(9);
     expect(VERSAO_API_PADRAO).toBe('v25.0');
     expect(IDIOMA_PADRAO).toBe('pt_BR');
   });
@@ -29,7 +30,7 @@ describe('whatsapp/ambiente (D-047)', () => {
     expect(fonte).not.toMatch(/^import /m);
   });
 
-  it('CA-9: sem nada, nomeia as seis obrigatórias, ordenadas', () => {
+  it('CA-9: sem nada, nomeia as sete obrigatórias, ordenadas', () => {
     expect(lerConfigReal({})).toEqual({
       ok: false,
       variaveis: [
@@ -38,6 +39,7 @@ describe('whatsapp/ambiente (D-047)', () => {
         'WHATSAPP_TEMPLATE_CANCELAMENTO',
         'WHATSAPP_TEMPLATE_CONFIRMACAO',
         'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
+        'WHATSAPP_TEMPLATE_LEMBRETE',
         'WHATSAPP_TEMPLATE_REMARCACAO',
       ],
     });
@@ -57,6 +59,7 @@ describe('whatsapp/ambiente (D-047)', () => {
           remarcacao: 'agenda_remarcacao',
           cancelamento: 'agenda_cancelamento',
           convite_avaliacao: 'agenda_convite_avaliacao',
+          lembrete: 'agenda_lembrete',
         },
       },
     });

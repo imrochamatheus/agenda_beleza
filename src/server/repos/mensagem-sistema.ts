@@ -3,11 +3,13 @@ import { Prisma } from '@/generated/prisma/client';
 
 import { obterPrisma } from './db';
 import { ehUuid } from './ids';
+import { candidatasALembrete, CONSENTIU_LEMBRETE } from './mensagem';
 import type {
   ConclusaoEnvio,
   ContextoDeEnvio,
   DecisaoDeEnvio,
   EstadoMensagemDTO,
+  JanelaLembrete,
   ResultadoInicio,
   StatusReserva,
   TipoMensagemDTO,
@@ -53,6 +55,8 @@ export interface RepoMensagemSistema {
     antesDe: Date,
     limite: number,
   ): Promise<{ id: string; salaoId: string; reservaId: string; tipo: TipoMensagemDTO; revisao: number }[]>;
+  /** Reservas a lembrar (D-056 §3.2), de todos os salões, por início. Só ids; só leitura, sem trava. */
+  listarCandidatasALembrete(janela: JanelaLembrete, limite: number): Promise<{ salaoId: string; reservaId: string }[]>;
   /** `enviando` com `atualizado_em < antesDe` → `falhou/resultado_incerto` + tentativa aberta fechada. Devolve quantas. */
   expirarEnviandoPresas(antesDe: Date, limite: number, agora: Date): Promise<number>;
 }
@@ -60,12 +64,14 @@ export interface RepoMensagemSistema {
 type LinhaContexto = {
   revisao: number;
   status: StatusReserva;
+  inicio: Date;
   salao_nome: string;
   fuso: string;
   anonimizada_em: Date | null;
   telefone_e164: string | null;
   consentimento_mensagens: boolean;
   consentimento_convite: boolean;
+  consentimento_lembrete: boolean;
   /** jsonb: instantes chegam como texto ISO e viram Date abaixo. */
   itens: {
     inicio: string;
@@ -105,10 +111,11 @@ export function criarRepoMensagemSistema(db?: PrismaClient): RepoMensagemSistema
         // (2) Contexto num só comando, sem travas (A-5). D-050: os itens (nomes atuais de serviço e
         // profissional) por (inicio, id), para a vigência por item e os parâmetros montados no envio.
         const [l] = await tx.$queryRaw<LinhaContexto[]>`
-          SELECT r.revisao, r.status::text AS status, s.nome AS salao_nome, s.fuso,
+          SELECT r.revisao, r.status::text AS status, r.inicio, s.nome AS salao_nome, s.fuso,
                  c.anonimizada_em, c.telefone_e164,
                  COALESCE(k.mensagens, false) AS consentimento_mensagens,
                  COALESCE(k.convite, false) AS consentimento_convite,
+                 COALESCE(k.lembrete, false) AS consentimento_lembrete,
                  COALESCE((
                    SELECT jsonb_agg(jsonb_build_object(
                             'inicio', i.inicio, 'fim', i.fim, 'status', i.status::text, 'revisao', i.revisao,
@@ -124,7 +131,8 @@ export function criarRepoMensagemSistema(db?: PrismaClient): RepoMensagemSistema
             JOIN cliente c ON c.salao_id = r.salao_id AND c.id = r.cliente_id
             LEFT JOIN LATERAL (
               SELECT bool_or(k.finalidade = 'mensagens_reserva') AS mensagens,
-                     bool_or(k.finalidade = 'convite_avaliacao') AS convite
+                     bool_or(k.finalidade = 'convite_avaliacao') AS convite,
+                     ${CONSENTIU_LEMBRETE} AS lembrete
                 FROM consentimento k
                WHERE k.salao_id = c.salao_id AND k.cliente_id = c.id
             ) k ON true
@@ -133,7 +141,7 @@ export function criarRepoMensagemSistema(db?: PrismaClient): RepoMensagemSistema
           tipo: m.tipo,
           mensagemRevisao: m.revisao,
           reservaId: m.reserva_id,
-          reserva: { revisao: l.revisao, status: l.status },
+          reserva: { revisao: l.revisao, status: l.status, inicio: l.inicio },
           itens: l.itens.map((i) => ({
             inicio: new Date(i.inicio),
             fim: new Date(i.fim),
@@ -148,6 +156,7 @@ export function criarRepoMensagemSistema(db?: PrismaClient): RepoMensagemSistema
           telefone: l.telefone_e164,
           consentimentoMensagens: l.consentimento_mensagens,
           consentimentoConvite: l.consentimento_convite,
+          consentimentoLembrete: l.consentimento_lembrete,
         };
 
         // (3) Decisão pura.
@@ -251,6 +260,14 @@ export function criarRepoMensagemSistema(db?: PrismaClient): RepoMensagemSistema
         tipo: l.tipo,
         revisao: l.revisao,
       }));
+    },
+
+    async listarCandidatasALembrete(janela, limite) {
+      const linhas = await cliente().$queryRaw<{ salao_id: string; reserva_id: string }[]>(Prisma.sql`
+        SELECT r.salao_id::text AS salao_id, r.id::text AS reserva_id ${candidatasALembrete(janela)}
+         ORDER BY r.inicio, r.id
+         LIMIT ${limite}::int`);
+      return linhas.map((l) => ({ salaoId: l.salao_id, reservaId: l.reserva_id }));
     },
 
     async expirarEnviandoPresas(antesDe, limite, agora) {

@@ -25,14 +25,19 @@ export function generateMetadata(): Metadata {
   return vitrineHabilitada(process.env) ? METADADOS : {};
 }
 
-const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const ESTADOS: EstadoMensagem[] = ['enviada', 'pendente', 'enviando', 'falhou', 'nao_enviada', 'cancelada_anonimizacao', 'substituida'];
 const CODIGO: Partial<Record<EstadoMensagem, string>> = { nao_enviada: 'sem_consentimento', falhou: 'resultado_incerto' };
 
 function exemplos(): MensagemSituacao[] {
   return TIPOS.flatMap((tipo) =>
     ESTADOS.map((estado) => {
-      const codigo = tipo === 'convite_avaliacao' && estado === 'falhou' ? 'link_indisponivel' : (CODIGO[estado] ?? null);
+      const codigo =
+        tipo === 'convite_avaliacao' && estado === 'falhou'
+          ? 'link_indisponivel'
+          : tipo === 'lembrete' && estado === 'nao_enviada'
+            ? 'sem_consentimento_lembrete'
+            : (CODIGO[estado] ?? null);
       const tentou = estado === 'enviada' || estado === 'falhou';
       return {
         id: `${tipo}-${estado}`,

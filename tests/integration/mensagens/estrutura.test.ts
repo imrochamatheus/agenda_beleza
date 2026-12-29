@@ -55,6 +55,7 @@ describe('CA-26: src/server/mensagens não importa banco, SDKs, adaptadores nem 
       ...producao(arquivos('src/server/mensagens')),
       'src/worker/handlers/whatsapp-reserva.ts',
       'src/worker/handlers/reconciliar-mensagens.ts',
+      'src/worker/handlers/lembretes.ts',
       'src/server/repos/mensagem.ts',
       'src/server/repos/mensagem-sistema.ts',
     ];
@@ -98,16 +99,25 @@ describe('CA-26: o pipeline só escreve em mensagem e mensagem_tentativa', () =>
   });
 
   it('os handlers não têm SQL nem Prisma: só chamam serviços e repositórios de sistema', () => {
-    for (const f of ['src/worker/handlers/whatsapp-reserva.ts', 'src/worker/handlers/reconciliar-mensagens.ts']) {
+    for (const f of ['src/worker/handlers/whatsapp-reserva.ts', 'src/worker/handlers/reconciliar-mensagens.ts', 'src/worker/handlers/lembretes.ts']) {
       const t = ler(f);
       expect(t, f).not.toMatch(/\$(executeRaw|queryRaw)|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|generated\/prisma/);
     }
   });
 });
 
-describe('CA-26 / RN-21: nenhuma variável de ambiente nova', () => {
+describe('D-056: um só SQL de candidatura e literais do índice parcial', () => {
+  it('listagem e reavaliação usam o fragmento; status e tipo nunca são parâmetros', () => {
+    const t = ler('src/server/repos/mensagem.ts');
+    expect(ler('src/server/repos/mensagem-sistema.ts')).toContain('${candidatasALembrete(janela)}');
+    expect(t.match(/m\.tipo = 'lembrete' AND m\.revisao >= li\.revisao/g)).toHaveLength(1);
+    expect(t).toMatch(/WHERE r\.status = 'confirmado'\n\s+AND r\.inicio > /);
+  });
+});
+
+describe('CA-26 / RN-21: o pipeline não lê o ambiente', () => {
   it('config.ts e o pipeline não leem process.env; .env.example não ganha prazos de mensagem', () => {
-    for (const f of [...producao(arquivos('src/server/mensagens')), 'src/worker/handlers/whatsapp-reserva.ts', 'src/worker/handlers/reconciliar-mensagens.ts']) {
+    for (const f of [...producao(arquivos('src/server/mensagens')), 'src/worker/handlers/whatsapp-reserva.ts', 'src/worker/handlers/reconciliar-mensagens.ts', 'src/worker/handlers/lembretes.ts']) {
       expect(ler(f), f).not.toMatch(/process\.env|import\.meta\.env/);
     }
     expect(ler('.env.example')).not.toMatch(/PRAZO_PENDENTE|PRAZO_ENVIANDO|LOTE_RECONCILIACAO|MENSAGEM/i);
