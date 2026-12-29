@@ -74,7 +74,11 @@ test.describe('CA-9/CA-14: fila de mensagens (375×812)', () => {
     expect(html).toContain('+55 (71) 9****-1234');
     // Sem <script>/<style>: os nomes de arquivo com hash do build (que mudam a cada compilação) têm
     // sequências de dígitos que casariam com o padrão de telefone e tornariam o teste instável.
-    const marcacao = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+    // O mesmo vale para os <link> dos arquivos e para o `$ACTION_ID_<hex>` das Server Actions ("Sair").
+    const marcacao = html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<link\b[^>]*>/gi, '')
+      .replace(/\$ACTION_ID_[0-9a-f]+/g, '');
     expect(marcacao).not.toMatch(/\+55\d{10,11}/);
     expect(marcacao).not.toMatch(/9\d{4}-?\d{4}/);
     await semRolagemHorizontal(page, `${ROTA} (lista)`);
