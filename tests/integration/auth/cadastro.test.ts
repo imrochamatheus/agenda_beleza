@@ -133,7 +133,7 @@ describe('CA-1: cadastro válido', () => {
 
     const recebidos = await emails('ana@exemplo.com');
     expect(recebidos).toHaveLength(1);
-    expect(recebidos[0].assunto).toBe('Confirme seu e-mail no Agenda Beleza');
+    expect(recebidos[0].assunto).toBe('Confirme seu e-mail no Plim');
     expect(recebidos[0].corpo).toContain(`${APP_URL}/confirmar-email?token=`);
     expect(recebidos[0].corpo).toContain('Ana Souza');
     expect(recebidos[0].corpo).toContain('Studio Bela');

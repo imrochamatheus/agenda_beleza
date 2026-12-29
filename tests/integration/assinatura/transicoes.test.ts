@@ -66,7 +66,7 @@ describe('aplicarEventoAssinatura', () => {
     expect(await transicoesDe(s.assinaturaId)).toHaveLength(1);
     const p = await pagamentosDe(s.assinaturaId);
     expect(p).toHaveLength(2);
-    expect(p.every((x) => x.status === 'recusado' && x.valorCentavos === 7900)).toBe(true);
+    expect(p.every((x) => x.status === 'recusado' && x.valorCentavos === 3999)).toBe(true);
     expect(p[1].aplicadoEm).toBeNull();
   });
 

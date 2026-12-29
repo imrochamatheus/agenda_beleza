@@ -57,7 +57,7 @@ test('CA-6/CA-51: 3 serviços com 3 profissionais, manhã e tarde → 1 reserva 
   await verificarTela(page, 'passo dados');
   await confirmar(page);
 
-  const sua = page.getByRole('region', { name: 'Sua reserva' });
+  const sua = page.getByRole('region', { name: 'Plim, marcado!' });
   await expect(sua.getByText('Reserva confirmada!')).toBeVisible();
   const confirmacao = await paradasDoRoteiro(page);
   expect(confirmacao).toHaveLength(3);

@@ -16,7 +16,7 @@ describe('/dev/mp-checkout: metadados (D-009 DEF-2)', () => {
   ])('modo %s: título e robots noindex/nofollow', (_r, valor) => {
     vi.stubEnv('MP_ADAPTER', valor);
     expect(generateMetadata()).toEqual({
-      title: 'Checkout simulado · Agenda Beleza',
+      title: 'Checkout simulado · Plim',
       robots: { index: false, follow: false },
     });
   });

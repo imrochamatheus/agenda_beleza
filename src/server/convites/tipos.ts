@@ -2,6 +2,8 @@
 // cliente o importam (só tipos e constantes). Resultados de negócio são discriminados por `resultado`
 // dentro de `{ ok: true, dados }`; ErroDeDominio/ResultadoAcao seguem só com 401/403/404.
 
+import { siteConfig } from '@/lib/site';
+
 export type EntradaConvidar = { id: unknown };
 
 export type CampoConvite = 'email' | 'formulario';
@@ -31,7 +33,7 @@ export const MENSAGENS_CONVITE = Object.freeze({
   falha: 'Não foi possível concluir. Tente de novo.',
   // Gestor.
   emailEmUso:
-    'Este e-mail já está em uso por um usuário do Agenda Beleza e não pode ser convidado. Use outro e-mail.',
+    `Este e-mail já está em uso por um usuário do ${siteConfig.name} e não pode ser convidado. Use outro e-mail.`,
   jaTemAcesso: 'Este profissional já tem acesso.',
   inativo: 'Reative o profissional para convidar.',
   semEmail: 'Informe o e-mail do profissional e salve antes de enviar o convite.',

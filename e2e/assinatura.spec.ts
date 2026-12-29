@@ -52,7 +52,7 @@ for (const [estado, frase, botoes, cancelar] of ESTADOS) {
 test('CA-1: em_teste mostra a data de fim no fuso do salão (23:30 locais) e o valor mensal', async ({ page }) => {
   await abrir(page, '?situacao=em_teste');
   await expect(page.getByRole('main')).toContainText('Período de teste até 20/06/2027');
-  await expect(page.getByRole('main')).toContainText(/R\$\s79,00\/mês/);
+  await expect(page.getByRole('main')).toContainText(/R\$\s39,99\/mês/);
   await expect(page.locator('dd strong')).toHaveText('20/06/2027');
 });
 

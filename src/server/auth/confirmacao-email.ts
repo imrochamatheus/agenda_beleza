@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { validarEnv } from '@/server/env';
 import type { MensagemEmail, PortaEmail } from '@/server/integrations/email/port';
 import { integracoes } from '@/server/integrations/registry';
@@ -32,7 +33,7 @@ export const VALIDADE_CONFIRMACAO_MS = 24 * 60 * 60 * 1000;
 export const LIMITE_REENVIO = 3;
 /** 32 bytes em base64url (gerarToken de auth/sessao.ts). */
 export const FORMATO_TOKEN = /^[A-Za-z0-9_-]{43}$/;
-export const ASSUNTO_CONFIRMACAO = 'Confirme seu e-mail no Agenda Beleza';
+export const ASSUNTO_CONFIRMACAO = `Confirme seu e-mail no ${siteConfig.name}`;
 
 export const MENSAGENS_CONFIRMACAO = Object.freeze({
   confirmado: 'E-mail confirmado. Agora você já pode entrar.',
@@ -75,7 +76,7 @@ export function montarEmailConfirmacao(d: {
   const texto = [
     `Olá, ${d.nomeGestor}!`,
     '',
-    `Recebemos ${cadastro} no Agenda Beleza. Para confirmar o seu e-mail, abra o link abaixo:`,
+    `Recebemos ${cadastro} no ${siteConfig.name}. Para confirmar o seu e-mail, abra o link abaixo:`,
     '',
     d.link,
     '',

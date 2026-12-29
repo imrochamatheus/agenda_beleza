@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/Alert';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { formatarTelefone } from '@/lib/format';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { MENSAGENS_CLIENTE, LIMITES_CLIENTE, mensagemDeExclusao } from '@/server/clientes/tipos';
 import type { ListaClientes as Lista } from '@/server/clientes/tipos';
 import { chaveDeBusca, lerBusca, lerPagina } from '@/server/clientes/validacao';
@@ -32,7 +33,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Clientes (demonstração) · Agenda Beleza',
+  title: `Clientes (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

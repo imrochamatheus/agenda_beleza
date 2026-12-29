@@ -20,13 +20,13 @@ describe('página /dev/componentes (CA-18, RN-17)', () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     const metadados = generateMetadata();
     expect(metadados.robots).toEqual({ index: false, follow: false });
-    expect(metadados.title).toBe('Vitrine de componentes · Agenda Beleza');
+    expect(metadados.title).toBe('Vitrine de componentes · Plim');
   });
 
   it('em next dev os metadados também têm o título', () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('VITRINE_COMPONENTES', undefined);
-    expect(generateMetadata().title).toBe('Vitrine de componentes · Agenda Beleza');
+    expect(generateMetadata().title).toBe('Vitrine de componentes · Plim');
   });
 
   it.each([undefined, '', 'false', '1', 'TRUE'])(

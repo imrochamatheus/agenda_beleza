@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { CSSProperties } from 'react';
 
 import { formatarMoeda } from '@/lib/format';
+import { siteConfig } from '@/lib/site';
 import { modoSelecionado } from '@/server/env';
 import { carregarCheckoutSimulado } from '@/server/integrations/mercadopago/checkout-simulado';
 
@@ -12,7 +13,7 @@ import { carregarCheckoutSimulado } from '@/server/integrations/mercadopago/chec
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Checkout simulado · Agenda Beleza',
+  title: `Checkout simulado · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 
@@ -72,7 +73,7 @@ export default async function CheckoutSimulado({ searchParams }: Props) {
 
   return (
     <main style={estilos.main}>
-      <h1 style={estilos.titulo}>Assinatura Agenda Beleza</h1>
+      <h1 style={estilos.titulo}>{`Assinatura ${siteConfig.name}`}</h1>
       <p style={estilos.valor}>
         {formatarMoeda(dados.valorCentavos)}
         <span style={{ fontSize: '1rem' }}> por mês</span>
@@ -98,7 +99,7 @@ export default async function CheckoutSimulado({ searchParams }: Props) {
             autoFocus={!pendente}
             style={pendente ? estilos.secundario : estilos.primario}
           >
-            {pendente ? 'Desistir' : 'Voltar ao Agenda Beleza'}
+            {pendente ? 'Desistir' : `Voltar ao ${siteConfig.name}`}
           </button>
         </div>
       </form>

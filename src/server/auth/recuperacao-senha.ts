@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { validarEnv } from '@/server/env';
 import type { MensagemEmail, PortaEmail } from '@/server/integrations/email/port';
 import { integracoes } from '@/server/integrations/registry';
@@ -30,7 +31,7 @@ export type { PerfilElegibilidade };
 export const VALIDADE_RECUPERACAO_MS = 60 * 60 * 1000;
 /** Pedidos por e-mail numa janela fixa de 15 min (JANELA_MS do login; RN-8, D-5). */
 export const LIMITE_SOLICITACOES = 3;
-export const ASSUNTO_RECUPERACAO = 'Redefinição de senha no Agenda Beleza';
+export const ASSUNTO_RECUPERACAO = `Redefinição de senha no ${siteConfig.name}`;
 
 export const MENSAGENS_RECUPERACAO = Object.freeze({
   uniforme: 'Se houver uma conta com este e-mail, enviamos um link para redefinir a senha. Ele vale por 1 hora.',
@@ -90,7 +91,7 @@ export function montarEmailRecuperacao(d: { para: string; nome: string; link: st
   const texto = [
     `Olá, ${d.nome}!`,
     '',
-    'Recebemos um pedido para redefinir a sua senha no Agenda Beleza. Para definir uma nova senha, abra o link abaixo:',
+    `Recebemos um pedido para redefinir a sua senha no ${siteConfig.name}. Para definir uma nova senha, abra o link abaixo:`,
     '',
     d.link,
     '',

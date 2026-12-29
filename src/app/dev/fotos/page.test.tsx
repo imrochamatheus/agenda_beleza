@@ -18,7 +18,7 @@ describe('página /dev/fotos', () => {
   it('force-dynamic; metadados noindex só com a vitrine ligada', () => {
     expect(dynamic).toBe('force-dynamic');
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
-    expect(generateMetadata()).toEqual({ title: 'Fotos do salão (demonstração) · Agenda Beleza', robots: { index: false, follow: false } });
+    expect(generateMetadata()).toEqual({ title: 'Fotos do salão (demonstração) · Plim', robots: { index: false, follow: false } });
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('VITRINE_COMPONENTES', 'false');
     expect(generateMetadata()).toEqual({});
@@ -42,7 +42,7 @@ describe('página /dev/fotos', () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     const a = await renderizar();
     expect(screen.getByText('3 de 12 fotos')).toBeTruthy();
-    expect(screen.getAllByRole('img')).toHaveLength(3);
+    expect(screen.getAllByRole('img').filter((i) => i.tagName === 'IMG')).toHaveLength(3);
     expect(a.container.querySelector('input[type="file"]')).not.toBeNull();
     a.unmount();
     const b = await renderizar({ n: '99' });

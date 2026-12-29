@@ -23,7 +23,7 @@ const ler = (caminho: string): Arquivo => ({
   texto: readFileSync(caminho, 'utf8'),
 });
 
-const PASTAS_DE_UI = ['components', 'app/dev/componentes'];
+const PASTAS_DE_UI = ['components', 'app/dev/componentes', 'app/(inicio)'];
 const UI: Arquivo[] = PASTAS_DE_UI.flatMap((p) => listar(join(SRC, p), /\.(ts|tsx|css)$/)).map(ler);
 const CSS_DE_SRC: Arquivo[] = listar(SRC, /\.css$/).map(ler);
 
@@ -102,7 +102,7 @@ describe('auxiliares da varredura (sanidade: mutações do T-9)', () => {
   });
 });
 
-describe('CA-20: conformidade de src/components e src/app/dev/componentes', () => {
+describe('CA-20: conformidade de src/components, src/app/dev/componentes e src/app/(inicio)', () => {
   it('a varredura enxerga os arquivos (sanidade)', () => {
     const nomes = UI.map((a) => a.rel);
     expect(nomes).toEqual(
@@ -112,6 +112,8 @@ describe('CA-20: conformidade de src/components e src/app/dev/componentes', () =
         'components/layout/Layout.module.css',
         'app/dev/componentes/page.tsx',
         'app/dev/componentes/Vitrine.module.css',
+        'app/(inicio)/page.tsx',
+        'app/(inicio)/inicio.module.css',
       ]),
     );
     expect(nomes.some((n) => n.endsWith('.test.tsx'))).toBe(false);

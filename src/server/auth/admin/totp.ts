@@ -1,5 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
+import { siteConfig } from '@/lib/site';
+
 // TOTP (RFC 6238, HMAC-SHA1) do super admin (D-034 RN-3). Puro: sem I/O, sem relógio implícito
 // (`agora` é entrada) e sem Date local. Só node:crypto.
 
@@ -110,7 +112,7 @@ export function agruparChave(segredo: string): string {
   return segredo.replace(/(.{4})(?=.)/g, '$1 ');
 }
 
-export const EMISSOR = 'Agenda Beleza';
+export const EMISSOR = siteConfig.name;
 
 /** URI otpauth para os aplicativos autenticadores. */
 export function uriOtpauth(email: string, segredoBase32: string): string {

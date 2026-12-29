@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { DIAS_TESTE, PRECO_MENSAL_CENTAVOS } from '@/config/plano';
+import { siteConfig } from '@/lib/site';
 
 import {
   type AssinaturaProvedor,
@@ -21,7 +22,7 @@ import {
 export type EstrategiaCriacao = 'com_plano' | 'sem_plano';
 export const ESTRATEGIA_CRIACAO: EstrategiaCriacao = 'com_plano';
 
-export const MOTIVO_ASSINATURA = 'Assinatura Agenda Beleza';
+export const MOTIVO_ASSINATURA = `Assinatura ${siteConfig.name}`;
 
 /** Caminho (sob a URL base) do endpoint de notificações da D-041, anexado a `APP_URL`. */
 export const CAMINHO_WEBHOOK = '/api/webhooks/mercadopago';

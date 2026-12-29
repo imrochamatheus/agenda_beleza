@@ -34,18 +34,14 @@
   background: var(--cor-superficie);
 }
 
+/* A palavra desenhada e o nome ficam na mesma linha de base; o nome quebra ao lado, sem truncar. */
 .marca {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
+  --altura-da-palavra: 2.25rem;
 
-.nomeMarca,
-.linkMarca {
-  font-family: var(--fonte-titulo), Georgia, serif;
-  font-size: var(--texto-xl);
-  font-weight: 500;
-  line-height: var(--altura-linha-titulo);
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-3);
+  min-width: 0;
 }
 
 .linkMarca {
@@ -57,6 +53,7 @@
 }
 
 .nomeSalao {
+  min-width: 0;
   color: var(--cor-texto-suave);
   overflow-wrap: anywhere;
 }
@@ -167,6 +164,10 @@
 @media (min-width: 48rem) {
   .cabecalho {
     padding-inline: var(--espaco-8);
+  }
+
+  .marca {
+    --altura-da-palavra: 2.5rem;
   }
 
   .corpoPainel {

@@ -83,7 +83,7 @@ describe('montarEmailConfirmacao', () => {
     const m = montarEmailConfirmacao({ para: 'ana@exemplo.com', nomeGestor: 'Ana Souza', nomeSalao: 'Studio Bela', link });
     expect(m.para).toBe('ana@exemplo.com');
     expect(m.assunto).toBe(ASSUNTO_CONFIRMACAO);
-    expect(m.assunto).toBe('Confirme seu e-mail no Agenda Beleza');
+    expect(m.assunto).toBe('Confirme seu e-mail no Plim');
     expect(m.texto).toContain('Ana Souza');
     expect(m.texto).toContain('Studio Bela');
     expect(m.texto).toContain(link);

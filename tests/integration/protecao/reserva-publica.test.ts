@@ -155,8 +155,8 @@ describe('limite por IP (CA-3, CA-5, CA-10, CA-9)', () => {
     for (const { chave } of linhas) {
       expect(chave).toMatch(/^pub:(reserva|disponibilidade|avaliacao|denuncia):(ip|tel):[0-9a-f]{64}$/);
       expect(chave).not.toContain(ip);
-      expect(chave).not.toContain('91234');
-      expect(chave).not.toContain('5511');
+      // Número inteiro: trechos curtos, como "5511", aparecem por acaso dentro do hash hexadecimal.
+      expect(chave).not.toContain('912345678');
     }
   });
 });

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { siteConfig } from '@/lib/site';
 import { vitrineHabilitada } from '@/server/env';
 
 import { lerOpcoesVitrine } from './opcoes';
@@ -15,7 +16,7 @@ import { Vitrine } from './Vitrine';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Vitrine de componentes · Agenda Beleza',
+  title: `Vitrine de componentes · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

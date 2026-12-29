@@ -15,7 +15,7 @@ Os nomes abaixo são sugestões; o que valer na Meta vai nas variáveis `WHATSAP
 ## Modelos
 
 ### `confirmacao` (`WHATSAPP_TEMPLATE_CONFIRMACAO`, sugestão `agenda_confirmacao_itens`)
-Texto: `Olá! Seu horário no {{1}} está confirmado para {{2}}: {{3}}. Até lá!`
+Texto: `Plim, marcado! Seu horário no {{1}} está confirmado para {{2}}: {{3}}. Até lá!`
 
 Ordem das variáveis: confirmacao: salao, data, itens
 
@@ -28,6 +28,10 @@ aponte `WHATSAPP_TEMPLATE_CONFIRMACAO` para ele **antes** de publicar a versão.
 envio por quantidade de parâmetros (`parametros_invalidos`, falha permanente: a confirmação fica `falhou` e a reserva
 não muda). Remarcação e cancelamento continuam com os modelos abaixo, agora referentes a um item (ou, em "cancelar
 todos", a todos os itens cancelados juntos).
+
+D-053: o texto passou a abrir com "Plim, marcado!" (`siteConfig.confirmacao`), no lugar de "Olá!". As variáveis e a
+ordem não mudaram, então um modelo já aprovado com a abertura antiga continua funcionando; para a nova frase chegar à
+cliente, atualize o texto na Meta e aguarde a aprovação. O exemplo "Marcou" da página inicial é este modelo preenchido.
 
 ### `remarcacao` (`WHATSAPP_TEMPLATE_REMARCACAO`, sugestão `agenda_remarcacao`)
 Texto: `Olá! Seu horário no {{1}} foi remarcado: {{2}} com {{3}}, agora em {{4}} às {{5}}.`

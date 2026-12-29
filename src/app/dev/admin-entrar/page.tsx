@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { FormularioAdmin } from '@/app/admin/entrar/FormularioAdmin';
 import { PassoCadastro } from '@/app/admin/entrar/PassoCadastro';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { siteConfig } from '@/lib/site';
 import { gerarQrSvg } from '@/server/auth/admin/qr';
 import { agruparChave, uriOtpauth } from '@/server/auth/admin/totp';
 import { vitrineHabilitada } from '@/server/env';
@@ -16,7 +17,7 @@ import { demonstrarCodigoAcao, demonstrarCredenciaisAcao } from './acoes';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Login do admin (demonstração) · Agenda Beleza',
+  title: `Login do admin (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { PaginaDoSalao } from '@/app/(publico)/[slug]/_componentes/PaginaDoSalao';
 import { ROTAS } from '@/config/navegacao';
+import { siteConfig } from '@/lib/site';
 import { widgetHumano } from '@/server/protecao/widget';
 import { vitrineHabilitada } from '@/server/env';
 import { lerPasso } from '@/server/reserva-publica/passos';
@@ -34,7 +35,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Reserva (demonstração) · Agenda Beleza',
+  title: `Reserva (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 

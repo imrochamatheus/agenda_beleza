@@ -6,6 +6,7 @@ import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
 import { decidirEstadoEfetivo } from '@/domain/assinatura';
 import type { EstadoBruto } from '@/domain/assinatura';
+import { siteConfig } from '@/lib/site';
 import { avisoDoPlano } from '@/server/assinatura/aviso';
 import { vitrineHabilitada } from '@/server/env';
 import { ehPapelDeSalao } from '@/server/tenant/context';
@@ -17,7 +18,7 @@ import { ehPapelDeSalao } from '@/server/tenant/context';
 export const dynamic = 'force-dynamic';
 
 const METADADOS: Metadata = {
-  title: 'Faixa do plano (demonstração) · Agenda Beleza',
+  title: `Faixa do plano (demonstração) · ${siteConfig.name}`,
   robots: { index: false, follow: false },
 };
 
