@@ -105,6 +105,33 @@ const PARADAS_ROTEIRO: readonly ParadaDoRoteiro[] = [
   { chave: 'r4', hora: null, servico: 'Hidratação', detalhe: 'a escolher', estado: 'pendente' },
 ];
 
+// Paradas com cliente e link (D-054 §4.1): a cliente é o texto forte e a parada inteira é clicável.
+const PARADAS_COM_CLIENTE: readonly ParadaDoRoteiro[] = [
+  {
+    chave: 'c1',
+    hora: '10:00',
+    fim: '11:00',
+    cliente: 'Cliente 1',
+    href: '#secao-roteiro',
+    servico: 'Corte feminino',
+    profissional: 'Profissional 1',
+    detalhe: '',
+    estado: 'escolhida',
+    etiquetas: [{ texto: 'Em andamento', variante: 'confirmado' }],
+  },
+  {
+    chave: 'c2',
+    hora: '11:30',
+    fim: '12:15',
+    cliente: 'Cliente 2',
+    href: '#secao-roteiro',
+    servico: 'Manicure',
+    detalhe: '',
+    estado: 'escolhida',
+    etiquetas: [{ texto: 'Falha ao enviar mensagem', variante: 'falha' }],
+  },
+];
+
 // Régua da semana (D-051 §4.1): dias fictícios de 29/11/2026 (domingo) em diante, montados com o format.ts.
 function diasDaVitrine(
   primeiro: number,
@@ -303,6 +330,7 @@ export function Vitrine() {
           paradas={PARADAS_ROTEIRO}
           rodape={<p className={estilos.total}>Total: {formatarMoeda(13000)}</p>}
         />
+        <RoteiroDoDia rotulo="Atendimentos com cliente e link" paradas={PARADAS_COM_CLIENTE} />
       </section>
 
       <section aria-labelledby="secao-faixa" className={estilos.secao}>

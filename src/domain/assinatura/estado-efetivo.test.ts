@@ -15,10 +15,32 @@ describe('decidirEstadoEfetivo', () => {
     expect(r).toMatchObject({ estado: 'manual', motivo: 'manual' });
     expect(r.capacidades).toMatchObject({ agendar: false, cancelar: true, leitura: true, configurar: false });
   });
-  it('sem assinatura permite tudo', () => {
+  it('D-059 CA-1: sem assinatura configura mas não agenda, igual a pendente', () => {
     const r = decidirEstadoEfetivo({ suspensoManualEm: null, assinatura: null }, AGORA);
     expect(r.estado).toBe('sem_assinatura');
-    expect(Object.values(r.capacidades).every(Boolean)).toBe(true);
+    expect(r.capacidades).toEqual({ leitura: true, configurar: true, agendar: false, cancelar: true, assinatura: true, lgpd: true });
+    expect(TABELA_CAPACIDADES.sem_assinatura).toEqual(TABELA_CAPACIDADES.pendente);
+  });
+  it('D-059 CA-1: a tabela inteira, escrita aqui (as outras 7 situações não mudaram)', () => {
+    const tudo = { leitura: true, configurar: true, agendar: true, cancelar: true, assinatura: true, lgpd: true };
+    const configuravel = { ...tudo, agendar: false };
+    const somenteLeitura = { ...configuravel, configurar: false };
+    expect(TABELA_CAPACIDADES).toEqual({
+      sem_assinatura: configuravel,
+      pendente: configuravel,
+      em_teste: tudo,
+      ativa: tudo,
+      em_carencia: tudo,
+      cancelada: tudo,
+      suspensa: somenteLeitura,
+      encerrada: somenteLeitura,
+      manual: somenteLeitura,
+    });
+  });
+  it('D-059 RN-9: a suspensão manual prevalece também sem assinatura', () => {
+    const r = decidirEstadoEfetivo({ suspensoManualEm: AGORA, assinatura: null }, AGORA);
+    expect(r.estado).toBe('manual');
+    expect(r.capacidades).toMatchObject({ configurar: false, agendar: false, cancelar: true });
   });
   it('CA-4: ativa agenda; suspensa e encerrada não; pendente configura mas não agenda', () => {
     expect(decidirEstadoEfetivo(a('ativa'), AGORA).capacidades.agendar).toBe(true);

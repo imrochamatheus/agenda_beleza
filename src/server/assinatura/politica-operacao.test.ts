@@ -58,6 +58,13 @@ describe('decidirPolitica: tabela única (CA-7)', () => {
     }
   });
 
+  it('pendente e sem assinatura: só agendar é negado (D-059)', () => {
+    for (const bruto of [a('pendente'), { suspensoManualEm: null, assinatura: null }]) {
+      const e = decidirEstadoEfetivo(bruto, AGORA);
+      expect(CAPACIDADES_OPERACIONAIS.filter((c) => !decidirPolitica(e, c).permitido)).toEqual(['agendar']);
+    }
+  });
+
   it('capacidade inválida, ausente ou valor não booleano: negado', () => {
     const e = decidirEstadoEfetivo(a('ativa'), AGORA);
     for (const c of ['inexistente', '', '__proto__', 'toString', 'constructor']) {

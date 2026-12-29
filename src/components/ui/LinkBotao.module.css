@@ -1,0 +1,4 @@
+/* Link com aparência de botão: só tira o sublinhado do link; o resto vem de Button.module.css. */
+.linkBotao {
+  text-decoration: none;
+}

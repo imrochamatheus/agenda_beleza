@@ -66,6 +66,20 @@ describe('montarVista', () => {
     expect(v.colunas[1].bloqueios.map((b) => b.id)).toEqual(['bs']);
   });
 
+  it('D-054 D-4: bloqueiosDoSalao traz só os do salão, por início, mesmo sem nenhuma coluna', () => {
+    const b = (id: string, profissionalId: string | null, hora: number) => ({
+      id,
+      profissionalId,
+      inicio: new Date(Date.UTC(2026, 11, 1, hora)),
+      fim: new Date(Date.UTC(2026, 11, 1, hora + 1)),
+      motivo: id,
+    });
+    const v = montarVista({ ...base, jornadas: new Map(), bloqueios: [b('tarde', null, 18), b('da-ana', ANA.id, 15), b('cedo', null, 12)], profissionais: [] });
+    expect(v.colunas).toEqual([]);
+    expect(v.bloqueiosDoSalao.map((x) => x.id)).toEqual(['cedo', 'tarde']);
+    expect(montarVista(base).bloqueiosDoSalao).toEqual([]);
+  });
+
   it('filtro: só a coluna escolhida, mesmo vazia; opções só com comOpcoes', () => {
     const v = montarVista({ ...base, filtro: BIA.id, colunaSempre: true });
     expect(v.colunas.map((c) => c.id)).toEqual(['bia']);

@@ -20,12 +20,26 @@ const aviso = (b: EstadoBruto, papel: 'gestor' | 'profissional' = 'gestor', fuso
 
 describe('avisoDoPlano', () => {
   it.each([
-    ['sem assinatura', { suspensoManualEm: null, assinatura: null }],
     ['em_teste', com('em_teste')],
     ['ativa', com('ativa')],
   ])('%s: sem faixa', (_n, b) => {
     expect(aviso(b)).toBeNull();
     expect(aviso(b, 'profissional')).toBeNull();
+  });
+
+  it('D-059 CA-8: sem assinatura, cada papel vê o seu texto e só o gestor tem o link', () => {
+    const b: EstadoBruto = { suspensoManualEm: null, assinatura: null };
+    expect(aviso(b)).toEqual({
+      tipo: 'aviso',
+      texto:
+        'Informe o meio de pagamento para receber reservas. Você já pode configurar o salão, mas o agendamento fica indisponível até a assinatura ser ativada.',
+      link: { rotulo: 'Assinar agora', href: '/painel/assinatura' },
+    });
+    expect(aviso(b, 'profissional')).toEqual({
+      tipo: 'aviso',
+      texto:
+        'O salão ainda não tem assinatura. O agendamento fica indisponível até a assinatura ser ativada. Fale com o gestor do salão.',
+    });
   });
 
   it('textos do gestor (RN-11)', () => {

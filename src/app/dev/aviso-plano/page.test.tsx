@@ -41,9 +41,16 @@ describe('página /dev/aviso-plano', () => {
     expect(screen.getByRole('status').textContent).toContain('até 30/11/2026;');
   });
 
-  it('padrão (sem assinatura) e valores inválidos: sem faixa; papel profissional', async () => {
+  it('padrão e valores inválidos: gestor sem assinatura, com a faixa e o link (D-059)', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     await renderizar({ estado: '__proto__', papel: 'x' });
+    expect(screen.getByRole('status').textContent).toContain('Informe o meio de pagamento para receber reservas.');
+    expect(screen.getByRole('link', { name: 'Assinar agora' }).getAttribute('href')).toBe('/painel/assinatura');
+  });
+
+  it('em_teste: sem faixa', async () => {
+    vi.stubEnv('VITRINE_COMPONENTES', 'true');
+    await renderizar({ estado: 'em_teste' });
     expect(screen.queryByRole('status')).toBeNull();
   });
 

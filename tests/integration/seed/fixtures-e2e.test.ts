@@ -1,10 +1,12 @@
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { estadoEfetivoDoSalao } from '@/server/assinatura/estado-operacional';
 import { integracoes } from '@/server/integrations/registry';
+import { contextoDeSistema } from '@/server/tenant/context';
 
 import { semearComplementoE2E } from '../../../prisma/seed';
-import { SALOES_E2E_RESERVAS, slugE2eReservas } from '../../../prisma/seed/complemento-e2e';
+import { SALOES_E2E_RESERVAS, SLUG_E2E_SUSPENSO, slugE2eReservas } from '../../../prisma/seed/complemento-e2e';
 import {
   contarReservas,
   criarReservaConcluida,
@@ -53,6 +55,18 @@ describe('complemento do E2E', () => {
     expect(new Set(r.rows.map((x) => x.profissionais))).toEqual(new Set(['Duda']));
     const saloes = (await c.query('SELECT id FROM salao')).rows;
     for (const s of saloes) expect(await conferirDerivados({ salaoId: s.id })).toBeGreaterThan(0);
+  });
+
+  it('D-059 CA-14: os salões de reserva estão em teste e agendam; o suspenso segue indisponível', async () => {
+    const saloes = (await c.query<{ slug: string; salao_id: string }>(
+      `SELECT slug, salao_id FROM salao_slug WHERE slug LIKE 'e2e-%' ORDER BY slug`,
+    )).rows;
+    expect(saloes).toHaveLength(SALOES_E2E_RESERVAS + 1);
+    for (const s of saloes) {
+      const e = await estadoEfetivoDoSalao(contextoDeSistema(s.salao_id, 'teste'), new Date());
+      const suspenso = s.slug === SLUG_E2E_SUSPENSO;
+      expect([s.slug, e.estado, e.capacidades.agendar]).toEqual([s.slug, suspenso ? 'manual' : 'em_teste', !suspenso]);
+    }
   });
 });
 

@@ -7,6 +7,7 @@ import { analisarComAxe, semRolagemHorizontal } from './suporte/vitrine';
 // violações; alcançável por teclado (o link "Pular" é o 1º foco e a faixa não rouba o foco).
 
 const TEXTOS: Record<string, string> = {
+  sem_assinatura: 'Informe o meio de pagamento para receber reservas. Você já pode configurar o salão, mas o agendamento fica indisponível até a assinatura ser ativada.',
   pendente: 'Assinatura pendente. Você já pode configurar o salão, mas o agendamento fica indisponível até a assinatura ser ativada.',
   em_carencia: 'Pagamento não confirmado. Seu acesso continua normal até 30/11/2026; regularize para evitar a suspensão.',
   cancelada: 'Assinatura cancelada. Você pode usar o painel até 30/11/2026.',
@@ -14,7 +15,7 @@ const TEXTOS: Record<string, string> = {
   encerrada: 'Assinatura encerrada. Painel somente leitura; o agendamento está indisponível.',
   manual: 'Salão suspenso pela administração. Painel somente leitura; você ainda pode cancelar reservas futuras. Entre em contato com o suporte.',
 };
-const SEM_FAIXA = ['sem_assinatura', 'em_teste', 'ativa'];
+const SEM_FAIXA = ['em_teste', 'ativa'];
 
 async function abrir(page: import('@playwright/test').Page, busca: string) {
   const r = await page.goto(`/dev/aviso-plano${busca}`);
@@ -50,6 +51,18 @@ test.describe('faixa do plano no painel', () => {
     const faixa = page.getByRole('status');
     await expect(faixa).toContainText('Fale com o gestor do salão.');
     await expect(faixa).not.toContainText('suporte');
+  });
+
+  test('sem assinatura: o gestor tem o link "Assinar agora"; o profissional, só o texto (D-059)', async ({ page }) => {
+    await abrir(page, '?estado=sem_assinatura');
+    await expect(page.getByRole('link', { name: 'Assinar agora' })).toHaveAttribute('href', '/painel/assinatura');
+    await abrir(page, '?estado=sem_assinatura&papel=profissional');
+    await expect(page.getByRole('status')).toContainText(
+      'O salão ainda não tem assinatura. O agendamento fica indisponível até a assinatura ser ativada. Fale com o gestor do salão.',
+    );
+    await expect(page.getByRole('link', { name: 'Assinar agora' })).toHaveCount(0);
+    await semRolagemHorizontal(page, 'sem_assinatura, profissional');
+    await analisarComAxe(page, 'sem_assinatura, profissional');
   });
 
   test('teclado: o primeiro foco é o link de pular e a faixa não captura o foco', async ({ page }) => {

@@ -98,7 +98,7 @@ const NEGADAS: Record<string, readonly Capacidade[]> = {
   ativa: [],
   em_carencia: [],
   cancelada: [],
-  sem_assinatura: [],
+  sem_assinatura: ['agendar'],
 };
 const SITUACOES = Object.keys(NEGADAS) as SituacaoDeTeste[];
 

@@ -91,10 +91,6 @@
   min-width: 0;
 }
 
-.linkBotao {
-  text-decoration: none;
-}
-
 .manter {
   display: inline-flex;
   align-items: center;

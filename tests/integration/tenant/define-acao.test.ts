@@ -11,6 +11,7 @@ import type { PoliticaOperacao } from '@/server/tenant/politica';
 import { resolverTenant } from '@/server/tenant/sessao';
 import type { Credencial } from '@/server/tenant/sessao';
 
+import { criarAssinaturaEm } from '../../support/assinatura';
 import { credencialDoGestor, credencialDoProfissional, criarSessao, criarSuperAdmin } from '../../support/auth';
 import { criarSalaoCompleto } from '../../support/factories';
 import type { SalaoCompleto } from '../../support/factories';
@@ -39,6 +40,7 @@ let semPerfil: SalaoCompleto;
 beforeAll(async () => {
   c = await conectar();
   s = await criarSalaoCompleto();
+  await criarAssinaturaEm(s.salaoId, 'em_teste'); // salão operante: a política real libera tudo (D-059)
   semPerfil = await criarSalaoCompleto({ gestor: { comPerfil: false } });
 });
 afterAll(async () => {
@@ -169,7 +171,7 @@ describe('CA-11: política de operação plugável, consultada com o contexto e 
   const renomear = (capacidade: Capacidade, nome: string) =>
     defineAcao({ papeis: ['gestor'], capacidade }, (ctx, i: { id: string }) => repos().servicos.renomear(ctx, i.id, nome));
 
-  it('CA-11: a política padrão permite todas as capacidades', async () => {
+  it('CA-11: a política padrão permite todas as capacidades no salão em teste', async () => {
     const credencial = await credencialDoGestor(s);
     for (const capacidade of ['leitura', 'configurar', 'agendar', 'cancelar', 'assinatura', 'lgpd'] as const) {
       const r = await defineAcao({ papeis: ['gestor'], capacidade }, async () => capacidade).executar(credencial, {});

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 import { TOKEN_TURNSTILE_SIMULADO } from '@/server/integrations/turnstile/port';
-import { obterPrisma } from '@/server/repos/db';
 import type { EntradaReservaPublica } from '@/server/reserva-publica/tipos';
 
+import { substituirAssinatura } from './assinatura';
+import type { EstadoAssinaturaTeste } from './assinatura';
 import { AGORA, DIA, criarCenarioReserva, sp } from './reservas';
 import type { CenarioReserva } from './reservas';
 import { telefoneNovo } from './sql';
@@ -16,10 +17,11 @@ export type { CenarioReserva };
 /** Enfileirador falso: a fila real não participa (a outbox já é provada na D-024/D-025). */
 export const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
-export type EstadoDaAssinatura = 'pendente' | 'em_teste' | 'ativa' | 'em_carencia' | 'suspensa' | 'cancelada' | 'encerrada';
+export type EstadoDaAssinatura = EstadoAssinaturaTeste;
 
+/** Substitui a assinatura do cenário (que nasce `em_teste`). */
 export async function definirAssinatura(salaoId: string, estado: EstadoDaAssinatura, acessoAte: Date | null = null): Promise<void> {
-  await obterPrisma().assinatura.create({ data: { salaoId, estado, acessoAte } });
+  await substituirAssinatura(salaoId, estado, { acessoAte });
 }
 
 let contadorDeIp = 0;

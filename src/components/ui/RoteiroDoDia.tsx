@@ -9,7 +9,8 @@ export type VarianteEtiquetaDoRoteiro =
   | 'nao_compareceu'
   | 'cancelado'
   | 'encaixe'
-  | 'neutra';
+  | 'neutra'
+  | 'falha';
 
 export type EtiquetaDoRoteiro = { texto: string; variante: VarianteEtiquetaDoRoteiro };
 
@@ -29,6 +30,13 @@ export type ParadaDoRoteiro = {
   /** Fim já formatado ("10:00"); só no painel e na confirmação. */
   fim?: string;
   servico: string;
+  /** Nome da cliente já resolvido (D-054). Presente: vira o texto forte e o serviço desce para a linha de apoio. */
+  cliente?: string;
+  /**
+   * Destino da parada (D-054): o texto forte vira link e a parada INTEIRA é clicável (`::after` cobre o `<li>`).
+   * Não combinar com `acoes`: a área do link cobriria os controles delas.
+   */
+  href?: string;
   /** Nome do profissional; o componente escreve "com {profissional}". */
   profissional?: string;
   /** Duração, preço etc. já formatados pelo chamador ("1 h · R$ 90,00", "a escolher"). */
@@ -67,6 +75,7 @@ const CLASSE_DA_ETIQUETA: Record<VarianteEtiquetaDoRoteiro, string> = {
   cancelado: estilos.etiquetaCancelado,
   encaixe: estilos.etiquetaEncaixe,
   neutra: estilos.etiquetaNeutra,
+  falha: estilos.etiquetaFalha,
 };
 
 function Hora({ hora, fim }: Pick<ParadaDoRoteiro, 'hora' | 'fim'>) {
@@ -92,6 +101,18 @@ function Hora({ hora, fim }: Pick<ParadaDoRoteiro, 'hora' | 'fim'>) {
   );
 }
 
+/** Cliente (quando informada) ou serviço; com `href`, dentro do link que cobre a parada. */
+function TextoForte({ texto, href }: { texto: string; href?: string }) {
+  const conteudo = <span className={estilos.riscavel}>{texto}</span>;
+  return href ? (
+    <a className={estilos.linkDaParada} href={href}>
+      {conteudo}
+    </a>
+  ) : (
+    conteudo
+  );
+}
+
 /**
  * Roteiro de um dia de atendimento (D-050 §4.1): uma lista ordenada de paradas (hora → serviço →
  * profissional). Componente de servidor (sem estado nem funções em props); todos os textos chegam
@@ -114,11 +135,11 @@ export function RoteiroDoDia({ rotulo, titulo, nivelTitulo = 3, paradas, rodape 
           <Hora hora={parada.hora} fim={parada.fim} />
           <div className={estilos.corpo}>
             <p className={estilos.servico}>
-              <span className={estilos.riscavel}>{parada.servico}</span>
+              <TextoForte texto={parada.cliente ?? parada.servico} href={parada.href} />
             </p>
             <p className={estilos.meta}>
               <span className={estilos.riscavel}>
-                {[parada.profissional ? `com ${parada.profissional}` : null, parada.detalhe]
+                {[parada.cliente ? parada.servico : null, parada.profissional ? `com ${parada.profissional}` : null, parada.detalhe]
                   .filter((parte) => parte)
                   .join(' · ')}
               </span>

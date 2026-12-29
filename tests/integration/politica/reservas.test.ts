@@ -12,7 +12,7 @@ import { conferirDerivados, contarLinhas, criarCenarioReserva, entradaReserva } 
 import type { CenarioReserva } from '../../support/reservas';
 import { aplicarSituacao } from '../../support/politica';
 import type { SituacaoDeTeste } from '../../support/politica';
-import { AGORA, criarCenario, criarComItens, db, DEPOIS, DIA, filaEspia, mensagensDe, reservaDe, sp } from '../reservas/alteracao/apoio';
+import { AGORA, consentirConvite, criarCenario, criarComItens, ctxProfissional, db, DEPOIS, DIA, filaEspia, mensagensDe, reservaDe, sp } from '../reservas/alteracao/apoio';
 
 // D-038 CA-1, CA-2, CA-3, CA-6, CA-10 e isolamento: criar, remarcar, cancelar, marcar status e anonimizar com o
 // salão em cada situação, contra PostgreSQL real (sem mocks de banco). D-050 (CA-14, CA-31): as operações são
@@ -28,8 +28,10 @@ afterAll(() => {
 });
 
 const SO_LEITURA: SituacaoDeTeste[] = ['suspensa', 'encerrada', 'manual'];
+// D-059: sem assinatura vale o mesmo que `pendente` (configura e cancela, mas não agenda).
+const SEM_AGENDAR: SituacaoDeTeste[] = [...SO_LEITURA, 'pendente', 'sem_assinatura'];
 
-describe.each([...SO_LEITURA, 'pendente'] as SituacaoDeTeste[])('criar reserva com o salão %s (CA-1, CA-2, CA-6)', (situacao) => {
+describe.each(SEM_AGENDAR)('criar reserva com o salão %s (CA-1, CA-2, CA-6)', (situacao) => {
   it('público: salao_indisponivel; equipe: 403; encaixe: 403; nada é gravado e a chave não é consumida', async () => {
     const c = await criarCenarioReserva();
     await aplicarSituacao(c.s.salaoId, situacao);
@@ -37,7 +39,9 @@ describe.each([...SO_LEITURA, 'pendente'] as SituacaoDeTeste[])('criar reserva c
     const antes = await contarLinhas(c.s.salaoId);
 
     expect(await criarReserva(c.ctxSistema, entradaReserva(c, { chaveRequisicao: chave }))).toEqual({ resultado: 'salao_indisponivel' });
-    await expect(criarReserva(c.ctxEquipe, entradaReserva(c))).rejects.toBeInstanceOf(AcessoNegado);
+    for (const ctx of [c.ctxEquipe, ctxProfissional(c)]) {
+      await expect(criarReserva(ctx, entradaReserva(c))).rejects.toBeInstanceOf(AcessoNegado);
+    }
     await expect(criarReserva(c.ctxEquipe, entradaReserva(c, { modo: 'encaixe', itens: [{ servicoId: c.A, profissionalId: c.ana, inicio: sp(DIA, '07:00') }] }), { consentimentoOpcional: true })).rejects.toBeInstanceOf(AcessoNegado);
 
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
@@ -46,7 +50,7 @@ describe.each([...SO_LEITURA, 'pendente'] as SituacaoDeTeste[])('criar reserva c
 });
 
 describe('criar reserva nas situações que permitem (CA-10)', () => {
-  it.each(['em_teste', 'ativa', 'em_carencia', 'cancelada', 'sem_assinatura'] as SituacaoDeTeste[])('%s: criada para público e equipe', async (situacao) => {
+  it.each(['em_teste', 'ativa', 'em_carencia', 'cancelada'] as SituacaoDeTeste[])('%s: criada para público e equipe', async (situacao) => {
     const c = await criarCenarioReserva();
     await aplicarSituacao(c.s.salaoId, situacao);
     expect((await criarReserva(c.ctxSistema, entradaReserva(c))).resultado).toBe('criada');
@@ -68,16 +72,18 @@ describe('criar reserva nas situações que permitem (CA-10)', () => {
   });
 });
 
-describe('remarcar item com o salão somente leitura (CA-2, CA-31)', () => {
-  it.each([...SO_LEITURA, 'pendente'] as SituacaoDeTeste[])('%s: 403, reserva e mensagens intactas', async (situacao) => {
+describe('remarcar item com o salão que não agenda (CA-2, CA-31)', () => {
+  it.each(SEM_AGENDAR)('%s: 403, reserva e mensagens intactas', async (situacao) => {
     const c = await criarCenario();
     const { id, itens: [x] } = await criarComItens(c, [{ hora: '10:00' }]);
     await aplicarSituacao(c.s.salaoId, situacao);
     const antes = { linha: await reservaDe(id), msgs: await mensagensDe(id) };
     const fila = filaEspia();
-    await expect(
-      remarcarItem(c.ctxEquipe, { reservaId: id, itemId: x, hora: '14:00' }, AGORA, { enfileirar: fila.enfileirar }),
-    ).rejects.toMatchObject({ status: 403 });
+    for (const ctx of [c.ctxEquipe, ctxProfissional(c)]) {
+      await expect(
+        remarcarItem(ctx, { reservaId: id, itemId: x, hora: '14:00' }, AGORA, { enfileirar: fila.enfileirar }),
+      ).rejects.toMatchObject({ status: 403 });
+    }
     expect(await reservaDe(id)).toEqual(antes.linha);
     expect(await mensagensDe(id)).toEqual(antes.msgs);
     expect(fila.total()).toBe(0);
@@ -85,7 +91,7 @@ describe('remarcar item com o salão somente leitura (CA-2, CA-31)', () => {
 });
 
 describe('cancelar continua e notifica (CA-3, CA-31)', () => {
-  it.each(SO_LEITURA)('%s: item futuro cancelado, mensagem cancelamento no outbox e enfileirada depois do commit', async (situacao) => {
+  it.each(SEM_AGENDAR)('%s: item futuro cancelado, mensagem cancelamento no outbox e enfileirada depois do commit', async (situacao) => {
     const c = await criarCenario();
     const { id, itens: [x] } = await criarComItens(c, [{ hora: '10:00' }]);
     await aplicarSituacao(c.s.salaoId, situacao);
@@ -102,7 +108,7 @@ describe('cancelar continua e notifica (CA-3, CA-31)', () => {
     await conferirDerivados(id);
   });
 
-  it.each(SO_LEITURA)('%s: cancelar todos também é permitido e gera UMA mensagem sem item', async (situacao) => {
+  it.each(SEM_AGENDAR)('%s: cancelar todos também é permitido e gera UMA mensagem sem item', async (situacao) => {
     const c = await criarCenario();
     const { id } = await criarComItens(c, [{ hora: '10:00' }, { servicoId: c.B, hora: '11:00' }]);
     await aplicarSituacao(c.s.salaoId, situacao);
@@ -114,11 +120,12 @@ describe('cancelar continua e notifica (CA-3, CA-31)', () => {
     expect(fila.chaves()).toEqual([`${id}:cancelamento:1`]);
   });
 
-  it('marcar concluído e não compareceu de itens passados é aceito em salão suspenso', async () => {
+  it.each<SituacaoDeTeste>(['suspensa', 'pendente', 'sem_assinatura'])('%s: marcar concluído e não compareceu de itens passados é aceito, com o convite de avaliação', async (situacao) => {
     const c = await criarCenario();
     const a = await criarComItens(c, [{ hora: '09:00' }]);
+    await consentirConvite(a.id);
     const b = await criarComItens(c, [{ hora: '10:00' }]);
-    await aplicarSituacao(c.s.salaoId, 'suspensa');
+    await aplicarSituacao(c.s.salaoId, situacao);
     expect(await marcarStatusDoItem(c.ctxEquipe, { reservaId: a.id, itemId: a.itens[0], destino: 'concluido' }, DEPOIS, { enfileirar: filaEspia().enfileirar })).toMatchObject({
       resultado: 'atualizada',
       status: 'concluido',
@@ -129,6 +136,9 @@ describe('cancelar continua e notifica (CA-3, CA-31)', () => {
     });
     expect((await reservaDe(a.id)).status).toBe('concluido');
     expect((await reservaDe(b.id)).status).toBe('nao_compareceu');
+    expect((await mensagensDe(a.id)).filter((m) => m.tipo === 'convite_avaliacao')).toEqual([
+      { tipo: 'convite_avaliacao', revisao: 0, estado: 'pendente', reservaItemId: null },
+    ]);
   });
 
   it('anonimizar cliente (lgpd) é aceito em salão suspenso', async () => {
@@ -153,6 +163,16 @@ describe('isolamento entre salões (A suspenso, B livre)', () => {
     await aplicarSituacao(b.s.salaoId, 'encerrada');
     expect(await criarReserva(b.ctxSistema, entradaReserva(b, { itens: [{ servicoId: b.A, profissionalId: b.ana, inicio: sp(DIA, '12:00') }] }))).toEqual({ resultado: 'salao_indisponivel' });
     expect(await contarLinhas(a.s.salaoId)).toMatchObject({ reserva: 0 });
+    expect(await contarLinhas(b.s.salaoId)).toMatchObject({ reserva: 1 });
+  });
+
+  it('D-059 CA-13: A sem assinatura não recebe; B em teste continua recebendo', async () => {
+    const a = await criarCenarioReserva({ assinatura: null });
+    const b = await criarCenarioReserva();
+    const antes = await contarLinhas(a.s.salaoId);
+    expect(await criarReserva(a.ctxSistema, entradaReserva(a))).toEqual({ resultado: 'salao_indisponivel' });
+    expect((await criarReserva(b.ctxSistema, entradaReserva(b))).resultado).toBe('criada');
+    expect(await contarLinhas(a.s.salaoId)).toEqual(antes);
     expect(await contarLinhas(b.s.salaoId)).toMatchObject({ reserva: 1 });
   });
 });

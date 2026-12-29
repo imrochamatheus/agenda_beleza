@@ -10,12 +10,14 @@ const montar = (liberadas: readonly CapacidadeOperacional[]): Capacidades =>
   Object.fromEntries(CAPACIDADES_OPERACIONAIS.map((c) => [c, liberadas.includes(c)])) as Capacidades;
 
 const TUDO = montar(CAPACIDADES_OPERACIONAIS);
+// Cadastra tudo e cancela, mas não recebe reservas: ainda não informou o meio de pagamento (D-059).
+const CONFIGURAVEL = montar(['leitura', 'configurar', 'cancelar', 'assinatura', 'lgpd']);
 const SOMENTE_LEITURA = montar(['leitura', 'cancelar', 'assinatura', 'lgpd']);
 
 export type SituacaoOperacional = EstadoAssinatura | 'manual' | 'sem_assinatura';
 
 export const TABELA_CAPACIDADES: Readonly<Record<SituacaoOperacional, Readonly<Capacidades>>> = {
-  pendente: montar(['leitura', 'configurar', 'cancelar', 'assinatura', 'lgpd']),
+  pendente: CONFIGURAVEL,
   em_teste: TUDO,
   ativa: TUDO,
   em_carencia: TUDO,
@@ -23,5 +25,5 @@ export const TABELA_CAPACIDADES: Readonly<Record<SituacaoOperacional, Readonly<C
   suspensa: SOMENTE_LEITURA,
   encerrada: SOMENTE_LEITURA,
   manual: SOMENTE_LEITURA,
-  sem_assinatura: TUDO,
+  sem_assinatura: CONFIGURAVEL,
 };

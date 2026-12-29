@@ -17,6 +17,7 @@ import {
   itemPublico,
   sp,
 } from '../../support/reserva-publica';
+import { substituirAssinatura } from '../../support/assinatura';
 import { telefoneNovo } from '../../support/sql';
 import { criarCenarioTres } from './apoio';
 
@@ -197,6 +198,7 @@ describe('validação por campo, sem gravar (D-026 CA-10)', () => {
 describe('CA-14: salão sem condição de receber reservas (POST direto)', () => {
   const casos: [string, (salaoId: string) => Promise<void>][] = [
     ['suspenso manualmente', async (id) => void (await db().salao.update({ where: { id }, data: { suspensoManualEm: AGORA } }))],
+    ['sem assinatura', async (id) => void (await substituirAssinatura(id, null))],
     ['assinatura pendente', (id) => definirAssinatura(id, 'pendente')],
     ['assinatura suspensa', (id) => definirAssinatura(id, 'suspensa')],
     ['assinatura encerrada', (id) => definirAssinatura(id, 'encerrada')],

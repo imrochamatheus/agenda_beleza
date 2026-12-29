@@ -1,0 +1,197 @@
+/* Tela inicial do painel (D-054): "a folha do dia". Só tokens do tema; nenhuma caixa além dos passos
+   essenciais. As colunas se resolvem por flex-wrap: em 768 px o menu lateral deixa só 464 px. */
+.tela {
+  min-width: 0;
+}
+
+.tela p {
+  margin: 0;
+}
+
+/* A saudação cede o lugar de maior texto a "Hoje". */
+.tela h1 {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-lg);
+}
+
+.pagina {
+  display: grid;
+  gap: var(--espaco-8);
+  min-width: 0;
+}
+
+.colunas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espaco-12);
+  min-width: 0;
+}
+
+.dia {
+  display: grid;
+  flex: 3 1 min(100%, 28rem);
+  gap: var(--espaco-4);
+  min-width: 0;
+}
+
+.lateral {
+  display: grid;
+  flex: 1 1 min(100%, 18rem);
+  gap: var(--espaco-8);
+  min-width: 0;
+}
+
+/* Passos essenciais: a única superfície preenchida, e só enquanto falta algum. */
+.passos {
+  display: grid;
+  gap: var(--espaco-2);
+  min-width: 0;
+  max-width: 40rem;
+  padding: var(--espaco-4);
+  border-radius: var(--raio);
+  background: var(--cor-superficie-alt);
+}
+
+.tituloSecao {
+  margin: 0;
+  font-size: var(--texto-xl);
+}
+
+.listaDePassos,
+.listaDeOpcionais {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passo {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--espaco-2);
+  padding-block: var(--espaco-3);
+  border-block-start: 1px solid var(--cor-borda-sutil);
+}
+
+.passo:last-child {
+  padding-block-end: 0;
+}
+
+.numero {
+  font-family: var(--fonte-titulo), Georgia, serif;
+  font-size: var(--texto-lg);
+  font-weight: 500;
+}
+
+.corpoDoPasso {
+  display: grid;
+  gap: var(--espaco-2);
+  min-width: 0;
+}
+
+.tituloDoPasso {
+  margin: 0;
+}
+
+.passoFeito {
+  color: var(--cor-texto-suave);
+}
+
+/* Links soltos: alvo de toque de 44 px. */
+.link,
+.linkForte,
+.minhaJornada a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+  overflow-wrap: anywhere;
+}
+
+.linkForte {
+  font-weight: 600;
+}
+
+.apoio {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-sm);
+}
+
+/* Hoje. */
+.tituloHoje {
+  margin: 0 0 var(--espaco-1);
+}
+
+.resumo {
+  color: var(--cor-texto-suave);
+}
+
+.resumo strong {
+  font-weight: 600;
+}
+
+.condicao {
+  max-width: 36rem;
+  padding: var(--espaco-2) var(--espaco-3);
+  border-inline-start: 3px solid var(--cor-aviso-texto);
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  overflow-wrap: anywhere;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.vazio {
+  font-size: var(--texto-lg);
+}
+
+/* Texto e link em linhas próprias quando não cabem: o alvo de 44 px não abre as linhas do parágrafo. */
+.nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--espaco-2);
+  max-width: 36rem;
+}
+
+/* Margem: endereço e opcionais, separados por fio. */
+.secaoLateral {
+  display: grid;
+  gap: var(--espaco-2);
+  min-width: 0;
+  padding-block-start: var(--espaco-6);
+  border-block-start: 1px solid var(--cor-borda-sutil);
+}
+
+.listaDeOpcionais {
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+/* Altura do botão reservada: nada salta quando ele entra depois da hidratação. */
+.copia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  min-height: var(--alvo-minimo);
+}
+
+.copiaSucesso {
+  color: var(--cor-sucesso-texto);
+  font-weight: 600;
+}
+
+.copiaFalha {
+  color: var(--cor-erro-texto);
+}
+
+@media (min-width: 48rem) {
+  .passos {
+    padding: var(--espaco-6);
+  }
+}

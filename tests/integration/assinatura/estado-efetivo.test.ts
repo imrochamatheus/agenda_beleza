@@ -45,11 +45,11 @@ describe('estadoEfetivoDoSalao', () => {
     expect(e.capacidades).toMatchObject({ agendar: false, cancelar: true, leitura: true, configurar: false });
   });
 
-  it('carência expõe carenciaAte; sem assinatura é permissivo; usa a mais recente', async () => {
+  it('carência expõe carenciaAte; sem assinatura configura mas não agenda (D-059)', async () => {
     const c = await criarSalaoComAssinatura('em_carencia', { carenciaAte: d('2027-03-12T00:00:00Z') });
     expect((await estadoEfetivoDoSalao(c.ctx, AGORA)).carenciaAte).toEqual(d('2027-03-12T00:00:00Z'));
     const v = await criarSalaoSemAssinatura();
-    expect(await estadoEfetivoDoSalao(v.ctx, AGORA)).toMatchObject({ estado: 'sem_assinatura', motivo: 'sem_assinatura' });
+    expect(await estadoEfetivoDoSalao(v.ctx, AGORA)).toMatchObject({ estado: 'sem_assinatura', motivo: 'sem_assinatura', capacidades: { configurar: true, agendar: false, cancelar: true } });
   });
 
   it('CA-16: lê só o salão do contexto; aceita público; recusa admin e salão inexistente', async () => {

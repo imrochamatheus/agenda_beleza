@@ -25,6 +25,8 @@ import { criarRepoFoto } from './foto';
 import type { RepoFoto } from './foto';
 import { criarRepoFuncionamento } from './funcionamento';
 import type { RepoFuncionamento } from './funcionamento';
+import { criarRepoInicio } from './inicio';
+import type { RepoInicio } from './inicio';
 import { criarRepoMensagem } from './mensagem';
 import type { RepoMensagem } from './mensagem';
 import { criarRepoJornada } from './jornada';
@@ -41,7 +43,7 @@ import { criarRepoServico } from './servico';
 import type { RepoServico } from './servico';
 import type { Executor } from './transacao';
 
-export type { RepoAgenda, RepoAssinatura, RepoAuditoria, RepoAvaliacao, RepoBloqueio, RepoCliente, RepoConsentimento, RepoConvite, RepoDenuncia, RepoDisponibilidade, RepoFoto, RepoFuncionamento, RepoJornada, RepoMensagem, RepoProfissional, RepoReserva, RepoReservaAlteracao, RepoSalao, RepoServico };
+export type { RepoAgenda, RepoAssinatura, RepoAuditoria, RepoAvaliacao, RepoBloqueio, RepoCliente, RepoConsentimento, RepoConvite, RepoDenuncia, RepoDisponibilidade, RepoFoto, RepoFuncionamento, RepoInicio, RepoJornada, RepoMensagem, RepoProfissional, RepoReserva, RepoReservaAlteracao, RepoSalao, RepoServico };
 
 /** Repositórios de tenant: toda operação recebe ContextoEscopado e filtra salao_id (RN-8). */
 export interface Repos {
@@ -77,6 +79,8 @@ export interface Repos {
   auditoria: RepoAuditoria;
   /** Assinatura do salão: trava, pagamentos e transições (D-037). */
   assinaturas: RepoAssinatura;
+  /** Fatos do cadastro para a tela inicial do painel (D-054), somente leitura. */
+  inicio: RepoInicio;
 }
 
 /** Conjunto ligado a um executor (cliente ou transação). Uso interno: emTransacao e repos(). */
@@ -101,6 +105,7 @@ export function criarRepos(db: Executor): Repos {
     denuncias: criarRepoDenuncia(db),
     auditoria: criarRepoAuditoria(db),
     assinaturas: criarRepoAssinatura(db),
+    inicio: criarRepoInicio(db),
   };
 }
 
