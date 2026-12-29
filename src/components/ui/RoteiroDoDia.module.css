@@ -89,6 +89,23 @@
   overflow-wrap: anywhere;
 }
 
+/* D-054: link da parada. A área clicável é o <li> inteiro (.parada já é relativa; o link NÃO pode ser). */
+.linkDaParada {
+  color: inherit;
+}
+
+.linkDaParada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--raio);
+}
+
+/* Só decoração: sem suporte a :has(), o link e o foco continuam funcionando. */
+.parada:has(.linkDaParada:hover) {
+  background: var(--cor-superficie-alt);
+}
+
 .meta {
   margin: 0;
   color: var(--cor-texto-suave);
@@ -125,6 +142,11 @@
 }
 
 .etiquetaNaoCompareceu {
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro-texto);
+}
+
+.etiquetaFalha {
   background: var(--cor-erro-fundo);
   color: var(--cor-erro-texto);
 }

@@ -8,7 +8,7 @@ import type { DatasDaTela, PagamentoDaTela, TelaAssinatura } from '@/server/assi
 
 import { ConteudoDaAssinatura } from './ConteudoDaAssinatura';
 import type { AcoesDaTela, EstadoAcaoAssinatura } from './estado';
-import { LinkBotao } from './LinkBotao';
+import { LinkBotao } from '@/components/ui/LinkBotao';
 
 // D-042: a tela por estado (CA-1, CA-5, CA-11, CA-12, critérios visuais 1, 2, 7, 8, 9, 10 do web-design).
 

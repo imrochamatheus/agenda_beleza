@@ -108,6 +108,8 @@ export type AgendaVista = {
   fuso: string;
   dias: DiaDaAgenda[];
   colunas: ColunaDaAgenda[];
+  /** Bloqueios do salão inteiro no período, por início; existem mesmo sem nenhuma coluna (D-054 D-4). */
+  bloqueiosDoSalao: BloqueioDaAgenda[];
   /** Opções do filtro (só o gestor; vazio para o profissional). */
   profissionais: OpcaoDeProfissional[];
   profissionalFiltro: string | null;

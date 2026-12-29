@@ -41,13 +41,16 @@ export type EntradaDaVista = {
 
 const temJornada = (s: SemanaHoraria | undefined): boolean => (s ?? []).some((d) => d.intervalos.length > 0);
 
+const porInicio = (a: BloqueioDaAgenda, b: BloqueioDaAgenda): number =>
+  a.inicio.getTime() - b.inicio.getTime() || a.id.localeCompare(b.id);
+
 export function montarVista(e: EntradaDaVista): AgendaVista {
   const periodo = montarPeriodo(e.data, e.visao, e.fuso);
   const dias: DiaDaAgenda[] = periodo.dias.map((d) => {
     const fechado = foraDoFuncionamento(e.funcionamento, d.diaSemana);
     return { ...d, foraDoFuncionamento: fechado, salaoFechado: diaInteiroFechado(fechado) };
   });
-  const doSalao = e.bloqueios.filter((b) => b.profissionalId === null);
+  const doSalao = e.bloqueios.filter((b) => b.profissionalId === null).sort(porInicio);
 
   const colunas: ColunaDaAgenda[] = [];
   for (const p of e.profissionais) {
@@ -67,7 +70,7 @@ export function montarVista(e: EntradaDaVista): AgendaVista {
       nome: p.nome,
       ativo: p.ativo,
       blocos,
-      bloqueios: [...doSalao, ...proprios].sort((a, b) => a.inicio.getTime() - b.inicio.getTime() || a.id.localeCompare(b.id)),
+      bloqueios: [...doSalao, ...proprios].sort(porInicio),
       foraDaJornada: fora,
     });
   }
@@ -78,6 +81,7 @@ export function montarVista(e: EntradaDaVista): AgendaVista {
     fuso: e.fuso,
     dias,
     colunas,
+    bloqueiosDoSalao: doSalao,
     profissionais: e.comOpcoes ? [...e.profissionais] : [],
     profissionalFiltro: e.filtro,
     truncada: e.truncada,

@@ -4,7 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // D-043 (web-design §9.1): cores só por tokens; nenhum literal fora do :root, nenhum @media novo.
-const arquivos = ['src/components/agenda/SituacaoMensagens.module.css', 'src/app/painel/agenda/_componentes/Agenda.module.css'];
+const arquivos = [
+  'src/components/agenda/SituacaoMensagens.module.css',
+  'src/app/painel/agenda/_componentes/Agenda.module.css',
+  // D-054: a tela inicial do painel.
+  'src/app/painel/_inicio/Inicio.module.css',
+];
 
 describe.each(arquivos)('%s', (arq) => {
   const css = readFileSync(join(process.cwd(), arq), 'utf8');

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { render, screen, within } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { RoteiroDoDia, type ParadaDoRoteiro } from './RoteiroDoDia';
@@ -140,5 +141,70 @@ describe('RoteiroDoDia (D-050 §4.1)', () => {
     render(<RoteiroDoDia rotulo="Seu dia" paradas={PARADAS} />);
     const lista = screen.getByRole('list', { name: 'Seu dia' });
     expect(lista.querySelectorAll('a, button, input, select, textarea, [tabindex="0"]')).toHaveLength(1);
+  });
+});
+
+describe('RoteiroDoDia com cliente e link (D-054 §4.1)', () => {
+  const NOVA: ParadaDoRoteiro = {
+    chave: 'n',
+    hora: '10:00',
+    fim: '11:00',
+    cliente: 'Maria Souza',
+    href: '/painel/agenda/reservas/R#item-I',
+    servico: 'Corte feminino',
+    profissional: 'Ana',
+    detalhe: '',
+    estado: 'escolhida',
+    etiquetas: [{ texto: 'Falha ao enviar mensagem', variante: 'falha' }],
+  };
+
+  it('V-16: sem os campos novos o HTML é o mesmo de antes, byte a byte (fora o sufixo das classes)', () => {
+    const html = renderToStaticMarkup(
+      <RoteiroDoDia
+        rotulo="Seu dia"
+        titulo="Hoje"
+        rodape={<p>Total</p>}
+        paradas={[
+          { ...PARADAS[0], detalhe: '1 h', acoes: <a href="#x">Alterar</a> },
+          PARADAS[1],
+        ]}
+      />,
+    );
+    expect(html.replace(/ class="[^"]*"/g, (c) => c.replace(/_([A-Za-z]+)_[\w-]+/g, '$1'))).toBe(
+      '<section class="bloco" aria-labelledby="_R_0_"><h3 id="_R_0_" class="titulo">Hoje</h3>' +
+        '<ol class="roteiro" aria-label="Seu dia">' +
+        '<li id="item-a" tabindex="-1" class="parada escolhida" data-estado="escolhida"><span class="ponto" aria-hidden="true"></span>' +
+        '<p class="hora">09:00<span class="fim"><span class="somenteLeitor"> até </span><span aria-hidden="true">–</span>10:00</span></p>' +
+        '<div class="corpo"><p class="servico"><span class="riscavel">Escova</span></p>' +
+        '<p class="meta"><span class="riscavel">com Ana · 1 h</span></p>' +
+        '<p class="etiquetas"><span class="etiqueta etiquetaConfirmado">Confirmado</span></p>' +
+        '<div class="acoes"><a href="#x">Alterar</a></div></div></li>' +
+        '<li class="parada pendente" data-estado="pendente"><span class="ponto" aria-hidden="true"></span>' +
+        '<p class="hora"><span aria-hidden="true">—</span><span class="somenteLeitor">horário a escolher</span></p>' +
+        '<div class="corpo"><p class="servico"><span class="riscavel">Manicure</span></p>' +
+        '<p class="meta"><span class="riscavel">a escolher</span></p></div></li></ol>' +
+        '<div class="rodape"><p>Total</p></div></section>',
+    );
+  });
+
+  it('a cliente é o texto forte e o nome do link; serviço e profissional vêm na linha de apoio; uma parada de Tab', () => {
+    render(<RoteiroDoDia rotulo="Seu dia" paradas={[NOVA]} />);
+    const [li] = itens();
+    const link = within(li).getByRole('link', { name: 'Maria Souza' });
+    expect(link.getAttribute('href')).toBe('/painel/agenda/reservas/R#item-I');
+    expect(link.className).toContain('linkDaParada');
+    expect(link.parentElement!.className).toContain('servico');
+    expect(li.querySelector('[class*="meta"]')!.textContent).toBe('Corte feminino · com Ana');
+    expect(li.querySelectorAll('a, button, [tabindex]')).toHaveLength(1);
+    expect(within(li).getByText('Falha ao enviar mensagem').className).toContain('etiquetaFalha');
+  });
+
+  it('cliente sem href e href sem cliente funcionam separados', () => {
+    render(<RoteiroDoDia rotulo="Seu dia" paradas={[{ ...NOVA, href: undefined }, { ...NOVA, chave: 'm', cliente: undefined }]} />);
+    const [semLink, semCliente] = itens();
+    expect(within(semLink).queryByRole('link')).toBeNull();
+    expect(semLink.querySelector('[class*="servico"]')!.textContent).toBe('Maria Souza');
+    expect(within(semCliente).getByRole('link', { name: 'Corte feminino' })).toBeTruthy();
+    expect(semCliente.querySelector('[class*="meta"]')!.textContent).toBe('com Ana');
   });
 });

@@ -3,17 +3,23 @@ import type { Metadata } from 'next';
 import { PanelLayout } from '@/components/layout/PanelLayout';
 import { ROTAS } from '@/config/navegacao';
 import { exigirAcessoAoPainel } from '@/server/auth/pagina';
+import { lerInicio } from '@/server/painel/leitura';
 import { buscarIdentidadeDoPainel } from '@/server/repos/usuario';
 
 import { AcessoNegado } from './_componentes/AcessoNegado';
 import { AreaUsuario } from './_componentes/AreaUsuario';
+import { montarInicio } from './_inicio/montagem';
+import type { RotasDoInicio } from './_inicio/montagem';
+import { TelaInicial } from './_inicio/TelaInicial';
 
 export const metadata: Metadata = { title: 'Painel', robots: { index: false } };
 
+const ROTAS_REAIS: RotasDoInicio = { agenda: ROTAS.agenda, novaReserva: ROTAS.novaReserva, reserva: ROTAS.agendaReserva };
+
 /**
- * /painel mínimo (D-010 RN-21): papel e salão vêm da sessão no servidor. Sem redirecionar para a
- * agenda enquanto a E3.3 não existir. Quem tem perfil de profissional (inclusive o gestor que atende)
- * vê o link "Minha jornada" (D-015 D-9).
+ * Tela inicial do painel (D-054): o dia de trabalho e, para o gestor, o que falta para receber reservas e o
+ * endereço da página do salão. Papel e salão vêm da sessão no servidor; nenhum parâmetro de URL é lido (RN-1).
+ * Somente leitura. `APP_URL` é lida direto do ambiente: inválida ou ausente, o endereço sai relativo (D-6).
  */
 export default async function PaginaPainel() {
   const acesso = await exigirAcessoAoPainel(ROTAS.painel);
@@ -21,6 +27,7 @@ export default async function PaginaPainel() {
     return <AcessoNegado />;
   }
   const { nomeUsuario, nomeSalao } = await buscarIdentidadeDoPainel(acesso.ctx);
+  const dados = await lerInicio(acesso.ctx, new Date());
   return (
     <PanelLayout
       papel={acesso.ctx.papel}
@@ -28,12 +35,7 @@ export default async function PaginaPainel() {
       caminhoAtual={ROTAS.painel}
       areaUsuario={<AreaUsuario nome={nomeUsuario} />}
     >
-      <h1>Olá, {nomeUsuario}</h1>
-      {acesso.ctx.profissionalId !== null ? (
-        <p>
-          <a href={ROTAS.jornada(acesso.ctx.profissionalId)}>Minha jornada</a>
-        </p>
-      ) : null}
+      <TelaInicial modelo={montarInicio(dados, { nomeUsuario, appUrl: process.env.APP_URL, rotas: ROTAS_REAIS })} />
     </PanelLayout>
   );
 }

@@ -80,6 +80,7 @@ export const ROTAS = {
   devMensagensReserva: '/dev/mensagens-reserva',
   devReservaNova: '/dev/reserva-nova',
   devReservaAcoes: '/dev/reserva-acoes',
+  devPainel: '/dev/painel',
 } as const;
 
 export type ItemNavegacao = {
