@@ -1,5 +1,4 @@
-import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 
@@ -7,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { segredoDeAvaliacao } from '@/server/avaliacoes/config';
 
+import { garantirBuild } from '../../support/build';
 import { urlDoWorker } from '../../support/db';
 import { criarCenario, criarComItens, db } from '../reservas/alteracao/apoio';
 
@@ -31,7 +31,7 @@ const portaLivre = () =>
 
 beforeAll(async () => {
   const env = { ...process.env, NODE_ENV: 'production' } as NodeJS.ProcessEnv;
-  if (!existsSync(resolve(RAIZ, '.next/BUILD_ID'))) execFileSync(process.execPath, [NEXT, 'build'], { cwd: RAIZ, env, stdio: 'ignore' });
+  await garantirBuild(env);
   const porta = await portaLivre();
   base = `http://127.0.0.1:${porta}`;
   filho = spawn(process.execPath, [NEXT, 'start', '-p', String(porta), '-H', '127.0.0.1'], {
