@@ -461,6 +461,16 @@ Entrega da D-030 (E3.5), refeita **por serviço** na D-050 (E3.6): cada serviço
 - **E2E:** `npx playwright test e2e/termos-privacidade.spec.ts e2e/consentimento.spec.ts e2e/consentimento-sem-js.spec.ts` (build prévio e porta 3000 livre).
 - **Estabilidade:** `for i in $(seq 10); do npx vitest run --project integration tests/integration/consentimento/concorrencia.test.ts || break; done`; fuso: `for tz in UTC America/Sao_Paulo; do TZ=$tz npx vitest run src/server/consentimento src/config/termos.test.ts || break; done`.
 
+## Remarcar pelo link
+
+Entrega da D-058. Migração `20261230120000_reserva_remarcacao_cliente` (parecer em `docs/demandas/D-058/dba.md`).
+
+- **Link:** `APP_URL/<slug>/remarcar/<token>`, individual por reserva, sempre o mesmo e sem tabela (HMAC com `AVALIACAO_SEGREDO`). `gerarLinkRemarcacao` (`src/server/remarcacao-publica/link.ts`) o monta; **nenhuma mensagem o envia ainda**.
+- **Página:** mostra o agendamento e deixa escolher outro dia, horário e profissional para os mesmos serviços, com a mesma disponibilidade da página do salão; funciona sem JavaScript. Preço e duração não mudam. Até 2 horas antes, até 5 vezes por dia, e só com o salão podendo agendar; fora disso, a página só consulta. Cancelar e trocar serviços seguem com o salão.
+- **Equipe:** a reserva ganha a marca "Remarcado pelo link" na agenda e no detalhe, e o worker avisa o gestor por e-mail (fila `aviso-remarcacao`).
+- **Demonstração:** `/dev/remarcar` (`VITRINE_COMPONENTES=true`; `?vista=…`). **E2E:** `e2e/remarcar*.spec.ts` (vitrine) e `e2e/publico-remarcar.spec.ts` (banco).
+- **Estabilidade:** `for i in $(seq 10); do npx vitest run --project integration tests/integration/reservas/visita/concorrencia.test.ts || break; done`.
+
 ## Avaliações verificadas
 
 Entrega da D-032 (E4.5). Migração `20261122000000_avaliacao` (tabelas `avaliacao_convite` e `avaliacao`; parecer em `docs/demandas/D-032/dba.md`).
@@ -615,6 +625,7 @@ O worker (`src/worker/main.ts` → `src/worker/iniciar.ts`) é um processo separ
   | `whatsapp-reserva` | `exclusive`, chave obrigatória (`reserva:tipo:revisao`) | `{ mensagemId: uuid }` | — | funcional (D-024, ver "Mensagens de WhatsApp") |
   | `assinatura-prazos` | `exclusive` | `{}` | `*/5 * * * *` | stub (E6.3) |
   | `reconciliar-mensagens` | `exclusive` | `{}` | `* * * * *` | funcional (D-024) |
+  | `aviso-remarcacao` | `exclusive` | `{ salaoId, remarcacaoId }` | — | funcional (D-058): e-mail ao gestor |
 
   No início, o worker cria as filas que faltam, recusa iniciar se a política de uma fila existente divergir (`worker.falha_inicio`, `motivo: politica_divergente`; a política é imutável), aplica o retry do ambiente (`updateQueue`), registra um consumidor por fila e sincroniza os agendamentos: cria ou atualiza os crons e remove os que não estão mais no registro. Reiniciar não duplica nada.
 - **Enfileirar** (`enfileirar(fila, payload, { chave })` de `src/server/queue/client.ts`):
@@ -719,7 +730,7 @@ Entrega da D-027 (E4.2). Sem migração. Módulo `src/server/protecao/` sobre `r
 |---|---|---|
 | `TRUSTED_PROXY_HOPS` | `0` | 0 a 10. `0` ignora `X-Forwarded-For`; o App Router não expõe o IP do socket, então **todos caem no balde `desconhecido`** (limite global). Atrás de proxy/CDN, informe quantos (ex.: `1`): vale a N-ésima entrada de `X-Forwarded-For` contada da direita. Valor inválido falha no `check-env` |
 | `RATE_LIMIT_SEGREDO` | vazio | HMAC das chaves por número (mínimo 32 caracteres). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. Trocá-lo zera as contagens por número |
-| `AVALIACAO_SEGREDO` | vazio | HMAC dos links de avaliação enviados por WhatsApp (mínimo 32 caracteres; app e worker). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. **Rotação invalida os links ainda não usados** (o hash gravado deixa de casar) |
+| `AVALIACAO_SEGREDO` | vazio | HMAC dos links de avaliação enviados por WhatsApp e dos links para remarcar (mínimo 32 caracteres; app e worker). **Obrigatório com `NODE_ENV=production`**; fora dela há um padrão de desenvolvimento. O compose local traz um valor próprio. **Rotação invalida os links de avaliação ainda não usados** (o hash gravado deixa de casar) **e todos os de remarcação** |
 | `ADMIN_TOTP_CHAVE` | vazio | chave AES-256-GCM (32 bytes: base64 ou 64 hex; gere com `openssl rand -base64 32`) que cifra os segredos TOTP do super admin (D-034). **Obrigatória com `NODE_ENV=production`**; o compose local traz um valor próprio. **Perder ou trocar a chave invalida todos os TOTP**: reset manual = `UPDATE usuario SET totp_segredo_cifrado = NULL, totp_ativado_em = NULL, totp_ultimo_passo = NULL WHERE papel = 'super_admin'` e novo cadastro no próximo login |
 | `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` | vazio | lidas só por `npm run superadmin:criar` (cria o super admin se não existir, imprime `criado` ou `existente`; senha de 12 a 1024 caracteres). Não são exigidas pelo `check-env` |
 | `PROTECAO_JANELA_SEGUNDOS` | `900` | janela fixa (60 a 86400); permite rajada de até 2x na virada |

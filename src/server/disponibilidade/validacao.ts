@@ -1,11 +1,12 @@
 // Validação estrutural pura da consulta de disponibilidade (D-018 RN-15, CA-21). Sem banco: nenhum
 // caso inválido chega a consultar reserva. O limite "no máximo janela_dias + 1 datas" depende do salão
 // e é conferido pelo serviço depois de ler as regras.
+import { ehUuid } from '@/server/repos/ids';
 import { compararDatas, ehDataCivilValida } from '@/server/tempo/fuso';
 import type { DataCivil } from '@/server/tempo/fuso';
 
 import { LIMITE_SERVICOS } from './tipos';
-import type { MotivoEntradaInvalida, MotivoServicos } from './tipos';
+import type { AjusteDaConsulta, MotivoEntradaInvalida, MotivoServicos } from './tipos';
 
 /** Lista de serviços: 1..10, sem repetição. */
 export function validarServicos(servicoIds: readonly string[]): MotivoServicos | null {
@@ -75,4 +76,14 @@ export function validarCalculo(
   const alvo = calcular ?? servicoIds;
   if (!alvo.every((k) => Object.hasOwn(profissionalPorServico, k))) return 'calculo_invalido';
   return null;
+}
+
+/** D-058: reserva ignorada (UUID) e durações do snapshot (inteiros 1..1440, só para `servicoIds`). */
+export function validarAjuste(servicoIds: readonly string[], a: AjusteDaConsulta): 'calculo_invalido' | null {
+  if (a.ignorarReservaId !== undefined && !ehUuid(a.ignorarReservaId)) return 'calculo_invalido';
+  if (a.duracaoMinPorServico === undefined) return null;
+  if (a.duracaoMinPorServico === null || typeof a.duracaoMinPorServico !== 'object') return 'calculo_invalido';
+  const pedidos = new Set(servicoIds);
+  const ok = Object.entries(a.duracaoMinPorServico).every(([id, min]) => pedidos.has(id) && Number.isInteger(min) && min >= 1 && min <= 1440);
+  return ok ? null : 'calculo_invalido';
 }

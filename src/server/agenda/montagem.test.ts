@@ -27,6 +27,7 @@ const bloco = (profissionalId: string, reservaId = `r-${profissionalId}`): Bloco
   precoCentavos: 5000,
   duracaoMin: 60,
   temFalhaDeMensagem: false,
+  remarcadaPeloLinkEm: null,
   posicao: null,
 });
 const base: EntradaDaVista = {

@@ -16,15 +16,16 @@ function falha(fila: string, dados: unknown): ErroPayloadInvalido {
 }
 
 describe('FILA e CONTRATOS (RN-8)', () => {
-  it('têm exatamente as 5 filas de produção, com nomes únicos', () => {
+  it('têm exatamente as 6 filas de produção, com nomes únicos', () => {
     const nomes = Object.values(FILA);
-    expect(nomes.sort()).toEqual(['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
+    expect(nomes.sort()).toEqual(['assinatura-prazos', 'aviso-remarcacao', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva']);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(Object.keys(CONTRATOS).sort()).toEqual(nomes.sort());
   });
 
   it('D-7: whatsapp-reserva e os crons são exclusive; whatsapp-reserva exige chave; exemplo é standard', () => {
     expect(CONTRATOS['whatsapp-reserva']).toMatchObject({ politica: 'exclusive', chave: 'obrigatoria' });
+    expect(CONTRATOS['aviso-remarcacao']).toMatchObject({ politica: 'exclusive', chave: 'obrigatoria' });
     expect(CONTRATOS['assinatura-prazos']).toMatchObject({ politica: 'exclusive', chave: 'opcional' });
     expect(CONTRATOS['reconciliar-mensagens']).toMatchObject({ politica: 'exclusive', chave: 'opcional' });
     expect(CONTRATOS.exemplo).toMatchObject({ politica: 'standard', chave: 'opcional' });

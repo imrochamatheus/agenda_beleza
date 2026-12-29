@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { SituacaoMensagens } from '@/components/agenda/SituacaoMensagens';
 import { RoteiroDoDia } from '@/components/ui/RoteiroDoDia';
-import { formatarTelefone } from '@/lib/format';
+import { formatarData, formatarHora, formatarTelefone } from '@/lib/format';
 import { rotuloDaOrigem, rotuloDoStatus } from '@/server/agenda/rotulos';
 import { MENSAGENS_AGENDA } from '@/server/agenda/tipos';
 import type { DetalheDaReserva as Detalhe } from '@/server/agenda/tipos';
@@ -10,6 +10,7 @@ import { TEXTO_CLIENTE_REMOVIDA } from '@/server/clientes/tipos';
 import type { MensagemSituacao } from '@/server/mensagens/situacao-tipos';
 
 import estilos from './Agenda.module.css';
+import { TEXTO_PELO_LINK } from './Eventos';
 import { paradasDaReserva, ROTULO_DO_ROTEIRO, textoDaData } from './roteiro';
 import { TotalDaReserva } from './TotalDaReserva';
 
@@ -62,6 +63,14 @@ export function DetalheDaReserva({ reserva, hrefVoltar, mensagens, resultado = n
         <dd>{rotuloDoStatus(r.status)}</dd>
         <dt>Origem</dt>
         <dd>{rotuloDaOrigem(r.origem)}</dd>
+        {r.remarcadaPeloLinkEm !== null ? (
+          <>
+            <dt>Remarcação</dt>
+            <dd>
+              {TEXTO_PELO_LINK} em {formatarData(r.remarcadaPeloLinkEm, r.fuso)} às {formatarHora(r.remarcadaPeloLinkEm, r.fuso)}
+            </dd>
+          </>
+        ) : null}
       </dl>
       <section aria-labelledby="reserva-itens" className={estilos.servicos}>
         <h2 id="reserva-itens">Serviços</h2>

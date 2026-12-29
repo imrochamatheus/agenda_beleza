@@ -13,6 +13,7 @@ export const FILA = {
   whatsappReserva: 'whatsapp-reserva',
   reconciliarMensagens: 'reconciliar-mensagens',
   limparRateLimit: 'limpar-rate-limit',
+  avisoRemarcacao: 'aviso-remarcacao',
 } as const;
 
 export type NomeFila = (typeof FILA)[keyof typeof FILA];
@@ -47,6 +48,12 @@ export const CONTRATOS = {
   'reconciliar-mensagens': { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
   // D-027: limpeza horária das janelas expiradas de `rate_limit_janela`.
   'limpar-rate-limit': { politica: 'exclusive', chave: 'opcional', payload: z.strictObject({}) },
+  // D-058: e-mail ao gestor; a chave é o id da remarcação (uma linha, um job).
+  'aviso-remarcacao': {
+    politica: 'exclusive',
+    chave: 'obrigatoria',
+    payload: z.strictObject({ salaoId: z.uuid(), remarcacaoId: z.uuid() }),
+  },
 } as const satisfies Record<NomeFila, ContratoFila>;
 
 export type PayloadDe<F extends NomeFila> = z.infer<(typeof CONTRATOS)[F]['payload']>;

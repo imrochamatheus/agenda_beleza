@@ -48,6 +48,8 @@ const MIGRACOES = [
   '20261126000000_sim_mp_operacao_atualizar_meio_pagamento',
   // D-050: item autônomo (docs/demandas/D-050/dba.md).
   '20261127000000_reserva_item_autonomo',
+  // D-058: remarcação pelo link (docs/demandas/D-058/dba.md).
+  '20261230120000_reserva_remarcacao_cliente',
 ];
 
 describe('CA-17: a guarda roda antes de qualquer conexão (prepararExecucao)', () => {

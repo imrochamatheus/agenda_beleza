@@ -130,7 +130,7 @@ describe('iniciarWorker', () => {
         {
           evento: 'worker.iniciado',
           em: '2026-11-18T12:00:00.000Z',
-          filas: ['assinatura-prazos', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
+          filas: ['assinatura-prazos', 'aviso-remarcacao', 'exemplo', 'limpar-rate-limit', 'reconciliar-mensagens', 'whatsapp-reserva'],
         },
         { evento: 'worker.heartbeat', em: '2026-11-18T12:00:00.000Z' },
       ]);
@@ -174,11 +174,14 @@ describe('iniciarWorker', () => {
         'updateQueue:reconciliar-mensagens',
         'createQueue:limpar-rate-limit',
         'updateQueue:limpar-rate-limit',
+        'createQueue:aviso-remarcacao',
+        'updateQueue:aviso-remarcacao',
         'work:exemplo',
         'work:assinatura-prazos',
         'work:whatsapp-reserva',
         'work:reconciliar-mensagens',
         'work:limpar-rate-limit',
+        'work:aviso-remarcacao',
         'schedule:assinatura-prazos',
         'schedule:reconciliar-mensagens',
         'schedule:limpar-rate-limit',

@@ -4,10 +4,12 @@
 // formulário (nunca na URL: PII). Os horários vêm só de `consultarDisponibilidadePorServico` (sem segunda
 // implementação). Os itens que caíram são RECALCULADOS aqui (o 23P01 não diz qual item foi, R-6).
 import { consultarDisponibilidadePorServico, horarioOferecido } from '@/server/disponibilidade/servico';
+import type { AjusteDaConsulta } from '@/server/disponibilidade/tipos';
 import { limitarPorIp } from '@/server/protecao/limite';
 import { resolverSalaoPorSlug } from '@/server/repos/publico';
 import type { PublicoContext } from '@/server/tenant/context';
 import { NaoEncontrado } from '@/server/tenant/erros';
+import type { DataCivil } from '@/server/tempo/fuso';
 
 import { comoEscolhidos, itemEscolhido, porInicio, profissionaisComHorarios } from './pagina';
 import { chaveDeData, lerData, lerHorario, lerServicoIds, lerUuid, slugPlausivel, valorDoItem, valoresDosItens } from './passos';
@@ -74,18 +76,29 @@ export async function reescolhaDosItens(
   const ctx = await contextoDoSlug(slug);
   const sel = lerSelecaoDaReescolha(selecao);
   if (ctx === null || sel === null || sel.data === null) return null;
-  const { s, itens } = sel;
-  const data = sel.data;
-
   const limite = await (opcoes.limitar ?? limitarPorIp)(ip, 'disponibilidade', agora);
   if (!limite.permitido) return { resultado: 'limitado' };
+  return calcularReescolha(ctx, { s: sel.s, data: sel.data, itens: sel.itens }, agora, { reabrir: opcoes.reabrir });
+}
 
+/**
+ * Miolo da reescolha, sem consumir limite: quem chama já conferiu a cota. `ajuste` só vem da remarcação pelo
+ * link (D-058).
+ */
+export async function calcularReescolha(
+  ctx: PublicoContext,
+  sel: { s: string[]; data: DataCivil; itens: readonly ItemDaUrl[] },
+  agora: Date,
+  opcoes: { reabrir?: readonly number[]; ajuste?: AjusteDaConsulta } = {},
+): Promise<ReescolhaDosItens | null> {
+  const { s, data, itens } = sel;
   const todos = await consultarDisponibilidadePorServico(ctx, {
     servicoIds: s,
     de: data,
     ate: data,
     agora,
     escolhidos: comoEscolhidos(s, itens),
+    ...opcoes.ajuste,
   });
   if (todos.resultado !== 'ok') return null;
 
@@ -104,6 +117,7 @@ export async function reescolhaDosItens(
       agora,
       escolhidos: comoEscolhidos(s, itens.map((x, k) => (abertos.includes(k) ? null : x))),
       calcular: abertos.map((k) => s[k]),
+      ...opcoes.ajuste,
     });
     if (segunda.resultado !== 'ok') return null;
     alternativas = segunda;
