@@ -1,3 +1,4 @@
+import { urlDoInstagram } from '@/server/divulgacao/json-ld';
 import { COMODIDADES, MEIOS_PAGAMENTO } from '@/server/salao/perfil-tipos';
 import { ORDEM_EXIBICAO_DIAS } from '@/server/semana/tipos';
 import type { FotoPublica } from '@/server/fotos/tipos';
@@ -123,7 +124,7 @@ export function SecoesDoPerfil({ perfil }: { perfil: PerfilPublico }) {
             {perfil.instagram ? (
               <li>
                 Instagram:{' '}
-                <a href={`https://www.instagram.com/${encodeURIComponent(perfil.instagram)}`} rel="noopener noreferrer">
+                <a href={urlDoInstagram(perfil.instagram)} rel="noopener noreferrer">
                   @{perfil.instagram}
                 </a>
               </li>

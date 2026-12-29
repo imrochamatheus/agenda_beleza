@@ -56,6 +56,8 @@ const ENTRADAS: Record<string, unknown> = {
   'reservas/reservas-status.acao.ts#cancelarTodosAcao': ENTRADA_VAZIA,
   'salao/configuracoes.acao.ts#salvarConfiguracoes': ENTRADA_VAZIA,
   'salao/configuracoes.acao.ts#trocarSlugDoSalao': ENTRADA_VAZIA,
+  // D-052: download do QR code, a única leitura.
+  'salao/divulgacao.acao.ts#baixarQrDoSalao': 'png',
   'salao/funcionamento.acao.ts#salvarFuncionamentoDoSalao': ENTRADA_VAZIA,
   'salao/perfil.acao.ts#salvarPerfilDoSalao': ENTRADA_VAZIA,
   'servicos/servicos.acao.ts#criarServico': ENTRADA_VAZIA,
@@ -124,7 +126,7 @@ describe('registro de ações (CA-8)', () => {
 
   it('o registro não é vazio e só usa capacidades que o oráculo conhece', () => {
     expect(acoesDeSalao.length).toBeGreaterThanOrEqual(27);
-    expect(new Set(acoesDeSalao.map((a) => a.capacidade))).toEqual(new Set(['configurar', 'agendar', 'cancelar', 'lgpd']));
+    expect(new Set(acoesDeSalao.map((a) => a.capacidade))).toEqual(new Set(['configurar', 'agendar', 'cancelar', 'lgpd', 'leitura']));
   });
 
   it('a capacidade `assinatura` vale em toda situação e só o gestor a usa (D-040)', () => {
@@ -146,7 +148,7 @@ describe('registro de ações (CA-8)', () => {
     };
     for (const [situacao, negadas] of Object.entries(NEGADAS)) {
       const tabela = TABELA_CAPACIDADES[equivalente[situacao]];
-      for (const cap of ['configurar', 'agendar', 'cancelar', 'lgpd'] as const) {
+      for (const cap of ['configurar', 'agendar', 'cancelar', 'lgpd', 'leitura'] as const) {
         expect(!tabela[cap], `${situacao}/${cap}`).toBe(negadas.includes(cap));
       }
     }

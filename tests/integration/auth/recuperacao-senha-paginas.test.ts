@@ -323,8 +323,8 @@ describe('CA-18: Referrer-Policy por cabeçalho HTTP (next.config.ts)', () => {
   it('strict-origin em /redefinir-senha e /confirmar-email; nunca no-referrer; /recuperar-senha sem cabeçalho', async () => {
     const regras = await nextConfig.headers!();
     expect(regras).toEqual([
-      { source: '/confirmar-email', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }] },
-      { source: '/redefinir-senha', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }] },
+      { source: '/confirmar-email', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }, { key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/redefinir-senha', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }, { key: 'X-Robots-Tag', value: 'noindex' }] },
       // D-034: nada de /admin em cache nem indexado (sem política de referrer: não há token na URL).
       {
         source: '/admin/:path*',

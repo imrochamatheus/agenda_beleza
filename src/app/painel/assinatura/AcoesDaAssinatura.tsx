@@ -1,8 +1,8 @@
 import { Button } from '@/components/ui/Button';
+import { LinkBotao } from '@/components/ui/LinkBotao';
 import type { AcaoPrimaria } from '@/server/assinatura/tela-tipos';
 
 import estilos from './Assinatura.module.css';
-import { LinkBotao } from './LinkBotao';
 import { ROTULOS_DAS_ACOES } from './textos';
 
 type Props = {

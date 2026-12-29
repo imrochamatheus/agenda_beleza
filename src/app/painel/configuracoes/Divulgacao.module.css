@@ -1,0 +1,113 @@
+/* Link e QR code de divulgação (D-052, web-design §5). Só tokens do tema; breakpoint único 48rem. */
+.aviso {
+  max-width: 40rem;
+}
+
+.aviso a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.bloco {
+  max-width: 40rem;
+  min-width: 0;
+  padding: var(--espaco-4);
+  border: 1px solid var(--cor-borda-sutil);
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie);
+}
+
+.rotulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.link {
+  display: block;
+  padding-block: var(--espaco-2);
+  font-size: var(--texto-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-4);
+  min-block-size: var(--alvo-minimo);
+}
+
+@media (scripting: none) {
+  .copiar {
+    display: none;
+  }
+}
+
+.copiado,
+.falha {
+  margin: 0;
+  color: var(--cor-sucesso-texto);
+  font-weight: 600;
+}
+
+.falha {
+  color: var(--cor-erro-texto);
+}
+
+.qr {
+  display: grid;
+  gap: var(--espaco-3);
+  margin-block-start: var(--espaco-4);
+  padding-block-start: var(--espaco-4);
+  border-block-start: 1px solid var(--cor-borda-sutil);
+}
+
+.qr h3,
+.qr p {
+  margin: 0;
+}
+
+.qr h3 {
+  font-size: var(--texto-lg);
+}
+
+/* A borda fica fora da margem branca de 4 módulos do QR. */
+.imagem {
+  justify-self: start;
+  border: 1px solid var(--cor-borda-sutil);
+  line-height: 0;
+}
+
+.imagem svg {
+  inline-size: 12rem;
+  block-size: 12rem;
+}
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+}
+
+@media (min-width: 48rem) {
+  .bloco {
+    padding: var(--espaco-6);
+  }
+
+  .qr {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: var(--espaco-6);
+  }
+
+  .qr > * {
+    grid-column: 2;
+  }
+
+  .qr > .imagem {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+}

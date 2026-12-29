@@ -59,3 +59,20 @@ test.describe('CA-20: configurações sem JavaScript', () => {
     await expect(page.locator('#config-slug')).toHaveValue('');
   });
 });
+
+test.describe('D-052 CA-22: divulgação sem JavaScript', () => {
+  test('link completo visível, sem botão de copiar nem espaço vazio; os dois downloads funcionam', async ({ page }) => {
+    await page.goto('/dev/configuracoes');
+    const link = page.locator('#config-link');
+    await expect(link).toHaveText(/^https?:\/\/[^/]+\/studio-exemplo$/);
+    await expect(page.getByRole('button', { name: 'Copiar link' })).toBeHidden();
+    const linha = await link.boundingBox();
+    const qr = await page.getByRole('heading', { name: 'QR code' }).boundingBox();
+    expect(qr!.y - (linha!.y + linha!.height)).toBeLessThan(48);
+    for (const formato of ['PNG', 'SVG']) {
+      const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: `Baixar ${formato} do QR code` }).click()]);
+      expect(arquivo.suggestedFilename()).toBe(`qr-studio-exemplo.${formato.toLowerCase()}`);
+      expect(await arquivo.failure()).toBeNull();
+    }
+  });
+});

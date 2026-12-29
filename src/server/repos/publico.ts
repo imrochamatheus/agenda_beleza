@@ -197,6 +197,25 @@ export async function lerFotosPublicasDoSalao(ctx: PublicoContext): Promise<Linh
      ORDER BY posicao`;
 }
 
+/** Nome do salão e a foto de menor posição (imagem de prévia, D-052). `chave` é tipo interno. */
+export type DadosDaPrevia = { nome: string; foto: { id: string; chave: string } | null };
+
+/** Uma instrução; não filtra suspensão. Sem linha → NaoEncontrado. */
+export async function lerDadosDaPrevia(ctx: PublicoContext): Promise<DadosDaPrevia> {
+  const salaoId = exigirPublico(ctx);
+  const [l] = await obterPrisma().$queryRaw<{ nome: string; id: string | null; chave: string | null }[]>`
+    SELECT s.nome, f.id::text AS id, f.chave
+      FROM salao s
+      LEFT JOIN salao_foto f ON f.salao_id = s.id
+     WHERE s.id = ${salaoId}::uuid
+     ORDER BY f.posicao
+     LIMIT 1`;
+  if (!l) {
+    throw new NaoEncontrado();
+  }
+  return { nome: l.nome, foto: l.id === null || l.chave === null ? null : { id: l.id, chave: l.chave } };
+}
+
 /**
  * Nomes para a tela de confirmação (D-026 RN-11; D-050: um profissional por item): do salão do contexto,
  * mesmo de serviço ou profissional desativado depois (a reserva guarda o snapshot de preço e duração, não o

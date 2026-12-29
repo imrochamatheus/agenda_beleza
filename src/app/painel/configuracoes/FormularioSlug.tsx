@@ -14,7 +14,6 @@ import type { EstadoSlug } from './estado';
 
 export type FormularioSlugProps = {
   acao: (anterior: EstadoSlug, formData: FormData) => Promise<EstadoSlug>;
-  slugAtual: string;
   /** Slugs anteriores do salão (criado_em desc). */
   anteriores: readonly string[];
 };
@@ -25,10 +24,10 @@ const ID_SUCESSO = 'config-slug-sucesso';
 const ROTULO = 'Novo endereço';
 
 /**
- * "Endereço público" (D-017 RN-12..RN-14, RN-19). O endereço atual e os anteriores aparecem como TEXTO
- * (D-16: a página pública é da E4.1). Funciona sem JavaScript; resumo de erros e sucesso focados.
+ * Troca do endereço público (D-017 RN-12..RN-14, RN-19). O endereço atual está no `BlocoDivulgacao` (D-052);
+ * os anteriores aparecem como TEXTO. Funciona sem JavaScript; resumo de erros e sucesso focados.
  */
-export function FormularioSlug({ acao, slugAtual, anteriores }: FormularioSlugProps) {
+export function FormularioSlug({ acao, anteriores }: FormularioSlugProps) {
   const [estado, enviar, pendente] = useActionState(acao, estadoSlugInicial());
   const resumo = useRef<HTMLDivElement>(null);
   const sucesso = useRef<HTMLDivElement>(null);
@@ -43,9 +42,7 @@ export function FormularioSlug({ acao, slugAtual, anteriores }: FormularioSlugPr
 
   return (
     <div className={estilos.slug}>
-      <p className={estilos.enderecoAtual}>
-        Endereço público atual: <strong className={estilos.endereco}>{ROTAS.salaoPublico(slugAtual)}</strong>
-      </p>
+      <h3 className={estilos.subtitulo}>Trocar endereço</h3>
       <form action={enviar} className={estilos.formulario} noValidate>
         {estado.mensagem ? <Alert variante="erro">{estado.mensagem}</Alert> : null}
         {erro ? (
@@ -96,13 +93,13 @@ export function FormularioSlug({ acao, slugAtual, anteriores }: FormularioSlugPr
           {erro ? <ErroDoCampo id={`${ID_SLUG}-erro`} texto={erro} /> : null}
         </div>
         <div className={estilos.acoes}>
-          <Button type="submit" ocupado={pendente} rotuloOcupado="Trocando…">
+          <Button type="submit" variante="secundaria" ocupado={pendente} rotuloOcupado="Trocando…">
             Trocar endereço
           </Button>
         </div>
       </form>
       <section className={estilos.anteriores} aria-labelledby="config-slug-anteriores">
-        <h3 id="config-slug-anteriores">Endereços anteriores</h3>
+        <h3 id="config-slug-anteriores" className={estilos.subtitulo}>Endereços anteriores</h3>
         {anteriores.length > 0 ? (
           <ul className={estilos.listaAnteriores}>
             {anteriores.map((s) => (

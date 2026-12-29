@@ -50,6 +50,8 @@ export type PaginaDoSalaoProps = {
   denuncia?: { acao: AcaoDenunciar; recebida: boolean };
   /** Só a vitrine `/dev/reserva`: estado inicial do formulário de dados (vistas de reescolha e confirmação). */
   estadoInicial?: EstadoReserva;
+  /** JSON-LD já serializado por `serializarJsonLd` (D-052); ausente na vitrine. */
+  jsonLd?: string;
 };
 
 function PassoAtual({ props }: { props: PaginaDoSalaoProps }) {
@@ -108,6 +110,7 @@ export function PaginaDoSalao(props: PaginaDoSalaoProps) {
   const noPrimeiroPasso = visao.passo === "servicos";
   return (
     <PublicLayout variante="salao" nomeSalao={perfil.nome}>
+      {props.jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: props.jsonLd }} /> : null}
       <div className={estilos.pagina}>
         <h1>{perfil.nome}</h1>
         <Fotos fotos={props.fotos} />

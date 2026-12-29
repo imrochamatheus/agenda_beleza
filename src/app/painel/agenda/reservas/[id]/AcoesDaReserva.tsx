@@ -6,10 +6,9 @@ import type { ReactNode } from 'react';
 import { idDoItem, ROTULO_DO_ROTEIRO } from '@/app/painel/agenda/_componentes/roteiro';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import botao from '@/components/ui/Button.module.css';
-import { classes } from '@/components/ui/campo';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { ErroDoCampo, Field } from '@/components/ui/Field';
+import { LinkBotao } from '@/components/ui/LinkBotao';
 import { RoteiroDoDia } from '@/components/ui/RoteiroDoDia';
 import type { ParadaDoRoteiro } from '@/components/ui/RoteiroDoDia';
 import { Select } from '@/components/ui/Select';
@@ -75,14 +74,6 @@ const ORDEM: readonly CampoRemarcar[] = ['servico', 'profissional', 'data', 'hor
 const ROTULOS: Record<CampoRemarcar, string> = { servico: 'Serviço', profissional: 'Profissional', data: 'Data', hora: 'Hora' };
 
 const VALORES_VAZIOS: ValoresRemarcar = { servicoId: '', profissionalId: '', data: '', hora: '', confirmarEncaixe: false };
-
-function LinkBotao({ href, variante, children }: { href: string; variante: 'secundaria' | 'perigo'; children: ReactNode }) {
-  return (
-    <a href={href} className={classes(botao.botao, botao[variante], estilos.linkBotao)}>
-      {children}
-    </a>
-  );
-}
 
 /**
  * Roteiro da reserva com as ações POR ITEM (D-050 web-design §5.10; design §1.3 C2), sem diálogo e sem JS

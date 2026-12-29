@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
 import { registrarAuditoria, registrarFalhaAuditoria } from '@/server/auditoria/registrar';
+import { gerarQrSvg } from '@/server/qr';
 import { buscarAdminParaLogin, emTransacaoAdmin, gravarSegredoPendente, lerEstadoTotp } from '@/server/repos/admin';
 import { decrementarJanela, incrementarJanela } from '@/server/repos/rate-limit';
 import { criarAdminContext } from '@/server/tenant/context';
@@ -14,7 +15,6 @@ import type { VerificadorSenha } from '../senha';
 import { gerarToken } from '../sessao';
 
 import { chaveDoAmbiente, cifrarSegredo, decifrarSegredo } from './cifra';
-import { gerarQrSvg } from './qr';
 import { estadoDaSessaoAdmin, iniciarPreSessao } from './sessao-admin';
 import { agruparChave, gerarSegredo, normalizarCodigo, uriOtpauth, verificarCodigo } from './totp';
 import { expiracaoAdmin } from './validade-admin';

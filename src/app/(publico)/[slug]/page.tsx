@@ -11,10 +11,14 @@ import { widgetHumano } from '@/server/protecao/widget';
 import { lerPasso, slugPlausivel } from '@/server/reserva-publica/passos';
 import type { ParametrosBrutos } from '@/server/reserva-publica/passos';
 import type { VisaoDoPasso } from '@/server/reserva-publica/tipos';
-import { lerPerfilPublico, resolverSalaoPorSlug } from '@/server/repos/publico';
+import { resolverSalaoPorSlug } from '@/server/repos/publico';
+import type { ResolucaoSlug } from '@/server/repos/publico';
 import { NaoEncontrado } from '@/server/tenant/erros';
 
 import { lerAvaliacoesPublicas } from '@/server/avaliacoes/leitura';
+import { montarJsonLd, serializarJsonLd } from '@/server/divulgacao/json-ld';
+import { metadadosDoSalao } from '@/server/divulgacao/metadados';
+import { urlAbsoluta } from '@/server/divulgacao/url';
 
 import { PARAMETRO_DENUNCIA, VALOR_DENUNCIA_RECEBIDA } from '@/config/denuncia';
 
@@ -38,13 +42,23 @@ const resolver = cache(async (slug: string) => {
   }
 });
 
+/** Uma carga por requisição: a chave é o objeto devolvido por `resolver` (D-052 §3.3). */
+const dados = cache((r: ResolucaoSlug) => {
+  const agora = new Date();
+  return { agora, salao: carregarSalao(r.contexto, agora) };
+});
+
+/** Não lê `searchParams`: canonical e prévia são os mesmos em qualquer passo da reserva (D-052 RN-2). */
 export async function generateMetadata({ params }: Pick<Props, 'params'>): Promise<Metadata> {
   const { slug } = await params;
   if (!slugPlausivel(slug)) return {};
   const r = await resolver(slug);
   if (!r || r.historico) return {};
-  const { nome } = await lerPerfilPublico(r.contexto);
-  return { title: `${nome} · Agende online`, description: `Agende seu horário no ${nome}.` };
+  const { perfil, decisao } = await dados(r).salao;
+  return metadadosDoSalao(
+    { nome: perfil.nome, descricao: perfil.descricao, endereco: perfil.endereco, disponivel: decisao.disponivel },
+    { pagina: urlAbsoluta(ROTAS.salaoPublico(r.slugAtual)), imagem: urlAbsoluta(ROTAS.previa(r.slugAtual)) },
+  );
 }
 
 function consultaOriginal(params: ParametrosBrutos): string {
@@ -67,9 +81,9 @@ export default async function PaginaPublicaDoSalao({ params, searchParams }: Pro
   }
 
   const ctx = resolucao.contexto;
-  const agora = new Date();
+  const { agora, salao: carga } = dados(resolucao);
   const [salao, regras, avaliacoes] = await Promise.all([
-    carregarSalao(ctx, agora),
+    carga,
     lerRegrasDaPagina(ctx, agora),
     lerAvaliacoesPublicas(ctx),
   ]);
@@ -100,6 +114,7 @@ export default async function PaginaPublicaDoSalao({ params, searchParams }: Pro
       avaliacoes={avaliacoes}
       denuncia={{ acao: denunciarAcao, recebida: consulta[PARAMETRO_DENUNCIA] === VALOR_DENUNCIA_RECEBIDA }}
       acao={reservarAcao}
+      jsonLd={serializarJsonLd(montarJsonLd({ url: urlAbsoluta(base), perfil: salao.perfil, fotos: salao.fotos, avaliacoes }))}
     />
   );
 }

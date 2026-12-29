@@ -1,7 +1,8 @@
-// Reprocessamento da imagem (D-021 §3.3; RN-6, RN-7). ÚNICO import de 'sharp' do projeto (lint).
+// Reprocessamento da imagem (D-021 §3.3; RN-6, RN-7). `sharp` só é importado nesta pasta (lint).
 import sharp from 'sharp';
 
 import type { TipoImagem } from './detectar';
+import { criarSemaforo } from './semaforo';
 
 export const MAIOR_LADO = 1600;
 export const QUALIDADE_WEBP = 82;
@@ -14,26 +15,11 @@ export type ResultadoProcessamento = { ok: true; imagem: ImagemProcessada } | { 
 
 sharp.cache(false);
 
-// Semáforo em processo (A-7): 50 MP decodificados ocupam centenas de MB.
-let ativas = 0;
-const espera: Array<() => void> = [];
-async function adquirir(): Promise<void> {
-  if (ativas < MAX_SIMULTANEAS) {
-    ativas += 1;
-    return;
-  }
-  await new Promise<void>((ok) => espera.push(ok));
-}
-function liberar(): void {
-  const proximo = espera.shift();
-  if (proximo) proximo(); // a vaga passa direto ao próximo
-  else ativas -= 1;
-}
+// A-7: 50 MP decodificados ocupam centenas de MB.
+const semaforo = criarSemaforo(MAX_SIMULTANEAS);
 
 /** Quantas decodificações estão em andamento (testes). */
-export function decodificacoesAtivas(): number {
-  return ativas;
-}
+export const decodificacoesAtivas = (): number => semaforo.ativas();
 
 async function converter(bytes: Uint8Array, tipo: TipoImagem): Promise<ResultadoProcessamento> {
   try {
@@ -53,11 +39,6 @@ async function converter(bytes: Uint8Array, tipo: TipoImagem): Promise<Resultado
   }
 }
 
-export async function processarImagem(bytes: Uint8Array, tipo: TipoImagem): Promise<ResultadoProcessamento> {
-  await adquirir();
-  try {
-    return await converter(bytes, tipo);
-  } finally {
-    liberar();
-  }
+export function processarImagem(bytes: Uint8Array, tipo: TipoImagem): Promise<ResultadoProcessamento> {
+  return semaforo.executar(() => converter(bytes, tipo));
 }

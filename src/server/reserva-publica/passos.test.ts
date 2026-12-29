@@ -52,8 +52,8 @@ describe('slugPlausivel (CA-3, RN-2)', () => {
     expect(slugPlausivel('Studio')).toBe(false);
     expect(slugPlausivel('a_b')).toBe(false);
     expect(slugPlausivel('favicon.ico')).toBe(false);
-    expect(slugPlausivel('a'.repeat(51))).toBe(false);
-    expect(slugPlausivel('a'.repeat(50))).toBe(true);
+    expect(slugPlausivel('a'.repeat(61))).toBe(false);
+    expect(slugPlausivel('a'.repeat(60))).toBe(true);
     expect(slugPlausivel('-a')).toBe(false);
     expect(slugPlausivel('')).toBe(false);
     expect(slugPlausivel(undefined)).toBe(false);

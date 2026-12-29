@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation';
 import { FormularioAdmin } from '@/app/admin/entrar/FormularioAdmin';
 import { PassoCadastro } from '@/app/admin/entrar/PassoCadastro';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { gerarQrSvg } from '@/server/auth/admin/qr';
 import { agruparChave, uriOtpauth } from '@/server/auth/admin/totp';
 import { vitrineHabilitada } from '@/server/env';
+import { gerarQrSvg } from '@/server/qr';
 
 import { demonstrarCodigoAcao, demonstrarCredenciaisAcao } from './acoes';
 
