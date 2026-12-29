@@ -38,3 +38,6 @@ Valem CA-17 (sem exigir a ausência de "Agenda Beleza" em `Marca`), CA-18 a CA-2
 - R2-CA-5: preço e dias nas dúvidas vêm de `plano.ts`.
 
 DBA e DevOps dispensados: sem dados, env, compose ou CI.
+
+## Acréscimo de 29/12/2026 (dono)
+R2-10: toda confirmação de horário mostrada na página começa com "Plim, marcado!" (`siteConfig.inicio.confirmacao`, única exceção à R2-4). Vale no bloco do Rafael e na mensagem "Marcou". Levar a frase à confirmação real da reserva e ao modelo de WhatsApp fica para a demanda do nome (o modelo exige nova aprovação na Meta).

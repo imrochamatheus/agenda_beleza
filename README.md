@@ -822,7 +822,7 @@ Tokens em `:root`, com nomes em pt-BR. **Só o `globals.css` tem literais de cor
 | Tipografia | `--fonte-titulo`, `--fonte-corpo`, `--texto-sm` … `--texto-3xl`, `--altura-linha` |
 | Espaço e forma | `--espaco-1` … `--espaco-16` (base 0,25 rem), `--raio`, `--raio-grande`, `--largura-conteudo`, `--largura-lateral`, `--alvo-minimo` (44 px) |
 
-- Contraste WCAG AA de todos os pares conferido por teste (texto ≥ 4,5:1; bordas de controle e foco ≥ 3:1). Nenhum token tem matiz em [290°, 360°) com saturação ≥ 20% (sem rosa genérico).
+- Contraste WCAG AA de todos os pares conferido por teste (texto ≥ 4,5:1; bordas de controle e foco ≥ 3:1). Nenhum token do tema interno (todos menos `--cor-inicio-*`) tem matiz em [290°, 360°) com saturação ≥ 20% (sem rosa genérico).
 - **Ponto de quebra único:** `@media (min-width: 48rem)` (768 px), mobile-first. Nenhuma outra media query de largura é aceita.
 - Foco visível por `:focus-visible` (contorno de 3 px). Nunca use `outline: none`/`0`. `prefers-reduced-motion: reduce` desliga transições.
 
@@ -832,8 +832,9 @@ Tokens em `:root`, com nomes em pt-BR. **Só o `globals.css` tem literais de cor
 |---|---|---|---|---|
 | Títulos | Fraunces (variável) | `fraunces-latin-opsz-normal.woff2` | `@fontsource-variable/fraunces@5.3.0` | `7234ed86…e0d783` |
 | Corpo e controles | Source Sans 3 (variável) | `source-sans-3-latin-wght-normal.woff2` | `@fontsource-variable/source-sans-3@5.3.1` | `19143dca…60c7d5` |
+| Página inicial `/`, inteira | Outfit (variável) | `outfit-latin-wght-normal.woff2` | `@fontsource-variable/outfit@6.0.0` | `9e30df84…998ccc` |
 
-As duas têm licença SIL OFL 1.1 (`OFL-Fraunces.txt` e `OFL-SourceSans3.txt`, ao lado dos arquivos). Elas são carregadas por `next/font/local` (`src/app/fontes.ts`), então o build não acessa servidor de fontes. Os pacotes **não** ficam instalados. Para atualizar, extraia os arquivos numa pasta temporária vazia e confira o sha256, que `src/app/fontes.test.ts` verifica:
+As três têm licença SIL OFL 1.1 (`OFL-Fraunces.txt`, `OFL-SourceSans3.txt` e `OFL-Outfit.txt`, ao lado dos arquivos). Elas são carregadas por `next/font/local` (`src/app/fontes.ts`; a Outfit, em `src/app/(inicio)/fonte.ts`, para as telas internas não a baixarem), então o build não acessa servidor de fontes. Os pacotes **não** ficam instalados. Para atualizar, extraia os arquivos numa pasta temporária vazia e confira o sha256, que `src/app/fontes.test.ts` e `src/app/(inicio)/fonte.test.ts` verificam:
 
 ```bash
 npm pack @fontsource-variable/fraunces@5.3.0 @fontsource-variable/source-sans-3@5.3.1
@@ -842,6 +843,20 @@ tar -xzf fontsource-variable-fraunces-5.3.0.tgz -C fraunces      # package/files
 tar -xzf fontsource-variable-source-sans-3-5.3.1.tgz -C sourcesans  # package/files/source-sans-3-latin-wght-normal.woff2 + package/LICENSE
 sha256sum fraunces/package/files/fraunces-latin-opsz-normal.woff2 sourcesans/package/files/source-sans-3-latin-wght-normal.woff2
 ```
+
+### Página inicial (`src/app/(inicio)/`)
+
+A `/` tem paleta e fonte próprias; as telas internas continuam no tema acima. Cada parte da marca muda em um só lugar:
+
+| O que trocar | Onde |
+|---|---|
+| Nome | `siteConfig.name`, em `src/lib/site.ts` (vale para o produto todo; há textos fora dele com o nome escrito) |
+| Título principal e descrição | `siteConfig.inicio`, em `src/lib/site.ts` |
+| Cores | tokens `--cor-inicio-*`, em `src/app/globals.css` (nome por papel; `sobre-*` é o texto do fundo de mesmo nome) |
+| Fonte | `src/app/(inicio)/fonte.ts` e o arquivo em `src/app/_fontes/` |
+| Logo | `src/app/(inicio)/Marca.tsx` (cabeçalho e rodapé) |
+
+Os contrastes da paleta atual e de uma alternativa são conferidos em `src/app/globals.test.ts`. Preço e dias de teste vêm de `src/config/plano.ts`.
 
 ### Formatação (`src/lib/format.ts`)
 

@@ -1,0 +1,678 @@
+/*
+ * Página inicial (D-053). Cores só por --cor-inicio-* (globals.css), com nome por papel: todo fundo
+ * principal, destaque, suave ou escura declara no mesmo seletor o texto sobre-* que faz par com ele
+ * (conferido por varredura.test.ts). Assim a paleta muda sem mexer aqui.
+ */
+
+.pagina {
+  --fonte-titulo: var(--fonte-inicio);
+
+  min-height: 100dvh;
+  background: var(--cor-inicio-fundo);
+  color: var(--cor-inicio-tinta);
+  font-family: var(--fonte-inicio), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* :where não soma especificidade: as classes abaixo vencem estes ajustes. */
+.pagina :where(h1, h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+.pagina :where(ul, ol) {
+  list-style: none;
+}
+
+.pagina :where(h1, h2, h3) {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.pagina :where(a) {
+  color: inherit;
+}
+
+.pagina :where(strong) {
+  font-weight: 600;
+}
+
+.pagina :focus-visible {
+  outline-color: var(--cor-inicio-tinta);
+}
+
+.pagina h1 {
+  font-size: clamp(3rem, 6.2vw, 5.25rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+.pagina h2 {
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.pagina h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+/* Faixas: o fundo ocupa a largura toda e o conteúdo se alinha pela mesma lateral. */
+.faixa {
+  padding-inline: max(1.25rem, calc((100% - 72rem) / 2));
+}
+
+.secao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-block: 4rem;
+}
+
+.abertura {
+  gap: 3rem;
+  padding-block: 1.5rem 4rem;
+}
+
+.duasSecoes {
+  row-gap: 4rem;
+}
+
+.faixaClara {
+  background: var(--cor-inicio-superficie);
+}
+
+.faixaPrincipal {
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.faixaPrincipal :focus-visible {
+  outline-color: var(--cor-inicio-sobre-principal);
+}
+
+.faixaEscura {
+  background: var(--cor-inicio-escura);
+  color: var(--cor-inicio-sobre-escura);
+}
+
+.texto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.texto p {
+  max-width: 34rem;
+  text-wrap: pretty;
+}
+
+.lead {
+  font-size: 1.25rem;
+}
+
+.semQuebra {
+  white-space: nowrap;
+}
+
+/* Cabeçalho, rodapé e ações. */
+.pular {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+  padding-inline: 1rem;
+  border-radius: 0.875rem;
+  background: var(--cor-inicio-superficie);
+  color: var(--cor-inicio-tinta);
+  font-weight: 600;
+  transform: translateY(-300%);
+}
+
+.pular:focus {
+  transform: none;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 1rem;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+  color: var(--cor-inicio-tinta);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: normal;
+  text-decoration: none;
+}
+
+.acesso {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.entrar,
+.criarConta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--alvo-minimo);
+  min-height: var(--alvo-minimo);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.entrar:hover {
+  text-decoration: underline;
+}
+
+.criarConta {
+  padding-inline: 1rem;
+  border-radius: 0.875rem;
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+  transition: background-color var(--duracao);
+}
+
+.criarConta:hover {
+  background: var(--cor-inicio-principal-forte);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.75rem;
+  padding-inline: 2rem;
+  border-radius: 1rem;
+  background: var(--cor-inicio-destaque);
+  color: var(--cor-inicio-sobre-destaque);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color var(--duracao);
+}
+
+.botao:hover {
+  background: var(--cor-inicio-destaque-forte);
+  color: var(--cor-inicio-sobre-destaque);
+}
+
+.linkSublinhado {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+}
+
+.rodape,
+.linksDoRodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+.rodape {
+  row-gap: 0.5rem;
+  padding-block: 1.5rem;
+}
+
+/* Ilustrações (§5.1 e §5.2). */
+.moldura {
+  min-width: 0;
+  padding: 0.625rem;
+  border: 0.5rem solid var(--cor-inicio-principal);
+  border-radius: 1.75rem;
+  background: var(--cor-inicio-superficie);
+  color: var(--cor-inicio-tinta);
+}
+
+.tituloIlustracao {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.nomes,
+.grade {
+  --coluna-das-horas: 2.5rem;
+}
+
+.nomes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.75rem 0 0.5rem var(--coluna-das-horas);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.nomes span {
+  padding-inline-start: 0.25rem;
+}
+
+.grade {
+  --hora: 6rem;
+
+  position: relative;
+  height: calc(var(--hora) * 4 + 1.75rem);
+}
+
+.linhaDaHora {
+  position: absolute;
+  top: calc(var(--inicio) * var(--hora));
+  right: 0;
+  left: 0;
+  border-block-start: 1px solid var(--cor-inicio-suave);
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+}
+
+.linhaDaHora span {
+  position: relative;
+  top: 0.25rem;
+}
+
+.bloco {
+  --largura-da-coluna: calc((100% - var(--coluna-das-horas)) / 3);
+
+  position: absolute;
+  top: calc(var(--inicio) * var(--hora) + 3px);
+  left: calc(var(--coluna-das-horas) + var(--largura-da-coluna) * var(--coluna));
+  width: calc(var(--largura-da-coluna) - 0.125rem);
+  height: calc(var(--duracao-horas) * var(--hora) - 5px);
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.75rem;
+  background: var(--cor-inicio-suave);
+  color: var(--cor-inicio-sobre-suave);
+  line-height: 1.2;
+}
+
+.bloco strong,
+.bloco span {
+  display: block;
+}
+
+.bloco strong {
+  font-size: 1rem;
+}
+
+.bloco span {
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+}
+
+.blocoCheio {
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.blocoMarcado {
+  background: var(--cor-inicio-destaque);
+  color: var(--cor-inicio-sobre-destaque);
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-block: 1rem;
+  border-block: 1px solid var(--cor-inicio-suave);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.semana div {
+  padding-block: 0.5rem;
+}
+
+.semana span,
+.semana strong {
+  display: block;
+}
+
+.semana strong {
+  font-size: 1.25rem;
+}
+
+.diaEscolhido {
+  border-radius: 0.75rem;
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.diaSemHorario strong {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.horarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.horarios span {
+  display: grid;
+  place-items: center;
+  min-height: var(--alvo-minimo);
+  border: 1px solid var(--cor-inicio-contorno);
+  border-radius: 0.75rem;
+  font-weight: 500;
+}
+
+.horarios .horarioEscolhido {
+  border-color: var(--cor-inicio-sobre-destaque);
+  background: var(--cor-inicio-destaque);
+  color: var(--cor-inicio-sobre-destaque);
+  font-weight: 600;
+}
+
+/* Listas das seções. */
+.itensDaPagina {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.itensDaPagina li {
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--cor-inicio-suave);
+}
+
+.roteiro {
+  margin-block-start: 1.5rem;
+}
+
+.roteiro li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: 2rem;
+  padding-block-end: 1.5rem;
+}
+
+.roteiro li:last-child {
+  padding-block-end: 0;
+}
+
+/* Trilho e pontos: só decoração. */
+.roteiro li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 0.8125rem;
+  bottom: -0.8125rem;
+  left: 4.5625rem;
+  border-inline-start: 2px solid var(--cor-inicio-suave);
+}
+
+.roteiro li::before {
+  content: '';
+  position: absolute;
+  top: 0.4375rem;
+  left: 4.25rem;
+  z-index: 1;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.roteiro strong,
+.roteiro div span {
+  display: block;
+}
+
+.roteiro strong,
+.horaDoRoteiro {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.horaDoRoteiro {
+  white-space: nowrap;
+}
+
+.pedidos {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 0.75rem;
+}
+
+.pedidos li {
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--cor-inicio-sobre-principal);
+  border-radius: 1.25rem;
+}
+
+.pedidos .pedidoMarcado {
+  border-color: var(--cor-inicio-destaque);
+  background: var(--cor-inicio-destaque);
+  color: var(--cor-inicio-sobre-destaque);
+}
+
+.pedidos strong,
+.pedidos span {
+  display: block;
+}
+
+.pedidos strong {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.equipe li {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  border-block-start: 1px solid var(--cor-inicio-suave);
+}
+
+.amostra {
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--cor-inicio-suave);
+  color: var(--cor-inicio-sobre-suave);
+  line-height: 1.3;
+}
+
+.amostra strong,
+.amostra span {
+  display: block;
+}
+
+/* Listras: textura de horário bloqueado, o único gradiente da página. */
+.amostraBloqueio {
+  border: 1px solid var(--cor-inicio-contorno);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--cor-inicio-fundo) 0 6px,
+    var(--cor-inicio-superficie) 6px 12px
+  );
+  color: var(--cor-inicio-tinta);
+}
+
+.amostraEncaixe {
+  background: var(--cor-inicio-principal);
+  color: var(--cor-inicio-sobre-principal);
+}
+
+.mensagens li {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 1rem;
+}
+
+.mensagens p {
+  max-width: 34rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  background: var(--cor-inicio-superficie);
+  color: var(--cor-inicio-tinta);
+}
+
+.passos {
+  width: 100%;
+  counter-reset: passo;
+}
+
+.passos li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--cor-inicio-suave);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  counter-increment: passo;
+}
+
+.passos li::before {
+  content: counter(passo);
+  color: var(--cor-inicio-realce);
+  font-weight: 600;
+}
+
+.preco {
+  font-size: clamp(3rem, 7vw, 5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.preco span {
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Dúvidas: <details> nativo, com sinal de abrir/fechar em CSS. */
+.duvidas details {
+  border-block-start: 1px solid var(--cor-inicio-suave);
+}
+
+.duvidas details:last-child {
+  border-block-end: 1px solid var(--cor-inicio-suave);
+}
+
+.duvidas summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--alvo-minimo);
+  padding-block: 0.875rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  list-style: none;
+  cursor: pointer;
+}
+
+.duvidas summary::-webkit-details-marker {
+  display: none;
+}
+
+.duvidas summary::after {
+  content: '';
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-inline-end: 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.duvidas details[open] summary::after {
+  transform: translateY(25%) rotate(225deg);
+}
+
+.duvidas p {
+  max-width: 34rem;
+  padding-block-end: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .faixa {
+    padding-inline: max(2.5rem, calc((100% - 72rem) / 2));
+  }
+
+  .cabecalho {
+    padding-block: 1.5rem;
+  }
+
+  .secao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 3.5rem;
+    padding-block: 6rem;
+  }
+
+  .abertura {
+    gap: clamp(2rem, 4.4vw, 3.5rem);
+    padding-block: 2rem 6rem;
+  }
+
+  .noTopo {
+    align-items: start;
+  }
+
+  .invertida > :first-child {
+    order: 2;
+  }
+
+  .moldura {
+    padding: clamp(0.875rem, 1.6vw, 1.5rem);
+    border-width: 0.875rem;
+    border-radius: 2.25rem;
+  }
+
+  .nomes,
+  .grade {
+    --coluna-das-horas: 3rem;
+  }
+
+  .nomes span,
+  .bloco {
+    padding-inline-start: 0.375rem;
+  }
+
+  /* O bloco fica ao lado do texto quando os dois cabem; em colunas estreitas (768 px), acima dele. */
+  .equipe li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .equipe .amostra {
+    flex: 0 1 13rem;
+  }
+
+  .equipe .amostra + div {
+    flex: 1 1 14rem;
+  }
+
+  .mensagens li {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+  }
+}

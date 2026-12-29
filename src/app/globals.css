@@ -36,6 +36,26 @@
   --cor-erro-fundo: #f6e2da;
   --cor-erro-texto: #842a1b;
 
+  /*
+   * Página inicial `/` (D-053), por papel. Só src/app/(inicio)/ usa. Trocar a paleta é trocar só estes
+   * valores; sobre-* é o texto do fundo de mesmo nome.
+   */
+  --cor-inicio-fundo: #eef1fc;
+  --cor-inicio-superficie: #ffffff;
+  --cor-inicio-tinta: #161d42;
+  --cor-inicio-realce: #3a53b8;
+  --cor-inicio-contorno: #4a66d4;
+  --cor-inicio-principal: #4a66d4;
+  --cor-inicio-principal-forte: #3a53b8;
+  --cor-inicio-sobre-principal: #ffffff;
+  --cor-inicio-destaque: #ffe14a;
+  --cor-inicio-destaque-forte: #ffd21f;
+  --cor-inicio-sobre-destaque: #161d42;
+  --cor-inicio-suave: #ccd5f5;
+  --cor-inicio-sobre-suave: #161d42;
+  --cor-inicio-escura: #161d42;
+  --cor-inicio-sobre-escura: #ffffff;
+
   /* Tipografia (--fonte-titulo e --fonte-corpo vêm do next/font, src/app/fontes.ts). */
   --texto-sm: 0.875rem;
   --texto-base: 1rem;

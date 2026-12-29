@@ -139,8 +139,11 @@ describe('CA-13: tokens de cor', () => {
     expect(contraste(cor(frente), cor(fundo))).toBeGreaterThanOrEqual(minimo);
   });
 
-  it('sem rosa genérico: nenhum token com matiz em [290°, 360°) e saturação ≥ 20% (D-9)', () => {
-    for (const [nome, valor] of CORES) {
+  // A `/` fica de fora (D-053): a tinta da paleta alternativa (#3b0f2b) tem matiz de 322°.
+  it('sem rosa genérico no tema interno: nenhum token com matiz em [290°, 360°) e saturação ≥ 20% (D-9)', () => {
+    const internas = CORES.filter(([nome]) => !nome.startsWith('--cor-inicio-'));
+    expect(internas.length).toBeGreaterThanOrEqual(21);
+    for (const [nome, valor] of internas) {
       const { h, s } = hsl(valor);
       expect(h >= 290 && h < 360 && s >= 0.2, `${nome} ${valor} h=${h.toFixed(1)} s=${s.toFixed(2)}`).toBe(
         false,
@@ -152,6 +155,56 @@ describe('CA-13: tokens de cor', () => {
     const fora = SEM_COMENTARIOS.slice(0, ROOT.inicio) + SEM_COMENTARIOS.slice(ROOT.fim + 1);
     expect(fora).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(fora).not.toMatch(/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i);
+  });
+});
+
+describe('D-053 CA-24, R2-CA-2: paletas da página inicial', () => {
+  const PREFIXO = '--cor-inicio-';
+  const ATUAL = Object.fromEntries(
+    CORES.filter(([nome]) => nome.startsWith(PREFIXO)).map(([nome, valor]) => [nome.slice(PREFIXO.length), valor]),
+  );
+  // Só valores de tokens: a página aceita esta paleta sem mudar o CSS (design.md §2).
+  const ALTERNATIVA: Record<string, string> = {
+    fundo: '#fff4ec',
+    superficie: '#ffffff',
+    tinta: '#3b0f2b',
+    realce: '#a63a10',
+    contorno: '#c2481a',
+    principal: '#ff6f3c',
+    'principal-forte': '#ff8a5e',
+    'sobre-principal': '#3b0f2b',
+    destaque: '#ffe14a',
+    'destaque-forte': '#ffd21f',
+    'sobre-destaque': '#3b0f2b',
+    suave: '#ffd3bd',
+    'sobre-suave': '#3b0f2b',
+    escura: '#3b0f2b',
+    'sobre-escura': '#ffffff',
+  };
+  const PARES: [string, string, number][] = [
+    ['tinta', 'fundo', 4.5],
+    ['tinta', 'superficie', 4.5],
+    ['realce', 'fundo', 4.5],
+    ['sobre-principal', 'principal', 4.5],
+    ['sobre-principal', 'principal-forte', 4.5],
+    ['sobre-destaque', 'destaque', 4.5],
+    ['sobre-destaque', 'destaque-forte', 4.5],
+    ['sobre-suave', 'suave', 4.5],
+    ['sobre-escura', 'escura', 4.5],
+    ['contorno', 'superficie', 3],
+  ];
+
+  it('as duas paletas têm os mesmos papéis', () => {
+    expect(Object.keys(ATUAL).sort()).toEqual(Object.keys(ALTERNATIVA).sort());
+  });
+
+  describe.each([
+    ['atual', ATUAL],
+    ['alternativa', ALTERNATIVA],
+  ])('%s', (_nome, paleta) => {
+    it.each(PARES)('%s sobre %s ≥ %d:1', (frente, fundo, minimo) => {
+      expect(contraste(paleta[frente], paleta[fundo])).toBeGreaterThanOrEqual(minimo);
+    });
   });
 });
 
