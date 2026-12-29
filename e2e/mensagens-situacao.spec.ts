@@ -41,30 +41,31 @@ test.describe('detalhe: seção de mensagens (CA-1, CA-2, CA-4, CA-6, CA-13, CA-
   test('falha com data no fuso do salão e tentativas; sem falha, "enviada"; h2 após Serviços', async ({ page }) => {
     await abrir(page, '/dev/agenda?reserva=demo-r1');
     const titulos = await page.getByRole('heading', { level: 2 }).allTextContents();
-    expect(titulos).toEqual(['Serviços', 'Mensagens de WhatsApp']);
+    expect(titulos).toEqual(['Serviços', 'Mensagens para a cliente']);
     const falha = page.locator('li[data-estado="falhou"]');
-    await expect(falha).toContainText('Falha ao enviar confirmação por WhatsApp');
+    await expect(falha).toContainText('Falha ao enviar lembrete por WhatsApp');
     await expect(falha).toContainText('3 tentativas');
     await expect(falha).toContainText('Não foi possível confirmar se a mensagem foi entregue.');
     await expect(falha).toContainText(/Última tentativa: \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/);
     await abrir(page, '/dev/agenda?reserva=demo-r2');
-    await expect(page.getByText('Confirmação enviada')).toBeVisible();
+    await expect(page.getByText('Lembrete enviado por WhatsApp')).toBeVisible();
     await expect(page.locator('li[data-estado="falhou"]')).toHaveCount(0);
   });
 
   test('vitrine tipo × estado: rótulos com concordância e motivos', async ({ page }) => {
     await abrir(page, '/dev/mensagens-reserva');
-    await expect(page.locator('li[data-estado]')).toHaveCount(35);
+    await expect(page.locator('li[data-estado]')).toHaveCount(37);
     for (const t of [
-      'Confirmação enviada',
-      'Cancelamento enviado',
-      'Remarcação 1 sendo enviada',
-      'Cancelamento sendo enviado',
+      'Confirmação enviada por WhatsApp',
+      'Cancelamento enviado por e-mail',
+      'Remarcação 1 sendo enviada por e-mail',
+      'Cancelamento sendo enviado por e-mail',
       'Convite de avaliação não enviado',
       'Convite de avaliação substituído por alteração posterior',
-      'Falha ao enviar convite de avaliação por WhatsApp',
+      'Falha ao enviar convite de avaliação por e-mail',
       'Link de avaliação indisponível.',
-      'Lembrete enviado',
+      'Lembrete enviado por WhatsApp',
+      'A cliente não tem e-mail cadastrado. Avise por telefone.',
       'Falha ao enviar lembrete por WhatsApp',
       'A cliente ainda não autorizou lembretes.',
       'A cliente não autorizou receber mensagens.',
@@ -73,7 +74,7 @@ test.describe('detalhe: seção de mensagens (CA-1, CA-2, CA-4, CA-6, CA-13, CA-
     }
     await expect(page.getByText('Última tentativa: 22/11/2026 23:35').first()).toBeVisible();
     await abrir(page, '/dev/mensagens-reserva?vista=vazia');
-    await expect(page.getByText('Nenhuma mensagem de WhatsApp para esta reserva.')).toBeVisible();
+    await expect(page.getByText('Nenhuma mensagem para a cliente nesta reserva.')).toBeVisible();
   });
 
   test('só a falha tem fundo de erro e ícone; o texto, não a cor, diz o estado', async ({ page }) => {

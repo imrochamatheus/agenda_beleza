@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODELOS_WHATSAPP, validarEnvioModelo } from '@/server/integrations/whatsapp/port';
 import { criarWhatsAppReal } from '@/server/integrations/whatsapp/real';
 import { criarWhatsAppSimulado } from '@/server/integrations/whatsapp/simulado';
+import type { TipoMensagem } from '@/server/mensagens/tipos';
 
 import { conectar, telefoneNovo } from '../../support/sql';
 
@@ -18,46 +19,43 @@ afterAll(async () => {
   await c.end();
 });
 
-describe('CA-23: MODELOS_WHATSAPP é o enum tipo_mensagem do banco', () => {
-  it('mesmos valores, na mesma ordem do enum', async () => {
+describe('CA-23 (D-056): MODELOS_WHATSAPP é um subconjunto do enum tipo_mensagem', () => {
+  it('só o lembrete é modelo; os outros tipos do enum são os do código e saem por e-mail', async () => {
     const r = await c.query<{ v: string }>(
       "SELECT e.enumlabel AS v FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'tipo_mensagem' ORDER BY e.enumsortorder",
     );
-    expect(r.rows.map((x) => x.v)).toEqual([...MODELOS_WHATSAPP]);
-    expect(MODELOS_WHATSAPP).toContain('convite_avaliacao');
-    expect(MODELOS_WHATSAPP).toContain('lembrete');
+    const TIPOS: Record<TipoMensagem, true> = { confirmacao: true, remarcacao: true, cancelamento: true, convite_avaliacao: true, lembrete: true };
+    expect(r.rows.map((x) => x.v).sort()).toEqual(Object.keys(TIPOS).sort());
+    expect([...MODELOS_WHATSAPP]).toEqual(['lembrete']);
   });
 
-  it('validarEnvioModelo aceita o 4º modelo e o simulado o envia e registra', async () => {
-    const envio = { destinatarioE164: telefoneNovo(), modelo: 'convite_avaliacao' as const, parametros: { salao: 'S', link: 'https://x.test/a' }, chaveIdempotencia: `r:convite_avaliacao:0:${Date.now()}` };
+  const parametros = { salao: 'S', data: '10/03/2031', itens: '09:00 Corte com Ana', contato: '(71) 99999-0000' };
+
+  it('validarEnvioModelo aceita o lembrete com contato e o simulado o envia e registra; modelo aposentado é recusado', async () => {
+    const envio = { destinatarioE164: telefoneNovo(), modelo: 'lembrete' as const, parametros, chaveIdempotencia: `r:lembrete:0:${Date.now()}` };
     expect(validarEnvioModelo(envio)).toBeNull();
+    expect(validarEnvioModelo({ ...envio, modelo: 'convite_avaliacao' as never })).not.toBeNull();
     const sim = criarWhatsAppSimulado();
     const r = await sim.enviarModelo(envio);
     expect(r.provedorMensagemId).toMatch(/^wamid\.SIM\./);
     const [chamada] = await sim.listarChamadas({ chaveIdempotencia: envio.chaveIdempotencia });
-    expect(chamada).toMatchObject({ modelo: 'convite_avaliacao', resultado: 'sucesso' });
+    expect(chamada).toMatchObject({ modelo: 'lembrete', resultado: 'sucesso', parametros });
   });
 
-  it('o adaptador real (D-047) envia o 4º modelo com [salao, link] e o nome configurado', async () => {
+  it('o adaptador real (D-047) envia [salao, data, itens, contato] com o nome configurado', async () => {
     let corpo: { template: { name: string; components: { parameters: { text: string }[] }[] } } | undefined;
     const fetchImpl = (async (_url: string, init: RequestInit) => {
       corpo = JSON.parse(String(init.body));
       return new Response(JSON.stringify({ messages: [{ id: 'wamid.X' }] }), { status: 200 });
     }) as unknown as typeof fetch;
     const real = criarWhatsAppReal(
-      {
-        accessToken: 't',
-        phoneNumberId: '1',
-        versaoApi: 'v25.0',
-        idioma: 'pt_BR',
-        modelos: { confirmacao: 'a', remarcacao: 'b', cancelamento: 'c', convite_avaliacao: 'agenda_convite', lembrete: 'd' },
-      },
+      { accessToken: 't', phoneNumberId: '1', versaoApi: 'v25.0', idioma: 'pt_BR', modelos: { lembrete: 'agenda_lembrete' } },
       { fetchImpl },
     );
-    const r = await real.enviarModelo({ destinatarioE164: telefoneNovo(), modelo: 'convite_avaliacao', parametros: { salao: 'S', link: 'https://x.test/a' }, chaveIdempotencia: 'k' });
+    const r = await real.enviarModelo({ destinatarioE164: telefoneNovo(), modelo: 'lembrete', parametros, chaveIdempotencia: 'k' });
     expect(r).toEqual({ provedorMensagemId: 'wamid.X' });
-    expect(corpo?.template.name).toBe('agenda_convite');
-    expect(corpo?.template.components[0].parameters.map((p) => p.text)).toEqual(['S', 'https://x.test/a']);
+    expect(corpo?.template.name).toBe('agenda_lembrete');
+    expect(corpo?.template.components[0].parameters.map((p) => p.text)).toEqual(Object.values(parametros));
   });
 });
 
@@ -73,8 +71,8 @@ describe('CA-24: a reconciliação usa o índice parcial (consultas com literais
       )
     ).rows[0].id;
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado, atualizado_em)
-       SELECT $1, $2, 'remarcacao', g,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, atualizado_em)
+       SELECT $1, $2, 'remarcacao', 'email', g,
               CASE WHEN g % 100 = 0 THEN 'pendente' WHEN g % 100 = 1 THEN 'enviando' ELSE 'enviada' END::estado_mensagem,
               now() - make_interval(secs => g)
          FROM generate_series(1, 6000) g`,

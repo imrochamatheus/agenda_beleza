@@ -7,16 +7,12 @@ import type { EnvioModelo, ModeloWhatsApp } from './port';
 // CONFIRMADO (README, "Pendente de validação na Meta") e é trocável aqui sem tocar o resto.
 
 /**
- * Ordem fixa dos parâmetros posicionais de cada modelo (RN-7). D-050 RN-27: a confirmação é consolidada
- * por reserva (`salao`, `data`, `itens` = "09:00 Escova com Ana; 10:00 …"); exige o modelo novo aprovado
- * na Meta (docs/whatsapp-templates.md). Com o modelo antigo a Meta recusa (parametros_invalidos, R-3).
+ * Ordem fixa dos parâmetros posicionais do modelo (RN-7). Só o lembrete vai por WhatsApp (D-056 C-1, C-7);
+ * `itens` = "09:00 Escova com Ana; 10:00 …". O modelo aprovado na Meta precisa ter estas quatro variáveis,
+ * nesta ordem (docs/whatsapp-templates.md); senão ela recusa (parametros_invalidos).
  */
 export const ORDEM_PARAMETROS: Readonly<Record<ModeloWhatsApp, readonly string[]>> = {
-  confirmacao: ['salao', 'data', 'itens'],
-  remarcacao: ['salao', 'servicos', 'profissional', 'data', 'horario'],
-  cancelamento: ['salao', 'servicos', 'data', 'horario'],
-  convite_avaliacao: ['salao', 'link'],
-  lembrete: ['salao', 'data', 'itens'],
+  lembrete: ['salao', 'data', 'itens', 'contato'],
 };
 
 /** NÃO CONFIRMADO oficialmente (nenhuma fonte): teto defensivo por parâmetro, em code points. */

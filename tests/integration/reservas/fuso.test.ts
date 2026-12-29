@@ -18,14 +18,13 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const DIA_TODO: [string, string][] = [['00:00', '24:00']];
 
 describe('CA-22: data local do salão e gravação em UTC', () => {
   it('São Paulo: 23:30 e 00:00 locais caem em dias UTC diferentes e são aceitas', async () => {
     const c = await criarCenarioReserva({ jornada: DIA_TODO });
-    const noite = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '23:30'))), { enfileirar });
-    const madrugada = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp({ ano: 2026, mes: 12, dia: 2 }, '00:00'))), { enfileirar });
+    const noite = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '23:30'))));
+    const madrugada = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp({ ano: 2026, mes: 12, dia: 2 }, '00:00'))));
     expect(noite.resultado).toBe('criada');
     expect(madrugada.resultado).toBe('criada');
     const linhas = await obterPrisma().reserva.findMany({ where: { salaoId: c.s.salaoId }, orderBy: { inicio: 'asc' } });
@@ -36,16 +35,16 @@ describe('CA-22: data local do salão e gravação em UTC', () => {
   it('outro fuso (Manaus, UTC−4): a data local usada é a do salão', async () => {
     const c = await criarCenarioReserva({ fuso: 'America/Manaus', jornada: DIA_TODO });
     // 23:30 local de 01/12 = 03:30Z de 02/12.
-    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, new Date('2026-12-02T03:30:00Z'))), { enfileirar });
+    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, new Date('2026-12-02T03:30:00Z'))));
     expect(r.resultado).toBe('criada');
     // 00:00 local de 02/12 = 04:00Z.
-    const r2 = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, new Date('2026-12-02T04:00:00Z'))), { enfileirar });
+    const r2 = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, new Date('2026-12-02T04:00:00Z'))));
     expect(r2.resultado).toBe('criada');
   });
 
   it('reserva que cruza a meia-noite local só é aceita se a jornada permitir (jornada não cruza)', async () => {
     const c = await criarCenarioReserva({ jornada: DIA_TODO });
-    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '23:45'))), { enfileirar });
+    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '23:45'))));
     expect(r).toEqual(revalidacao());
   });
 
@@ -63,7 +62,7 @@ describe('CA-22: data local do salão e gravação em UTC', () => {
     let aceitas = 0;
     for (let m = 0; m <= 5 * 60; m += 15) {
       const inicio = new Date(base + m * 60_000);
-      const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, inicio), agora }), { enfileirar });
+      const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, inicio), agora }));
       expect(r.resultado === 'criada', inicio.toISOString()).toBe(oferecidos.has(inicio.getTime()));
       if (r.resultado === 'criada') {
         aceitas += 1;
@@ -82,7 +81,6 @@ describe('D-050 RN-3 no fuso do salão: a data única é a local, não a UTC', (
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { itens: [item(c, sp(DIA, '20:00')), item(c, sp(DIA, '23:00'), { servicoId: c.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
@@ -94,7 +92,6 @@ describe('D-050 RN-3 no fuso do salão: a data única é a local, não a UTC', (
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { itens: [item(c, new Date('2026-12-01T21:00:00Z')), item(c, new Date('2026-12-02T03:00:00Z'), { servicoId: c.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
   });

@@ -15,6 +15,7 @@ const msg = (o: Partial<MensagemAdminDTO> = {}): MensagemAdminDTO => ({
   salaoId: 's-1',
   salaoNome: 'Studio Aurora',
   tipo: 'confirmacao',
+  canal: 'whatsapp',
   revisao: 0,
   estado: 'enviada',
   erroCodigo: null,
@@ -83,6 +84,16 @@ describe('TelaDeMensagens (D-045)', () => {
     expect(hidden).toEqual([['mensagemId', 'id-9'], ['estado', 'falhou'], ['salao', 's-1'], ['pagina', '2']]);
     expect(within(bloco).getByRole('link', { name: 'Cancelar' }).getAttribute('href')).toBe('/admin/mensagens?estado=falhou&salao=s-1&pagina=2');
     expect(JSON.stringify(container.innerHTML)).not.toMatch(/\+55\d{10}/);
+  });
+
+  it('D-056 CB-18: mostra o canal e o e-mail mascarado, na lista e na confirmação', () => {
+    const m = msg({ id: 'id-9', tipo: 'remarcacao', canal: 'email', estado: 'falhou', paraMascarado: 'a***@exemplo.test' });
+    tela({ lista: lista([m, msg()]), confirmacao: { mensagem: m } });
+    const bloco = document.getElementById('confirmar')!;
+    expect(within(bloco).getByText(/Será enviada uma nova mensagem por e-mail/)).toBeTruthy();
+    expect(within(bloco).getByText('a***@exemplo.test')).toBeTruthy();
+    expect(screen.getByText('Por e-mail')).toBeTruthy();
+    expect(screen.getByText('Por WhatsApp')).toBeTruthy();
   });
 
   it('confirmação indisponível: aviso e nenhum botão', () => {

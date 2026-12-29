@@ -33,7 +33,7 @@ beforeAll(async () => {
       [salao, cli, serv, prof, AGORA],
     );
   }
-  await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado) SELECT salao_id, id, 'confirmacao', 0, 'enviada' FROM reserva");
+  await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado) SELECT salao_id, id, 'confirmacao', 'whatsapp', 0, 'enviada' FROM reserva");
   await c.query('ANALYZE');
 }, 120_000);
 afterAll(async () => {

@@ -7,7 +7,7 @@ import { repos } from '@/server/repos';
 import { obterPrisma } from '@/server/repos/db';
 import { emTransacao } from '@/server/repos/transacao';
 
-import { criarCenarioMensagem, criarMensagem, lerMensagem, mensagensDaReservaDireto, mudarReserva } from '../../support/mensagens';
+import { chamadasDaChave, criarCenarioMensagem, criarMensagem, emailsPara, lerMensagem, mensagensDaReservaDireto, mudarReserva } from '../../support/mensagens';
 import { telefoneNovo } from '../../support/sql';
 
 import { criarPipeline, ctxDo, esperarMensagem, registrar } from './apoio';
@@ -21,7 +21,7 @@ const MIN = 60_000;
 const ctxJob = (): ContextoJob => ({ id: 'j', fila: 'reconciliar-mensagens', tentativa: 1, tentativasMaximas: 5, agendadoPara: new Date(), sinal: new AbortController().signal, log: () => {} });
 
 beforeAll(async () => {
-  p = await criarPipeline();
+  p = await criarPipeline({ gerarLink: async () => 'https://app.exemplo.test/avaliar/x' });
 }, 60_000);
 afterAll(async () => {
   await p?.encerrar();
@@ -48,6 +48,7 @@ describe('CA-25: registros concorrentes', () => {
     for (let rev = 0; rev < 3; rev++) {
       await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 100 + rev });
     }
+    // linha anterior à D-056: segue vigente até o envio a encerrar
     const conf = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'confirmacao', revisao: 0 });
     const resultados = await Promise.allSettled(
       Array.from({ length: 12 }, (_, i) => {
@@ -55,7 +56,7 @@ describe('CA-25: registros concorrentes', () => {
         return emTransacao(async (r) => {
           const { criada } = await r.mensagens.inserir(
             ctxDo(s),
-            { reservaId: s.reservaId, tipo: 'remarcacao', revisao, estado: 'pendente', erroCodigo: null, destinatarioE164: s.telefone },
+            { reservaId: s.reservaId, tipo: 'remarcacao', revisao, estado: 'pendente', erroCodigo: null, canal: 'email', destinatario: s.email },
             new Date(),
           );
           await r.mensagens.substituirNaoVigentes(ctxDo(s), s.reservaId, new Date());
@@ -77,7 +78,7 @@ describe('CA-25: registros concorrentes', () => {
 
   it('registrar × edição de telefone × upsert da mesma cliente × reenviar × reconciliação, todos juntos', async () => {
     const s = await criarCenarioMensagem({ revisao: 2 });
-    const falhou = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 2, estado: 'falhou', destinatarioE164: s.telefone, atualizadoEm: new Date(Date.now() - 10 * MIN) });
+    const falhou = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 2, estado: 'falhou', destinatarioEmail: s.email, atualizadoEm: new Date(Date.now() - 10 * MIN) });
     await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, estado: 'enviando', atualizadoEm: new Date(Date.now() - 10 * MIN), tentativas: [{ resultado: null }] });
     const db = obterPrisma();
     const novoTelefone = telefoneNovo();
@@ -85,7 +86,7 @@ describe('CA-25: registros concorrentes', () => {
     for (let i = 0; i < 6; i++) {
       acoes.push(registrar(s, 'remarcacao'));
       acoes.push(registrar(s, 'cancelamento'));
-      acoes.push(registrar(s, 'confirmacao'));
+      acoes.push(registrar(s, 'lembrete', new Date(), { revisao: 2 }));
     }
     // edição de telefone: UPDATE da coluna de chave (toma FOR UPDATE da linha), em transação curta
     acoes.push(db.$transaction(async (tx) => tx.$executeRaw`UPDATE cliente SET telefone_e164 = ${novoTelefone} WHERE id = ${s.clienteId}::uuid`));
@@ -104,13 +105,15 @@ describe('CA-25: registros concorrentes', () => {
     await esperarMensagem(falhou, 'enviada');
   }, 40_000);
 
-  it('dois reenvios da mesma falhou: exatamente um reenfileira, o outro é recusado', async () => {
-    const s = await criarCenarioMensagem();
-    const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, estado: 'falhou', destinatarioE164: s.telefone });
+  it.each(['lembrete', 'convite_avaliacao'] as const)('dois reenvios da mesma falhou (%s): exatamente um reenfileira, o outro é recusado', async (tipo) => {
+    const convite = tipo === 'convite_avaliacao';
+    const s = await criarCenarioMensagem(convite ? { status: 'concluido', consentimentoConvite: true } : {});
+    const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo, estado: 'falhou' });
     const rs = await Promise.all([1, 2, 3, 4].map(() => reenviarMensagem(ctxDo(s), id, new Date(), { enfileirar: p.enfileirar })));
     expect(rs.filter((r) => r.resultado === 'reenfileirada')).toHaveLength(1);
     expect(rs.filter((r) => r.resultado === 'recusada' && r.motivo === 'nao_falhou')).toHaveLength(3);
     await esperarMensagem(id, 'enviada');
-    expect((await lerMensagem(id)).estado).toBe('enviada');
+    expect(await emailsPara(s.email)).toHaveLength(convite ? 1 : 0);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toHaveLength(convite ? 0 : 1);
   }, 40_000);
 });

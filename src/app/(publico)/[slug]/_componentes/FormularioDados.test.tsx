@@ -108,7 +108,7 @@ describe('FormularioDados (CA-7, CA-8, CA-10)', () => {
     ]);
     expect(container.textContent).toMatch(/TotalR\$\s130,00/);
     expect(container.textContent).toContain('2 serviços');
-    expect(container.textContent).toContain('Você receberá a confirmação por WhatsApp, com todos os horários.');
+    expect(container.textContent).toContain('Anote os horários. Para reservas marcadas com antecedência, enviamos um lembrete por WhatsApp ou e-mail.');
     // Intervalo de 10:00 a 15:00 (≥ 30 min): lembrete de chegar antes de cada horário (ND-4).
     expect(container.textContent).toContain('chegue alguns minutos antes de cada horário');
     expect(container.textContent).not.toMatch(/Duração/);
@@ -190,7 +190,7 @@ describe('FormularioDados: reescolha por item (CA-10, web-design §5.6)', () => 
 
     // Dados preservados; reenvio leva os itens mantidos, o novo horário e o índice reaberto.
     expect((screen.getByRole('textbox', { name: /Nome/ }) as HTMLInputElement).value).toBe('Maria');
-    expect((screen.getByRole('checkbox', { name: /mensagens da minha reserva/ }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('checkbox', { name: /lembrete do meu horário/ }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(radios[1]);
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar reserva' }));
     await waitFor(() => expect(acao).toHaveBeenCalledTimes(2));

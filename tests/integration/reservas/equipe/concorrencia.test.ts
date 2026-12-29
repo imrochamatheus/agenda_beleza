@@ -9,7 +9,7 @@ import { obterPrisma } from '@/server/repos/db';
 import { conferirDerivados, contarLinhas, criarCenarioReserva, entradaReserva, sp, DIA } from '../../../support/reservas';
 import { telefoneNovo } from '../../../support/sql';
 
-import { AGORA, comTresProfissionais, enfileirar, entradaEquipe, linha, umaLinha } from './apoio';
+import { AGORA, comTresProfissionais, entradaEquipe, linha, umaLinha } from './apoio';
 
 // D-029 CA-14: encaixes sobrepostos em paralelo para a mesma profissional. A trava do profissional
 // serializa e a exclusion constraint decide; nenhum 5xx nem impasse (40P01).
@@ -31,7 +31,6 @@ describe('CA-14: 10 encaixes paralelos na mesma profissional', () => {
           c.ctxEquipe,
           entradaEquipe(c, { ...umaLinha(c, i % 2 === 0 ? '19:00' : '19:15'), confirmarEncaixe: true, chaveRequisicao: randomUUID() }),
           AGORA,
-          { enfileirar },
         ),
       ),
     );
@@ -45,7 +44,7 @@ describe('CA-14: 10 encaixes paralelos na mesma profissional', () => {
       itens: antes.itens + 1,
       cliente: antes.cliente + 1,
       consentimento: antes.consentimento + 1,
-      mensagem: antes.mensagem + 1,
+      mensagem: antes.mensagem,
     });
     const itens = await obterPrisma().reservaItem.findMany({ where: { salaoId: c.s.salaoId } });
     expect(itens.filter((i) => i.encaixe)).toHaveLength(1);
@@ -54,11 +53,10 @@ describe('CA-14: 10 encaixes paralelos na mesma profissional', () => {
 
   it('encaixe da equipe × reserva pública no mesmo horário: só uma vence', async () => {
     const c = await criarCenarioReserva();
-    const equipe = criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00')), AGORA, { enfileirar });
+    const equipe = criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, umaLinha(c, '10:00')), AGORA);
     const publica = criarReserva(
       c.ctxSistema,
       entradaReserva(c, { itens: [{ servicoId: c.A, profissionalId: c.ana, inicio: sp(DIA, '10:00') }], cliente: { nome: 'Pública', telefone: telefoneNovo() }, chaveRequisicao: randomUUID() }),
-      { enfileirar },
     );
     const rs = await Promise.all([equipe, publica]);
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
@@ -71,7 +69,7 @@ describe('CA-14: 10 encaixes paralelos na mesma profissional', () => {
     const telefone = telefoneNovo();
     const rs = await Promise.all(
       Array.from({ length: 10 }, () =>
-        criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { chaveRequisicao, telefone }), AGORA, { enfileirar }),
+        criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { chaveRequisicao, telefone }), AGORA),
       ),
     );
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
@@ -99,7 +97,6 @@ describe('D-050 CA-23 × concorrência: 10 reservas de 3 itens em 3 profissionai
             chaveRequisicao: randomUUID(),
           }),
           AGORA,
-          { enfileirar },
         );
       }),
     );
@@ -111,7 +108,7 @@ describe('D-050 CA-23 × concorrência: 10 reservas de 3 itens em 3 profissionai
       itens: antes.itens + 3,
       cliente: antes.cliente + 1,
       consentimento: antes.consentimento + 1,
-      mensagem: antes.mensagem + 1,
+      mensagem: antes.mensagem,
     });
     await conferirDerivados({ salaoId: c.s.salaoId });
   });

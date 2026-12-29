@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { vi } from 'vitest';
 
+import { VERSAO_TERMOS } from '@/config/termos';
 import type { Finalidade } from '@/config/termos';
 import { obterPrisma } from '@/server/repos/db';
 import { repoSimWhatsApp } from '@/server/repos/sim-whatsapp';
@@ -10,10 +11,11 @@ import type { LinhaChamada } from '@/server/repos/sim-whatsapp';
 import { instanteFuturo } from './factories';
 import { slugNovo, telefoneNovo } from './sql';
 
-// Fábricas e leituras dos testes das mensagens de WhatsApp (D-024 T-6). Tudo via Prisma, na base do
+// Fábricas e leituras dos testes das mensagens da reserva (D-024 T-6). Tudo via Prisma, na base do
 // worker do Vitest (obterPrisma() usa a DATABASE_URL do setup-arquivo). Cada chamada gera dados novos.
 
 export type TipoMsg = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao' | 'lembrete';
+export type CanalMsg = 'whatsapp' | 'email';
 export type EstadoMsg =
   | 'pendente'
   | 'enviando'
@@ -34,6 +36,7 @@ export type CenarioMensagem = {
   clienteId: string;
   clienteNome: string;
   telefone: string;
+  email: string | null;
   reservaId: string;
   inicio: Date;
 };
@@ -46,7 +49,7 @@ export type OpcoesCenario = {
   inicio?: Date;
   /** Consentimento de `mensagens_reserva` (padrão true). */
   consentimentoMensagens?: boolean;
-  /** Versão dos aceites (padrão 'versao-de-teste', que não vale para o lembrete: D-056 F-5). */
+  /** Versão dos aceites (padrão: a vigente, que vale para o lembrete: D-056 F-5). */
   versaoTermos?: string;
   /** `atualizado_em` dos itens (D-056 L-5). Padrão: relógio do banco. */
   itensAtualizadosEm?: Date;
@@ -58,6 +61,8 @@ export type OpcoesCenario = {
   profissionalNome?: string;
   /** Telefone da cliente (padrão: novo). Dois salões podem ter clientes com o mesmo número. */
   telefone?: string;
+  /** E-mail da cliente (padrão: `cliente-<sufixo>@exemplo.test`); `null` = sem e-mail (D-056 C-3). */
+  email?: string | null;
 };
 
 const SERVICOS_PADRAO = ['Corte', 'Escova'];
@@ -81,12 +86,13 @@ export async function criarCenarioMensagem(o: OpcoesCenario = {}): Promise<Cenar
   }
 
   const telefone = o.telefone ?? telefoneNovo();
+  const email = o.email === undefined ? `cliente-${sufixo}@exemplo.test` : o.email;
   const anonimizada = o.anonimizada === true;
   const clienteNome = `Cliente ${sufixo}`;
   const cliente = await db.cliente.create({
     data: anonimizada
-      ? { salaoId, nome: null, telefoneE164: null, anonimizadaEm: new Date() }
-      : { salaoId, nome: clienteNome, telefoneE164: telefone },
+      ? { salaoId, nome: null, telefoneE164: null, email: null, anonimizadaEm: new Date() }
+      : { salaoId, nome: clienteNome, telefoneE164: telefone, email },
     select: { id: true },
   });
   await registrarConsentimento(salaoId, cliente.id, 'mensagens_reserva', o.consentimentoMensagens ?? true, o.versaoTermos);
@@ -107,6 +113,7 @@ export async function criarCenarioMensagem(o: OpcoesCenario = {}): Promise<Cenar
     clienteId: cliente.id,
     clienteNome,
     telefone,
+    email,
     reservaId,
     inicio,
   };
@@ -117,7 +124,7 @@ export async function registrarConsentimento(
   clienteId: string,
   finalidade: Finalidade,
   vale: boolean,
-  versaoTermos = 'versao-de-teste',
+  versaoTermos: string = VERSAO_TERMOS,
 ): Promise<void> {
   if (!vale) return;
   await obterPrisma().consentimento.create({
@@ -204,11 +211,11 @@ export async function mudarReserva(
   ]);
 }
 
-/** Anonimiza a cliente (nome e telefone nulos), como a E5.2 fará. */
+/** Anonimiza a cliente (nome, telefone e e-mail nulos), como a E5.2 fará. */
 export async function anonimizarCliente(clienteId: string): Promise<void> {
   await obterPrisma().cliente.update({
     where: { id: clienteId },
-    data: { nome: null, telefoneE164: null, anonimizadaEm: new Date() },
+    data: { nome: null, telefoneE164: null, email: null, anonimizadaEm: new Date() },
   });
 }
 
@@ -216,10 +223,13 @@ export type NovaMensagemDeTeste = {
   salaoId: string;
   reservaId: string;
   tipo?: TipoMsg;
+  /** Padrão: o de hoje para o tipo (`whatsapp` em `confirmacao`, que só existe como linha antiga). */
+  canal?: CanalMsg;
   revisao?: number;
   estado?: EstadoMsg;
   erroCodigo?: string | null;
   destinatarioE164?: string | null;
+  destinatarioEmail?: string | null;
   enviadaEm?: Date | null;
   provedorMensagemId?: string | null;
   atualizadoEm?: Date;
@@ -230,16 +240,19 @@ export type NovaMensagemDeTeste = {
 /** Linha de `mensagem` em qualquer estado, com tentativas opcionais. */
 export async function criarMensagem(n: NovaMensagemDeTeste): Promise<string> {
   const db = obterPrisma();
+  const tipo = n.tipo ?? 'lembrete';
   const atualizadoEm = n.atualizadoEm ?? new Date();
   const m = await db.mensagem.create({
     data: {
       salaoId: n.salaoId,
       reservaId: n.reservaId,
-      tipo: n.tipo ?? 'confirmacao',
+      tipo,
+      canal: n.canal ?? (tipo === 'lembrete' || tipo === 'confirmacao' ? 'whatsapp' : 'email'),
       revisao: n.revisao ?? 0,
       estado: n.estado ?? 'pendente',
       erroCodigo: n.erroCodigo ?? null,
       destinatarioE164: n.destinatarioE164 ?? null,
+      destinatarioEmail: n.destinatarioEmail ?? null,
       enviadaEm: n.enviadaEm ?? null,
       provedorMensagemId: n.provedorMensagemId ?? null,
       criadoEm: atualizadoEm,
@@ -268,9 +281,11 @@ export type MensagemLida = {
   salaoId: string;
   reservaId: string;
   tipo: TipoMsg;
+  canal: CanalMsg;
   revisao: number;
   estado: EstadoMsg;
   destinatarioE164: string | null;
+  destinatarioEmail: string | null;
   parametros: unknown;
   provedorMensagemId: string | null;
   erroCodigo: string | null;
@@ -294,6 +309,12 @@ export async function lerTentativas(mensagemId: string) {
 /** Chamadas registradas pelo WhatsApp simulado para a chave (`reserva:tipo:revisao`). */
 export async function chamadasDaChave(chave: string): Promise<LinhaChamada[]> {
   return repoSimWhatsApp().listarChamadas({ chaveIdempotencia: chave });
+}
+
+/** E-mails gravados pelo simulado para o endereço, do mais antigo ao mais novo. */
+export async function emailsPara(destinatario: string | null) {
+  if (destinatario === null) return [];
+  return obterPrisma().emailLog.findMany({ where: { destinatario }, orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }] });
 }
 
 /** Linhas de cada tabela, para provar que o envio não as altera (CA-3, CA-27). */

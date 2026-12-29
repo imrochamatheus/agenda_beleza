@@ -65,7 +65,7 @@ export interface Repos {
   disponibilidade: RepoDisponibilidade;
   /** Convites de profissional por e-mail (D-039). */
   convites: RepoConvite;
-  /** Mensagens de WhatsApp do salão (D-024): registro, substituição, reenvio e leitura. */
+  /** Mensagens da reserva (D-024): registro, substituição, reenvio e leitura. */
   mensagens: RepoMensagem;
   /** Leituras da agenda da equipe (D-028), somente leitura. */
   agenda: RepoAgenda;

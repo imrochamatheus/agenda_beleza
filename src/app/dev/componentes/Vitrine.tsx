@@ -253,7 +253,7 @@ export function Vitrine() {
         <h2 id="secao-alertas">Alertas</h2>
         <Alert variante="info">Os horários são mostrados no fuso do salão.</Alert>
         <Alert variante="sucesso" titulo="Reserva confirmada">
-          A cliente vai receber a confirmação.
+          O horário será marcado na agenda.
         </Alert>
         <Alert variante="aviso" titulo="Assinatura em atraso">
           Regularize o pagamento para não suspender o salão.
@@ -390,7 +390,7 @@ export function Vitrine() {
         <ConfirmDialog
           aberto={dialogo === 'simples'}
           titulo="Confirmar a reserva?"
-          descricao="A cliente vai receber a confirmação."
+          descricao="O horário será marcado na agenda."
           rotuloConfirmar="Confirmar"
           onConfirmar={confirmar}
           onCancelar={cancelar}

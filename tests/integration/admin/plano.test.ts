@@ -27,8 +27,8 @@ beforeAll(async () => {
   for (let i = 0; i < 3; i++) cen.push(await criarCenarioMensagem());
   for (const s of cen) {
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado, destinatario_e164, criado_em, atualizado_em)
-       SELECT $1, $2, t.tipo, g,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, destinatario_e164, criado_em, atualizado_em)
+       SELECT $1, $2, t.tipo, 'whatsapp', g,
               (ARRAY['enviada','enviada','enviada','pendente','falhou','nao_enviada','substituida'])[1 + (g % 7)]::estado_mensagem,
               $3, now() - ((g * 4 + t.ord) * interval '7 seconds'), now()
          FROM unnest(ARRAY['confirmacao','remarcacao','cancelamento','convite_avaliacao']::tipo_mensagem[]) WITH ORDINALITY t(tipo, ord)

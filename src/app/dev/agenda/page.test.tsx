@@ -70,7 +70,7 @@ describe('página /dev/agenda', () => {
     await renderizar({ reserva: 'demo-r9' });
     const itens = screen.getByRole('list', { name: 'Serviços da reserva' }).querySelectorAll('li');
     expect(Array.from(itens).map((li) => li.id)).toEqual(['item-demo-r9-i1', 'item-demo-r9-i2', 'item-demo-r9-i3']);
-    expect(screen.getByText(/Falha ao enviar confirmação/)).toBeTruthy();
+    expect(screen.getByText(/Falha ao enviar lembrete/)).toBeTruthy();
   });
 
   it('vistaDemonstracao com profissional desconhecido devolve null', () => {

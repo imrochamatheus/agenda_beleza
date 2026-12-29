@@ -39,12 +39,12 @@ async function plano(sql: string): Promise<string> {
 
 describe('CA-23: enum tipo_mensagem', () => {
   it('aceita convite_avaliacao, uma vez por (reserva, tipo, revisão)', async () => {
-    await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'convite_avaliacao', 0)", [
+    await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'convite_avaliacao', 'whatsapp', 0)", [
       salaoId,
       reservaId,
     ]);
     const erro = await erroSql(
-      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'convite_avaliacao', 0)", [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'convite_avaliacao', 'whatsapp', 0)", [
         salaoId,
         reservaId,
       ]),
@@ -54,7 +54,7 @@ describe('CA-23: enum tipo_mensagem', () => {
 
   it('recusa tipo desconhecido', async () => {
     const erro = await erroSql(
-      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'promocao', 0)", [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'promocao', 'whatsapp', 0)", [
         salaoId,
         reservaId,
       ]),
@@ -66,13 +66,13 @@ describe('CA-23: enum tipo_mensagem', () => {
 describe('mensagem_revisao_chk', () => {
   it('recusa revisão negativa e aceita zero', async () => {
     const erro = await erroSql(
-      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'cancelamento', -1)", [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'cancelamento', 'whatsapp', -1)", [
         salaoId,
         reservaId,
       ]),
     );
     expect(erro).toEqual({ code: '23514', constraint: 'mensagem_revisao_chk' });
-    await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao) VALUES ($1, $2, 'cancelamento', 0)", [
+    await c.query("INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao) VALUES ($1, $2, 'cancelamento', 'whatsapp', 0)", [
       salaoId,
       reservaId,
     ]);
@@ -83,8 +83,8 @@ describe('CA-24: planos da reconciliação com volume', () => {
   beforeAll(async () => {
     // 20 000 mensagens, 99% enviadas; as restantes pendentes/enviando antigas e recentes.
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado, atualizado_em)
-       SELECT $1, $2, 'confirmacao', 1000 + g,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, atualizado_em)
+       SELECT $1, $2, 'confirmacao', 'whatsapp', 1000 + g,
               (CASE WHEN g % 100 = 0 THEN 'pendente' WHEN g % 100 = 1 THEN 'enviando' ELSE 'enviada' END)::estado_mensagem,
               now() - (g || ' minutes')::interval
        FROM generate_series(1, 20000) g`,

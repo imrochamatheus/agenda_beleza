@@ -29,7 +29,6 @@ const DIAS: DataCivil[] = [
 ];
 const DIA_DA_ONDA_16: DataCivil = { ano: 2026, mes: 12, dia: 4 };
 const TETO_POR_ONDA_MS = 20_000;
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
 let pool: { encerrar(): Promise<void> };
 beforeAll(async () => {
@@ -63,7 +62,7 @@ async function rajada(cen: CenarioReserva, profissionalId: string, inicio: Date,
   const r = await Promise.allSettled(
     Array.from({ length: n }, async () => {
       await largada();
-      return criarReserva(cen.ctxSistema, entradaReserva(cen, { itens: [{ servicoId: cen.A, profissionalId, inicio }] }), { enfileirar });
+      return criarReserva(cen.ctxSistema, entradaReserva(cen, { itens: [{ servicoId: cen.A, profissionalId, inicio }] }));
     }),
   );
   return {
@@ -132,7 +131,7 @@ describe('CA-29 (DEF-1): criações concorrentes no mesmo horário resistem à c
       expect(await db.reserva.count({ where: { salaoId: cen.s.salaoId, status: 'confirmado' } })).toBe(criadas);
       expect(await db.reservaItem.count({ where: { salaoId: cen.s.salaoId } })).toBe(criadas);
       expect(await db.consentimento.count({ where: { salaoId: cen.s.salaoId } })).toBe(criadas);
-      expect(await db.mensagem.count({ where: { salaoId: cen.s.salaoId } })).toBe(criadas);
+      expect(await db.mensagem.count({ where: { salaoId: cen.s.salaoId } })).toBe(0);
       // Cada requisição usa um telefone novo, mas só as vencedoras mantêm a cliente (as demais desfeitas).
       expect(await db.cliente.count({ where: { salaoId: cen.s.salaoId } })).toBe(antes.cliente + criadas);
     },

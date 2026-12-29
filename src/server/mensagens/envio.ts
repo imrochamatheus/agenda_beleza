@@ -1,3 +1,5 @@
+import { ErroEnvioEmail, ErroValidacaoEmail } from '@/server/integrations/email/port';
+import type { PortaEmail } from '@/server/integrations/email/port';
 import { ErroEnvioPermanente, ErroEnvioTemporario } from '@/server/integrations/whatsapp/port';
 import type { PortaWhatsApp } from '@/server/integrations/whatsapp/port';
 import { repoMensagemSistema } from '@/server/repos/mensagem-sistema';
@@ -6,11 +8,13 @@ import type { ContextoDeEnvio, DecisaoDeEnvio } from '@/server/repos/tipos';
 import { contextoDeSistema } from '@/server/tenant/context';
 
 import { chaveDaMensagem } from './chave';
-import { conferirVigencia, decidirElegibilidade } from './elegibilidade';
-import { montarParametros, montarParametrosConvite } from './parametros';
+import { linkUtilizavel, montarContato } from './contato';
+import { canalAposentado, conferirVigencia, decidirElegibilidade } from './elegibilidade';
+import { montarEmail } from './emails';
+import { montarParametros } from './parametros';
 import { lembreteForaDoPrazo } from './prazo-lembrete';
 import { CODIGOS_ERRO } from './tipos';
-import type { GeradorLinkAvaliacao } from './tipos';
+import type { GeradorLinkAvaliacao, GeradorLinkRemarcacao } from './tipos';
 
 // Núcleo do envio (D-024 §3.7), testável sem pg-boss. Três tempos curtos e NENHUMA transação aberta
 // durante a chamada ao adaptador (RN-17): T1 reivindica e decide, a porta é chamada, T2 fecha.
@@ -19,13 +23,18 @@ export type CamposDeLog = Record<string, string | number | null>;
 
 export type DependenciasEnvio = {
   whatsapp: () => PortaWhatsApp;
+  email: () => PortaEmail;
+  /** Endereço da aplicação: contato de reserva quando o salão não tem telefone (D-056 E-4). */
+  appUrl: () => string;
   /** Sem gerador, o `convite_avaliacao` falha como `link_indisponivel` (A-9). */
   gerarLink?: GeradorLinkAvaliacao;
+  /** Opcional (D-056 C-6): sem ele, ou se falhar, a mensagem sai só com o contato do salão. */
+  gerarLinkRemarcacao?: GeradorLinkRemarcacao;
   agora: () => Date;
   /** Antecedência do lembrete em ms (D-056): decide se ele ainda está no prazo. */
   antecedenciaLembreteMs: () => number;
   sistema?: RepoMensagemSistema;
-  /** Só `mensagemId`, `tipo`, `revisao`, `tentativa`, `estado`, `erroCodigo` (RN-22). */
+  /** Só `mensagemId`, `tipo`, `canal`, `revisao`, `tentativa`, `estado`, `erroCodigo` (RN-22). */
   log: (evento: string, campos: CamposDeLog) => void;
 };
 
@@ -40,21 +49,26 @@ const DETALHE = {
 } as const;
 
 /**
- * Decisão de T1 (função pura): cliente anonimizada vence; depois a vigência pelos itens lidos no envio
+ * Decisão de T1 (função pura): cliente anonimizada vence; depois o canal aposentado (D-056 E-1); a vigência pelos itens lidos no envio
  * (D-050 RN-30); depois o prazo do lembrete (D-056 RN-9: nunca depois da hora nem atrasado demais, também
- * em retentativa e reenvio); depois o consentimento (RN-8). Usa a MESMA `decidirElegibilidade` do registro.
+ * em retentativa e reenvio); depois o consentimento e o destinatário (RN-8). Usa a MESMA `decidirElegibilidade` do registro.
  */
 export function decidirNoEnvio(c: ContextoDeEnvio, p: { agora: Date; antecedenciaMs: number }): DecisaoDeEnvio {
   const e = decidirElegibilidade({
     tipo: c.tipo,
+    canal: c.canal,
     clienteAnonimizada: c.clienteAnonimizada,
     telefone: c.telefone,
+    email: c.email,
     consentimentoMensagens: c.consentimentoMensagens,
     consentimentoConvite: c.consentimentoConvite,
     consentimentoLembrete: c.consentimentoLembrete,
   });
   if (e.acao === 'terminal' && e.estado === 'cancelada_anonimizacao') {
     return e;
+  }
+  if (canalAposentado(c.tipo, c.canal)) {
+    return { acao: 'terminal', estado: 'nao_enviada', erroCodigo: CODIGOS_ERRO.canalDesativado };
   }
   if (conferirVigencia(c.tipo, { revisao: c.mensagemRevisao }, { status: c.reserva.status, itens: c.itens }) === 'obsoleta') {
     return { acao: 'terminal', estado: 'substituida', erroCodigo: CODIGOS_ERRO.obsoleta };
@@ -71,10 +85,21 @@ function codigoDe(erro: { codigo: string }): string {
 
 type Classificada = { permanente: boolean; erroCodigo: string };
 
-/** A-6: permanente só para `ErroEnvioPermanente`; o resto (inclusive `NaoImplementado`) é temporário. */
-function classificar(erro: unknown): Classificada {
+/**
+ * A-6: permanente só para `ErroEnvioPermanente` e o equivalente do e-mail; o resto é temporário. Credencial
+ * de e-mail recusada é temporária embora a porta diga o contrário (D-056 E-3): é falha do operador, e uma
+ * senha vencida não pode perder todos os avisos.
+ */
+export function classificar(erro: unknown): Classificada {
   if (erro instanceof ErroEnvioPermanente) return { permanente: true, erroCodigo: codigoDe(erro) };
   if (erro instanceof ErroEnvioTemporario) return { permanente: false, erroCodigo: codigoDe(erro) };
+  if (erro instanceof ErroEnvioEmail) {
+    const operador = erro.codigo === 'conexao' || erro.codigo === 'autenticacao';
+    return { permanente: !operador && !erro.temporario, erroCodigo: `email_${erro.codigo}` };
+  }
+  if (erro instanceof ErroValidacaoEmail) {
+    return { permanente: true, erroCodigo: erro.campo === 'para' ? 'email_invalido' : 'email_conteudo' };
+  }
   return { permanente: false, erroCodigo: CODIGOS_ERRO.erroDesconhecido };
 }
 
@@ -102,6 +127,7 @@ export async function enviarMensagem(
     deps.log('mensagem.encerrada', {
       mensagemId,
       tipo: inicio.tipo,
+      canal: inicio.canal,
       revisao: inicio.revisao,
       estado: inicio.estado,
       erroCodigo: inicio.erroCodigo,
@@ -109,8 +135,8 @@ export async function enviarMensagem(
     return 'concluida';
   }
 
-  const { tentativaId, numero, contexto: c } = inicio;
-  const base = { mensagemId, tipo: inicio.tipo, revisao: inicio.revisao, tentativa: numero };
+  const { tentativaId, numero, destino, contexto: c } = inicio;
+  const base = { mensagemId, tipo: inicio.tipo, canal: destino.canal, revisao: inicio.revisao, tentativa: numero };
   const chave = chaveDaMensagem(inicio.reservaId, inicio.tipo, inicio.revisao);
 
   // Chamada ao adaptador: só o que acontece até aqui pode virar "falha de envio". Um erro ao fechar o
@@ -118,26 +144,34 @@ export async function enviarMensagem(
   // reentregue, não reivindica e a reconciliação fecha como resultado incerto.
   let provedorMensagemId: string;
   try {
-    let parametros: Record<string, string>;
-    if (inicio.tipo === 'convite_avaliacao') {
-      // O link só existe nesta variável até `enviarModelo`: nunca vai a log, a erro nem a gravação (RN-14).
-      const link = await produzirLink(deps.gerarLink, alvo.salaoId, inicio.reservaId);
-      parametros = montarParametrosConvite(c.salaoNome, link);
-    } else {
-      parametros = montarParametros(inicio.tipo, {
-        salaoNome: c.salaoNome,
-        fuso: c.fuso,
-        itens: c.itens,
-        revisao: inicio.revisao,
-      });
-    }
-    const r = await deps.whatsapp().enviarModelo({
-      destinatarioE164: inicio.destinatarioE164,
-      modelo: inicio.tipo,
-      parametros,
-      chaveIdempotencia: chave,
+    const { tipo } = inicio;
+    if (tipo === 'confirmacao') throw new RangeError('confirmação não é mais enviada'); // T1 já a encerrou
+    // Os links só existem nestas variáveis até a porta: nunca vão a log, a erro nem a gravação (RN-14).
+    const link =
+      tipo === 'convite_avaliacao' ? await produzirLink(deps.gerarLink, alvo.salaoId, inicio.reservaId) : undefined;
+    const contato = montarContato({
+      salaoWhatsapp: c.salaoWhatsapp,
+      salaoTelefone: c.salaoTelefone,
+      slugAtual: c.slugAtual,
+      appUrl: deps.appUrl(),
+      link:
+        tipo === 'lembrete' || tipo === 'remarcacao'
+          ? await produzirLinkRemarcacao(deps.gerarLinkRemarcacao, alvo.salaoId, inicio.reservaId)
+          : null,
     });
-    provedorMensagemId = r.provedorMensagemId;
+    const dados = { salaoNome: c.salaoNome, fuso: c.fuso, itens: c.itens, revisao: inicio.revisao, contato, link };
+    if (destino.canal === 'email') {
+      const r = await deps.email().enviar({ para: destino.endereco, ...montarEmail(tipo, dados) });
+      provedorMensagemId = r.provedorId;
+    } else {
+      const r = await deps.whatsapp().enviarModelo({
+        destinatarioE164: destino.endereco,
+        modelo: 'lembrete',
+        parametros: montarParametros(dados),
+        chaveIdempotencia: chave,
+      });
+      provedorMensagemId = r.provedorMensagemId;
+    }
   } catch (erro) {
     const { permanente, erroCodigo } = classificar(erro);
     const temRetentativa = !permanente && tentativa.atual < tentativa.maxima;
@@ -191,4 +225,18 @@ async function produzirLink(gerar: GeradorLinkAvaliacao | undefined, salaoId: st
     throw new ErroEnvioPermanente(CODIGOS_ERRO.linkIndisponivel);
   }
   return link;
+}
+
+/** Nunca falha a mensagem: o lembrete é útil mesmo sem o link. A causa do erro é descartada, pois pode contê-lo. */
+async function produzirLinkRemarcacao(
+  gerar: GeradorLinkRemarcacao | undefined,
+  salaoId: string,
+  reservaId: string,
+): Promise<string | null> {
+  if (!gerar) return null;
+  try {
+    return linkUtilizavel(await gerar(contextoDeSistema(salaoId, ORIGEM), reservaId));
+  } catch {
+    return null;
+  }
 }

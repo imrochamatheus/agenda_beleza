@@ -5,16 +5,16 @@ import estilos from './SituacaoMensagens.module.css';
 
 type Props = { mensagens: readonly MensagemSituacao[]; fuso: string };
 
-export const TEXTO_SEM_MENSAGENS = 'Nenhuma mensagem de WhatsApp para esta reserva.';
+export const TEXTO_SEM_MENSAGENS = 'Nenhuma mensagem para a cliente nesta reserva.';
 
 /**
- * Situação de envio das mensagens de WhatsApp da reserva (D-043). Somente leitura, sem JavaScript, sem
+ * Situação de envio das mensagens da reserva (D-043). Somente leitura, sem JavaScript, sem
  * nada interativo: o estado é a frase (texto), nunca só cor ou ícone. Só a falha ganha destaque.
  */
 export function SituacaoMensagens({ mensagens, fuso }: Props) {
   return (
     <section aria-labelledby="reserva-mensagens" className={estilos.secao}>
-      <h2 id="reserva-mensagens">Mensagens de WhatsApp</h2>
+      <h2 id="reserva-mensagens">Mensagens para a cliente</h2>
       {mensagens.length === 0 ? (
         <p>{TEXTO_SEM_MENSAGENS}</p>
       ) : (

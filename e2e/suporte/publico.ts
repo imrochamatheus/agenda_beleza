@@ -123,7 +123,7 @@ export async function preencherDados(page: Page, d: { nome: string; telefone: st
   await expect(page.getByRole('heading', { level: 2, name: 'Seus dados' })).toBeVisible();
   await page.getByRole('textbox', { name: /Nome/ }).fill(d.nome);
   await page.getByRole('textbox', { name: /Telefone/ }).fill(d.telefone);
-  await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+  await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
   if (d.token === 'invalido') await seletorDeCaptcha(page).selectOption({ label: 'Token inválido' });
 }
 

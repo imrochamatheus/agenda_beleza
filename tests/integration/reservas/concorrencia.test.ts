@@ -44,12 +44,11 @@ beforeEach(() => {
 });
 
 const db = () => obterPrisma();
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const dispara = (cen: CenarioReserva, sobre: Parameters<typeof entradaReserva>[1], deps = {}) =>
-  criarReserva(cen.ctxSistema, entradaReserva(cen, sobre), { enfileirar, ...deps });
+  criarReserva(cen.ctxSistema, entradaReserva(cen, sobre), { ...deps });
 
 describe('CA-2: 10 requisições, mesmo telefone, chaves distintas', () => {
-  it('1 reserva, 1 cliente nova, 1 conjunto de itens, 1 mensagem; 9 horario_indisponivel; nenhum erro', async () => {
+  it('1 reserva, 1 cliente nova, 1 conjunto de itens, nenhuma mensagem; 9 horario_indisponivel; nenhum erro', async () => {
     const cen = await criarCenarioReserva();
     const antes = await contarLinhas(cen.s.salaoId);
     const telefone = telefoneNovo();
@@ -64,7 +63,7 @@ describe('CA-2: 10 requisições, mesmo telefone, chaves distintas', () => {
       expect(r).toEqual(revalidacao());
     }
     const depois = await contarLinhas(cen.s.salaoId);
-    expect(depois).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(depois).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 
   it('mesmo telefone em 10 horários distintos: 1 só cliente, 10 reservas', async () => {
@@ -76,7 +75,7 @@ describe('CA-2: 10 requisições, mesmo telefone, chaves distintas', () => {
     );
     expect(rs.map((r) => r.resultado)).toEqual(Array(10).fill('criada'));
     const depois = await contarLinhas(cen.s.salaoId);
-    expect(depois).toMatchObject({ reserva: 10, cliente: antes.cliente + 1, mensagem: 10 });
+    expect(depois).toMatchObject({ reserva: 10, cliente: antes.cliente + 1, mensagem: 0 });
   });
 });
 
@@ -89,7 +88,7 @@ describe('CA-2b: 10 telefones distintos, mesmo horário', () => {
     for (const r of rs.filter((x) => x.resultado !== 'criada')) {
       expect(r).toEqual(revalidacao());
     }
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 
   it('com largada simultânea (barreira ANTES de criarReserva): 1 criada e 9 revalidacao', async () => {
@@ -104,7 +103,7 @@ describe('CA-2b: 10 telefones distintos, mesmo horário', () => {
     );
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     expect(rs.filter((r) => r.resultado !== 'criada')).toEqual(Array(9).fill(revalidacao()));
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 
   it('ramo 23P01: reserva sobreposta confirmada por OUTRA conexão depois da revalidação → horario_indisponivel/23P01', async () => {
@@ -305,7 +304,7 @@ describe('D-050 CA-17: 10 reservas diferentes com um item no mesmo profissional 
     const valores = rs.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     expect(valores.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     expect(valores.filter((r) => r.resultado !== 'criada')).toEqual(Array(9).fill(revalidacao(1)));
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 2, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 2, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 });
 

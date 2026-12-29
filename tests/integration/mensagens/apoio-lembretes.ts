@@ -1,6 +1,9 @@
 import { VERSAO_TERMOS } from '@/config/termos';
+import { criarEmailSimulado } from '@/server/integrations/email/simulado';
 import { criarWhatsAppSimulado } from '@/server/integrations/whatsapp/simulado';
 import { enviarMensagem } from '@/server/mensagens/envio';
+import type { DependenciasEnvio } from '@/server/mensagens/envio';
+import { obterPrisma } from '@/server/repos/db';
 import { varrerLembretes } from '@/server/mensagens/lembretes';
 import type { DependenciasLembretes } from '@/server/mensagens/lembretes';
 
@@ -38,12 +41,34 @@ export async function lembretesDe(reservaId: string) {
 }
 
 export const simulado = criarWhatsAppSimulado();
+export const emailSimulado = criarEmailSimulado();
 
 /** Uma execução do envio, sem pg-boss, com o relógio dado. */
-export const enviarEm = (mensagemId: string, agora: Date, atual = 1, maxima = 5, antecedenciaMs = A) =>
+export const enviarEm = (mensagemId: string, agora: Date, atual = 1, maxima = 5, antecedenciaMs = A, deps: Partial<DependenciasEnvio> = {}) =>
   enviarMensagem(mensagemId, { atual, maxima }, {
     whatsapp: () => simulado,
+    email: () => emailSimulado,
+    appUrl: () => 'https://app.exemplo.test',
     agora: () => agora,
     antecedenciaLembreteMs: () => antecedenciaMs,
     log: () => {},
+    ...deps,
   });
+
+/**
+ * Grava `n` lembretes por WhatsApp já enviados do salão, com `criado_em` dado: enche o limite do mês
+ * (D-056 C-4) sem passar pelo envio. Ficam na reserva do cenário, em revisões altas.
+ */
+export async function lembretesJaEnviados(
+  s: { salaoId: string; reservaId: string },
+  n: number,
+  criadoEm: Date,
+  o: { tipo?: string; canal?: string; estado?: string; erroCodigo?: string | null } = {},
+): Promise<void> {
+  await obterPrisma().$executeRaw`
+    INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, erro_codigo, criado_em, atualizado_em)
+    SELECT ${s.salaoId}::uuid, ${s.reservaId}::uuid, ${o.tipo ?? 'lembrete'}::tipo_mensagem, ${o.canal ?? 'whatsapp'}::canal_mensagem,
+           base.de + g, ${o.estado ?? 'enviada'}::estado_mensagem, ${o.erroCodigo ?? null}, ${criadoEm}, ${criadoEm}
+      FROM (SELECT COALESCE(max(revisao), 0) + 1000 AS de FROM mensagem WHERE reserva_id = ${s.reservaId}::uuid) base,
+           generate_series(1, ${n}::int) g`;
+}

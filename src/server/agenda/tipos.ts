@@ -57,7 +57,7 @@ export type BlocoDaAgenda = {
   /** Snapshot do item. */
   precoCentavos: number;
   duracaoMin: number;
-  /** Há mensagem de WhatsApp `falhou` vigente NA RESERVA (D-043; RN-37: vale para todos os blocos dela). */
+  /** Há mensagem da reserva `falhou` vigente NA RESERVA (D-043; RN-37: vale para todos os blocos dela). */
   temFalhaDeMensagem: boolean;
   /**
    * "n de N" entre os itens NÃO cancelados da reserva, por (inicio, id). Só para o gestor e só quando a

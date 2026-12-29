@@ -99,8 +99,8 @@ describe('PREDICADO_VIGENTE × conferirVigencia (paridade obrigatória, M-4)', (
       ],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT r.salao_id, r.id, t.tipo::tipo_mensagem, g.rev, 'enviada'
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT r.salao_id, r.id, t.tipo::tipo_mensagem, 'whatsapp', g.rev, 'enviada'
          FROM reserva r CROSS JOIN unnest($2::text[]) AS t(tipo) CROSS JOIN generate_series(0, 2) AS g(rev)
         WHERE r.salao_id = $1 AND r.chave_requisicao LIKE 'par-%'`,
       [s.salaoId, TIPOS],

@@ -72,11 +72,7 @@ describe('executarCheckEnv', () => {
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_API_VERSION',
       'WHATSAPP_PHONE_NUMBER_ID',
-      'WHATSAPP_TEMPLATE_CANCELAMENTO',
-      'WHATSAPP_TEMPLATE_CONFIRMACAO',
-      'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
       'WHATSAPP_TEMPLATE_LEMBRETE',
-      'WHATSAPP_TEMPLATE_REMARCACAO',
     ]);
     expect(r.error[0]).not.toContain('abc');
   });
@@ -86,10 +82,6 @@ describe('executarCheckEnv', () => {
       WHATSAPP_ADAPTER: 'real',
       WHATSAPP_ACCESS_TOKEN: 'token-whatsapp-secreto',
       WHATSAPP_PHONE_NUMBER_ID: '123456789',
-      WHATSAPP_TEMPLATE_CONFIRMACAO: 'agenda_confirmacao',
-      WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
-      WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
-      WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
       WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
     });
     expect(r.codigo).toBe(0);

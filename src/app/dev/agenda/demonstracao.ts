@@ -156,9 +156,9 @@ export function exemplos(agora: Date): Exemplo {
       r.id,
       COM_FALHA.has(r.id)
         ? [
-            { id: `${r.id}-m1`, estado: 'falhou', rotulo: 'Falha ao enviar confirmação por WhatsApp', motivo: 'Não foi possível confirmar se a mensagem foi entregue.', ...base, tentativas: 3 },
+            { id: `${r.id}-m1`, estado: 'falhou', rotulo: 'Falha ao enviar lembrete por WhatsApp', motivo: 'Não foi possível confirmar se a mensagem foi entregue.', ...base, tentativas: 3 },
           ]
-        : [{ id: `${r.id}-m1`, estado: 'enviada', rotulo: 'Confirmação enviada', motivo: null, ...base }],
+        : [{ id: `${r.id}-m1`, estado: 'enviada', rotulo: 'Lembrete enviado por WhatsApp', motivo: null, ...base }],
     );
   }
   return { blocos, bloqueios, detalhes, mensagens };

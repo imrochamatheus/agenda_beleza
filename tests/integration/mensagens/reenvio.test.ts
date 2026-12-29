@@ -34,7 +34,7 @@ describe('CA-6: falhou → reenviada → enviada', () => {
   it('reenfileirada com a mesma chave; mensagem e reserva não ganham linha; tentativas antigas ficam e a nova é a seguinte', async () => {
     const s = await criarCenarioMensagem();
     await p.simulado.forcarFalhas(1, 'permanente');
-    const r = await registrarEEnfileirar(p, s, 'confirmacao');
+    const r = await registrarEEnfileirar(p, s, 'lembrete');
     await esperarMensagem(r.mensagemId, 'falhou');
     const antes = await obterPrisma().$queryRaw<{ m: number; r: number }[]>`
       SELECT (SELECT count(*)::int FROM mensagem WHERE salao_id = ${s.salaoId}::uuid) AS m,
@@ -74,7 +74,7 @@ describe('CA-6: o que nunca é reenviado', () => {
     const jobs = p.jobs.length;
     expect(await reenviar(s, id)).toEqual({ resultado: 'recusada', motivo: 'nao_falhou' });
     expect(p.jobs.length).toBe(jobs);
-    expect(await chamadasDaChave(`${s.reservaId}:confirmacao:0`)).toEqual([]);
+    expect(await chamadasDaChave(`${s.reservaId}:lembrete:0`)).toEqual([]);
     expect((await lerMensagem(id)).estado).toBe(estado);
   });
 

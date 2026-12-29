@@ -1,12 +1,13 @@
 import { Prisma } from '@/generated/prisma/client';
 
 import { obterPrisma } from './db';
+import type { CanalMensagemDTO } from './tipos';
 import type { Executor } from './transacao';
 
 // Fila global de mensagens vista pelo super admin (D-045, E8.3). Repositório PRÉ-CONTEXTO da plataforma
 // (como admin-saloes.ts): só é chamado depois de `exigirAdmin` no serviço; o admin não tem salão. A
 // projeção NUNCA seleciona `parametros`, `provedor_mensagem_id`, `erro_detalhe`, chave de idempotência,
-// id da reserva/cliente nem nome da cliente. `destinatario_e164` e `anonimizada_em` saem daqui só para o
+// id da reserva/cliente nem nome da cliente. `destinatario_e164`, `destinatario_email` e `anonimizada_em` saem daqui só para o
 // serviço aplicar a máscara (o DTO público não os tem).
 //
 // Plano (parecer do DBA, docs/demandas/D-045/dba.md §2): NUNCA `count(*) OVER ()` sobre o JOIN. A página
@@ -23,11 +24,13 @@ export type LinhaDaFila = {
   salaoId: string;
   salaoNome: string;
   tipo: string;
+  canal: CanalMensagemDTO;
   revisao: number;
   estado: string;
   erroCodigo: string | null;
   /** Só para o serviço mascarar. */
   destinatarioE164: string | null;
+  destinatarioEmail: string | null;
   /** Só para o serviço decidir "Cliente removida". */
   clienteAnonimizada: boolean;
   criadaEm: Date;
@@ -41,10 +44,12 @@ type LinhaBruta = {
   salao_id: string | null;
   salao_nome: string | null;
   tipo: string | null;
+  canal: CanalMensagemDTO | null;
   revisao: number | null;
   estado: string | null;
   erro_codigo: string | null;
   destinatario_e164: string | null;
+  destinatario_email: string | null;
   anonimizada: boolean | null;
   criada_em: Date | null;
   atualizada_em: Date | null;
@@ -57,10 +62,12 @@ function mapear(l: LinhaBruta): LinhaDaFila {
     salaoId: l.salao_id as string,
     salaoNome: l.salao_nome as string,
     tipo: l.tipo as string,
+    canal: l.canal as CanalMensagemDTO,
     revisao: l.revisao as number,
     estado: l.estado as string,
     erroCodigo: l.erro_codigo,
     destinatarioE164: l.destinatario_e164,
+    destinatarioEmail: l.destinatario_email,
     clienteAnonimizada: l.anonimizada === true,
     criadaEm: l.criada_em as Date,
     atualizadaEm: l.atualizada_em as Date,
@@ -72,8 +79,8 @@ function mapear(l: LinhaBruta): LinhaDaFila {
 export function consultaDaFila(f: FiltrosFila, deslocamento: number): Prisma.Sql {
   return Prisma.sql`
     WITH f AS MATERIALIZED (
-      SELECT m.id, m.salao_id, m.reserva_id, m.tipo, m.revisao, m.estado, m.erro_codigo,
-             m.destinatario_e164, m.criado_em, m.atualizado_em, m.enviada_em
+      SELECT m.id, m.salao_id, m.reserva_id, m.tipo, m.canal, m.revisao, m.estado, m.erro_codigo,
+             m.destinatario_e164, m.destinatario_email, m.criado_em, m.atualizado_em, m.enviada_em
         FROM mensagem m
        WHERE (${f.estado}::text IS NULL OR m.estado::text = ${f.estado}::text)
          AND (${f.tipo}::text IS NULL OR m.tipo::text = ${f.tipo}::text)
@@ -88,7 +95,8 @@ export function consultaDaFila(f: FiltrosFila, deslocamento: number): Prisma.Sql
          AND (${f.salaoId}::uuid IS NULL OR m.salao_id = ${f.salaoId}::uuid)
     )
     SELECT t.total, f.id::text AS id, f.salao_id::text AS salao_id, s.nome AS salao_nome, f.tipo::text AS tipo,
-           f.revisao, f.estado::text AS estado, f.erro_codigo, f.destinatario_e164,
+           f.canal::text AS canal, f.revisao, f.estado::text AS estado, f.erro_codigo, f.destinatario_e164,
+           f.destinatario_email,
            (c.anonimizada_em IS NOT NULL) AS anonimizada,
            f.criado_em AS criada_em, f.atualizado_em AS atualizada_em, f.enviada_em
       FROM t
@@ -119,7 +127,8 @@ export async function listarFila(
 export async function lerMensagemDaFila(id: string, db: Executor = obterPrisma()): Promise<LinhaDaFila | null> {
   const linhas = await db.$queryRaw<LinhaBruta[]>`
     SELECT 1::int AS total, m.id::text AS id, m.salao_id::text AS salao_id, s.nome AS salao_nome, m.tipo::text AS tipo,
-           m.revisao, m.estado::text AS estado, m.erro_codigo, m.destinatario_e164,
+           m.canal::text AS canal, m.revisao, m.estado::text AS estado, m.erro_codigo, m.destinatario_e164,
+           m.destinatario_email,
            (c.anonimizada_em IS NOT NULL) AS anonimizada,
            m.criado_em AS criada_em, m.atualizado_em AS atualizada_em, m.enviada_em
       FROM mensagem m

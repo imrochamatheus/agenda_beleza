@@ -1,11 +1,12 @@
 // Contratos das operações POR ITEM da equipe (D-030; D-050 §3.6, T-6): remarcar item, cancelar item, marcar
 // status do item e cancelar todos. Client-safe: só tipos e constantes.
+import type { DependenciasEnfileirar } from '@/server/mensagens/enfileirar';
 import type { ResultadoRegistro } from '@/server/mensagens/tipos';
 import type { StatusReserva } from '@/server/repos/tipos';
 import type { PoliticaOperacao } from '@/server/tenant/politica';
 
 import type { MotivoRecusaDeStatus } from './status';
-import type { DependenciasCriarReserva, MotivoEncaixe } from './tipos';
+import type { MotivoEncaixe } from './tipos';
 
 /** Estado da mensagem registrada na mesma transação (o envio é assíncrono). */
 export type MensagemRegistrada = { mensagemId: string; estado: ResultadoRegistro['estado'] };
@@ -73,7 +74,8 @@ export type EntradaItem = { reservaId: unknown; itemId: unknown };
 export type EntradaMarcarStatusItem = EntradaItem & { destino: unknown };
 export type EntradaCancelarTodos = { reservaId: unknown };
 
-export type DependenciasAlteracao = Pick<DependenciasCriarReserva, 'enfileirar'> & {
+export type DependenciasAlteracao = {
+  enfileirar?: DependenciasEnfileirar['enfileirar'];
   /** Política (D-038): padrão `politicaDeOperacao`. Negar lança 403 antes de abrir a transação. */
   politica?: PoliticaOperacao;
   /** SÓ TESTE: barreira depois das travas de salão/profissionais/serviços e antes de travar a cliente e a reserva. */

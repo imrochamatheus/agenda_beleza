@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { VERSAO_TERMOS } from '@/config/termos';
 import { registrarMensagem } from '@/server/mensagens/registrar';
 import { criarRepos } from '@/server/repos';
 import { emTransacao } from '@/server/repos/transacao';
@@ -22,10 +23,10 @@ import { ctxDo, itensDa, registrar } from './apoio';
 // substituição (RN-31) saiu do registro e está em substituicao.test.ts.
 
 describe('registro: revisão, chave e estado inicial (RN-2, RN-8)', () => {
-  it('confirmacao nasce pendente com o telefone e revisão 0; chave reserva:tipo:revisao', async () => {
+  it('lembrete nasce pendente com o telefone e revisão 0; chave reserva:tipo:revisao', async () => {
     const s = await criarCenarioMensagem({ revisao: 4 });
-    const r = await registrar(s, 'confirmacao');
-    expect(r).toMatchObject({ criada: true, tipo: 'confirmacao', revisao: 0, estado: 'pendente', chave: `${s.reservaId}:confirmacao:0`, precisaEnfileirar: true });
+    const r = await registrar(s, 'lembrete');
+    expect(r).toMatchObject({ criada: true, tipo: 'lembrete', revisao: 0, estado: 'pendente', chave: `${s.reservaId}:lembrete:0`, precisaEnfileirar: true });
     expect(await lerMensagem(r.mensagemId)).toMatchObject({ estado: 'pendente', destinatarioE164: s.telefone, parametros: null, provedorMensagemId: null, salaoId: s.salaoId });
   });
 
@@ -34,6 +35,13 @@ describe('registro: revisão, chave e estado inicial (RN-2, RN-8)', () => {
     expect((await registrar(s, 'remarcacao')).revisao).toBe(2);
     expect((await registrar(s, 'cancelamento')).revisao).toBe(2);
     expect((await registrar(s, 'convite_avaliacao')).revisao).toBe(0);
+  });
+
+  it('D-056 CB-2: confirmacao não é mais registrada: RangeError antes do banco, até para reserva inexistente', async () => {
+    const s = await criarCenarioMensagem();
+    await expect(registrar(s, 'confirmacao' as never)).rejects.toThrow(RangeError);
+    await expect(registrar({ ...s, reservaId: 'nao-uuid' }, 'confirmacao' as never)).rejects.toThrow(RangeError);
+    expect(await mensagensDaReservaDireto(s.reservaId)).toEqual([]);
   });
 
   it('remarcacao com reserva.revisao 0 → RangeError e nada gravado', async () => {
@@ -46,8 +54,8 @@ describe('registro: revisão, chave e estado inicial (RN-2, RN-8)', () => {
 describe('CA-4: o mesmo evento registrado duas vezes', () => {
   it('uma linha; a segunda devolve criada=false e não manda enfileirar', async () => {
     const s = await criarCenarioMensagem();
-    const a = await registrar(s, 'confirmacao');
-    const b = await registrar(s, 'confirmacao');
+    const a = await registrar(s, 'lembrete');
+    const b = await registrar(s, 'lembrete');
     expect(a.criada).toBe(true);
     expect(b).toMatchObject({ criada: false, mensagemId: a.mensagemId, precisaEnfileirar: false, chave: a.chave });
     expect(await mensagensDaReservaDireto(s.reservaId)).toHaveLength(1);
@@ -57,15 +65,18 @@ describe('CA-4: o mesmo evento registrado duas vezes', () => {
 describe('CA-14: elegibilidade por finalidade no registro (RN-8)', () => {
   it('sem consentimento de mensagens_reserva → nao_enviada/sem_consentimento, sem telefone, sem job', async () => {
     const s = await criarCenarioMensagem({ consentimentoMensagens: false });
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     expect(r).toMatchObject({ estado: 'nao_enviada', precisaEnfileirar: false });
-    expect(await lerMensagem(r.mensagemId)).toMatchObject({ estado: 'nao_enviada', erroCodigo: 'sem_consentimento', destinatarioE164: null });
+    expect(await lerMensagem(r.mensagemId)).toMatchObject({ estado: 'nao_enviada', erroCodigo: 'sem_consentimento_lembrete', destinatarioE164: null, destinatarioEmail: null });
+    await mudarReserva(s.reservaId, { revisao: 1 });
+    const rem = await registrar(s, 'remarcacao');
+    expect(await lerMensagem(rem.mensagemId)).toMatchObject({ estado: 'nao_enviada', erroCodigo: 'sem_consentimento', destinatarioE164: null, destinatarioEmail: null });
   });
 
   it.each(['equipe', 'publico'] as const)('consentimento de origem %s → pendente', async (origem) => {
     const s = await criarCenarioMensagem({ consentimentoMensagens: false });
-    await obterPrisma().consentimento.create({ data: { salaoId: s.salaoId, clienteId: s.clienteId, finalidade: 'mensagens_reserva', origem, versaoTermos: 'v' } });
-    expect((await registrar(s, 'confirmacao')).estado).toBe('pendente');
+    await obterPrisma().consentimento.create({ data: { salaoId: s.salaoId, clienteId: s.clienteId, finalidade: 'mensagens_reserva', origem, versaoTermos: VERSAO_TERMOS } });
+    expect((await registrar(s, 'lembrete')).estado).toBe('pendente');
   });
 
   it('convite: consentimento de mensagens_reserva sozinho → nao_enviada; com o do convite → pendente', async () => {
@@ -77,16 +88,16 @@ describe('CA-14: elegibilidade por finalidade no registro (RN-8)', () => {
 });
 
 describe('CA-13: cliente anonimizada no registro', () => {
-  it.each(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const)('%s nasce cancelada_anonimizacao, sem telefone e sem job', async (tipo) => {
+  it.each(['remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const)('%s nasce cancelada_anonimizacao, sem telefone e sem job', async (tipo) => {
     const s = await criarCenarioMensagem({ anonimizada: true, revisao: 1, consentimentoConvite: true });
     const r = await registrar(s, tipo);
     expect(r).toMatchObject({ estado: 'cancelada_anonimizacao', precisaEnfileirar: false });
-    expect(await lerMensagem(r.mensagemId)).toMatchObject({ destinatarioE164: null, parametros: null });
+    expect(await lerMensagem(r.mensagemId)).toMatchObject({ destinatarioE164: null, destinatarioEmail: null, parametros: null });
   });
 });
 
 describe('D-050: registro por item (RN-29) e sem substituição (RN-31 é do chamador)', () => {
-  it('remarcacao/cancelamento de um item gravam reserva_item_id; confirmacao e "cancelar todos" ficam sem item', async () => {
+  it('remarcacao/cancelamento de um item gravam reserva_item_id; lembrete e "cancelar todos" ficam sem item', async () => {
     const s = await criarCenarioMensagem({ revisao: 2 });
     const [x, y] = await itensDa(s.reservaId);
     const rem = await registrar(s, 'remarcacao', new Date(), { reservaItemId: x.id });
@@ -94,7 +105,7 @@ describe('D-050: registro por item (RN-29) e sem substituição (RN-31 é do cha
     const canc = await registrar(s, 'cancelamento', new Date(), { reservaItemId: y.id });
     await mudarReserva(s.reservaId, { revisao: 4 });
     const todos = await registrar(s, 'cancelamento');
-    const conf = await registrar(s, 'confirmacao');
+    const conf = await registrar(s, 'lembrete');
     const lidas = await obterPrisma().mensagem.findMany({
       where: { reservaId: s.reservaId },
       select: { id: true, reservaItemId: true, tipo: true, revisao: true },
@@ -103,13 +114,13 @@ describe('D-050: registro por item (RN-29) e sem substituição (RN-31 é do cha
     expect(por.get(rem.mensagemId)).toMatchObject({ reservaItemId: x.id, tipo: 'remarcacao', revisao: 2 });
     expect(por.get(canc.mensagemId)).toMatchObject({ reservaItemId: y.id, tipo: 'cancelamento', revisao: 3 });
     expect(por.get(todos.mensagemId)).toMatchObject({ reservaItemId: null, tipo: 'cancelamento', revisao: 4 });
-    expect(por.get(conf.mensagemId)).toMatchObject({ reservaItemId: null, tipo: 'confirmacao', revisao: 0 });
+    expect(por.get(conf.mensagemId)).toMatchObject({ reservaItemId: null, tipo: 'lembrete', revisao: 0 });
   });
 
-  it('reservaItemId em confirmacao/convite → RangeError e nada gravado', async () => {
+  it('reservaItemId em lembrete/convite → RangeError e nada gravado', async () => {
     const s = await criarCenarioMensagem({ revisao: 1, status: 'concluido', consentimentoConvite: true });
     const [x] = await itensDa(s.reservaId);
-    for (const tipo of ['confirmacao', 'convite_avaliacao'] as const) {
+    for (const tipo of ['lembrete', 'convite_avaliacao'] as const) {
       await expect(registrar(s, tipo, new Date(), { reservaItemId: x.id })).rejects.toThrow(RangeError);
     }
     expect(await mensagensDaReservaDireto(s.reservaId)).toEqual([]);
@@ -149,7 +160,7 @@ describe('CA-19: atomicidade com a transação do evento (RN-3, RN-24)', () => {
     const s = await criarCenarioMensagem();
     await expect(
       emTransacao(async (r) => {
-        await registrarMensagem(ctxDo(s), { reservaId: s.reservaId, tipo: 'confirmacao' }, new Date(), r);
+        await registrarMensagem(ctxDo(s), { reservaId: s.reservaId, tipo: 'lembrete', revisao: 0 }, new Date(), r);
         throw new Error('falha do evento');
       }),
     ).rejects.toThrow('falha do evento');
@@ -162,7 +173,7 @@ describe('CA-19: atomicidade com a transação do evento (RN-3, RN-24)', () => {
     const [item] = await itensDa(s.reservaId);
     const erro = await db
       .$transaction(async (tx) => {
-        await registrarMensagem(ctxDo(s), { reservaId: s.reservaId, tipo: 'confirmacao' }, new Date(), criarRepos(tx));
+        await registrarMensagem(ctxDo(s), { reservaId: s.reservaId, tipo: 'lembrete', revisao: 0 }, new Date(), criarRepos(tx));
         // D-050: outra reserva com um item do mesmo profissional e horário de um item existente: o banco recusa.
         const [nova] = await tx.$queryRaw<{ id: string }[]>`
           INSERT INTO reserva (salao_id, cliente_id, inicio, fim, status, origem)
@@ -185,7 +196,7 @@ describe('CA-19: atomicidade com a transação do evento (RN-3, RN-24)', () => {
 
   it('transação confirmada: reserva e mensagem aparecem juntas', async () => {
     const s = await criarCenarioMensagem();
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     expect((await lerMensagem(r.mensagemId)).reservaId).toBe(s.reservaId);
   });
 });
@@ -194,12 +205,12 @@ describe('registro depois de mudanças na reserva', () => {
   it('registro não valida o status (a coerência é conferida no envio, RN-16)', async () => {
     const s = await criarCenarioMensagem({ status: 'confirmado' });
     await mudarReserva(s.reservaId, { status: 'cancelado' });
-    expect((await registrar(s, 'confirmacao')).estado).toBe('pendente');
+    expect((await registrar(s, 'lembrete')).estado).toBe('pendente');
   });
 
   it('anonimizar depois de registrada não altera o registro (quem decide é o envio ou a E5.2)', async () => {
     const s = await criarCenarioMensagem();
-    const r = await registrar(s, 'confirmacao');
+    const r = await registrar(s, 'lembrete');
     await anonimizarCliente(s.clienteId);
     expect((await lerMensagem(r.mensagemId)).estado).toBe('pendente');
   });

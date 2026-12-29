@@ -52,7 +52,7 @@ async function marcar(ce: Cenario, itens: readonly ItemNovo[], quando = AGORA) {
       modo: 'encaixe',
       agora: quando,
     },
-    { enfileirar: filaEspia().enfileirar, decidirEncaixe: criarDecisorDeEncaixe(true), consentimentoOpcional: true },
+    { decidirEncaixe: criarDecisorDeEncaixe(true), consentimentoOpcional: true },
   );
   if (r.resultado !== 'criada') throw new Error(`não criada: ${r.resultado}`);
   const porServico = new Map(r.reserva.itens.map((i) => [i.servicoId.toLowerCase(), i.id]));
@@ -283,13 +283,13 @@ describe('cancelamento (CA-12, CA-13, CA-14)', () => {
 describe('consentimento e anonimização (CA-19 a CA-22, CA-32)', () => {
   it('CA-19: só o aceite antigo: nao_enviada com motivo próprio, sem telefone nem job; as outras mensagens seguem saindo', async () => {
     const inicio = inicioNovo();
-    const s = await cenarioParaLembrar({ inicio, versaoTermos: '2026-12-29-provisorio' });
+    const s = await cenarioParaLembrar({ inicio, revisao: 1, versaoTermos: '2026-12-29-provisorio' });
     const fila = filaEspia();
     await varrer(antes(inicio, A), { enfileirar: fila.enfileirar });
     const [m] = await lembretesDe(s.reservaId);
     expect(m).toMatchObject({ estado: 'nao_enviada', erroCodigo: 'sem_consentimento_lembrete', destinatarioE164: null });
     expect(fila.total()).toBe(0);
-    expect((await registrar(s, 'confirmacao')).estado).toBe('pendente');
+    expect((await registrar(s, 'remarcacao')).estado).toBe('pendente');
     // já decidida: não ocupa os próximos lotes (RN-4)
     expect(await varrer(antes(inicio, A - 5 * MIN))).toMatchObject({ examinadas: 0 });
   });

@@ -341,11 +341,7 @@ describe('iniciarWorker', () => {
         [
           'WHATSAPP_ACCESS_TOKEN',
           'WHATSAPP_PHONE_NUMBER_ID',
-          'WHATSAPP_TEMPLATE_CANCELAMENTO',
-          'WHATSAPP_TEMPLATE_CONFIRMACAO',
-          'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
           'WHATSAPP_TEMPLATE_LEMBRETE',
-          'WHATSAPP_TEMPLATE_REMARCACAO',
         ],
       ],
     ])('D-007 CA-9: com %s=real sai com 1 nomeando as variáveis exigidas', async (seletor, nomes) => {

@@ -23,21 +23,13 @@ const URL_VALIDA = 'postgresql://agenda:segredo123@localhost:5432/agenda_beleza'
 const WHATSAPP_OBRIGATORIAS = [
   'WHATSAPP_ACCESS_TOKEN',
   'WHATSAPP_PHONE_NUMBER_ID',
-  'WHATSAPP_TEMPLATE_CANCELAMENTO',
-  'WHATSAPP_TEMPLATE_CONFIRMACAO',
-  'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
   'WHATSAPP_TEMPLATE_LEMBRETE',
-  'WHATSAPP_TEMPLATE_REMARCACAO',
 ];
 const WHATSAPP_COMPLETO = {
   DATABASE_URL: URL_VALIDA,
   WHATSAPP_ADAPTER: 'real',
   WHATSAPP_ACCESS_TOKEN: 'tok-secreto',
   WHATSAPP_PHONE_NUMBER_ID: '123456789',
-  WHATSAPP_TEMPLATE_CONFIRMACAO: 'agenda_confirmacao',
-  WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
-  WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
-  WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
   WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
 };
 
@@ -215,10 +207,6 @@ describe('validarEnv', () => {
         versaoApi: 'v25.0',
         idioma: 'pt_BR',
         modelos: {
-          confirmacao: 'agenda_confirmacao',
-          remarcacao: 'agenda_remarcacao',
-          cancelamento: 'agenda_cancelamento',
-          convite_avaliacao: 'agenda_convite_avaliacao',
           lembrete: 'agenda_lembrete',
         },
       },
@@ -228,13 +216,13 @@ describe('validarEnv', () => {
       WHATSAPP_API_VERSION: 'abc',
       WHATSAPP_PHONE_NUMBER_ID: '12a',
       WHATSAPP_TEMPLATE_IDIOMA: 'portugues',
-      WHATSAPP_TEMPLATE_REMARCACAO: 'Nome Inválido',
+      WHATSAPP_TEMPLATE_LEMBRETE: 'Nome Inválido',
     });
     expect(erro.variaveis).toEqual([
       'WHATSAPP_API_VERSION',
       'WHATSAPP_PHONE_NUMBER_ID',
       'WHATSAPP_TEMPLATE_IDIOMA',
-      'WHATSAPP_TEMPLATE_REMARCACAO',
+      'WHATSAPP_TEMPLATE_LEMBRETE',
     ]);
     expect(erro.message).not.toContain('tok-secreto');
     expect(validarEnv({ DATABASE_URL: URL_VALIDA, WHATSAPP_API_VERSION: 'abc' }).integracoes.whatsapp).toEqual({ modo: 'simulado' });

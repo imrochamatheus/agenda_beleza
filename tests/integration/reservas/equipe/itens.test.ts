@@ -11,7 +11,7 @@ import { credencialDoGestor, credencialDoProfissional } from '../../../support/a
 import { DIA, conferirDerivados, contarLinhas, criarCenarioReserva, sp } from '../../../support/reservas';
 import type { CenarioReserva } from '../../../support/reservas';
 
-import { AGORA, comTresProfissionais, ctxProfissional, enfileirar, entradaEquipe, itensGravados, linha } from './apoio';
+import { AGORA, comTresProfissionais, ctxProfissional, entradaEquipe, itensGravados, linha } from './apoio';
 
 // D-050 (E3.6) T-12: nova reserva da equipe com N itens (serviço, profissional e hora por item, uma data),
 // contra PostgreSQL real. CA-23 (encaixe por item, nada gravado sem confirmar), CA-24 (profissional só com
@@ -42,15 +42,14 @@ describe('CA-23: gestor, 3 itens em 3 profissionais, um fora da jornada', () => 
   it('sem confirmar: só o item 3 é listado com o motivo e nada é gravado (nem cliente, nem mensagem)', async () => {
     const c = await cenarioDeTres();
     const antes = await contarLinhas(c.s.salaoId);
-    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c) }), AGORA, { enfileirar });
+    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c) }), AGORA);
     expect(r).toEqual({ resultado: 'encaixe_requer_confirmacao', motivos: [{ indice: 2, motivos: ['fora_da_jornada'] }] });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
 
   it('confirmando: uma reserva com 3 itens, encaixe = true só no item da Carla; derivados coerentes', async () => {
     const c = await cenarioDeTres();
-    const fila = vi.fn(enfileirar);
-    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c), confirmarEncaixe: 'on' }), AGORA, { enfileirar: fila });
+    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c), confirmarEncaixe: 'on' }), AGORA);
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
     expect(r.reserva.origem).toBe('equipe');
@@ -62,22 +61,19 @@ describe('CA-23: gestor, 3 itens em 3 profissionais, um fora da jornada', () => 
     ]);
     expect(new Set(itens.map((i) => i.reservaId))).toEqual(new Set([r.reserva.id]));
     expect(await conferirDerivados(r.reserva.id)).toBe(1);
-    // Uma confirmação consolidada (pendente: mensagens aceitas), enfileirada uma vez depois do commit.
-    expect(r.confirmacao.estado).toBe('pendente');
-    expect(fila).toHaveBeenCalledTimes(1);
-    expect(await db().mensagem.count({ where: { salaoId: c.s.salaoId } })).toBe(1);
+    expect(await db().mensagem.count({ where: { salaoId: c.s.salaoId } })).toBe(0);
   });
 
   it('dentro das regras: criada sem pedir confirmação e sem encaixe em nenhum item', async () => {
     const c = await cenarioDeTres();
-    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c, '15:00') }), AGORA, { enfileirar });
+    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c, '15:00') }), AGORA);
     expect(r.resultado === 'criada' && r.reserva.itens.map((i) => i.encaixe)).toEqual([false, false, false]);
   });
 
   it('motivos em mais de um item: a resposta lista cada um com seus motivos', async () => {
     const c = await cenarioDeTres();
     await db().bloqueio.create({ data: { salaoId: c.s.salaoId, profissionalId: c.bia, inicio: sp(DIA, '08:30'), fim: sp(DIA, '09:30') } });
-    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c) }), AGORA, { enfileirar });
+    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c) }), AGORA);
     expect(r).toEqual({
       resultado: 'encaixe_requer_confirmacao',
       motivos: [
@@ -97,7 +93,6 @@ describe('sobreposição entre itens (RN-8/RN-9) e campos por linha', () => {
       c.ctxEquipe,
       entradaEquipe(c, { itens: [linha(c.B, c.ana, '10:00'), linha(c.C, c.carla, '10:30')] }),
       AGORA,
-      { enfileirar },
     );
     expect(r).toEqual({ resultado: 'invalido', erros: { porItem: { 1: { inicio: 'Este horário se sobrepõe ao Serviço 1 (B, 10:00–10:45).' } } } });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
@@ -109,7 +104,6 @@ describe('sobreposição entre itens (RN-8/RN-9) e campos por linha', () => {
       c.ctxEquipe,
       entradaEquipe(c, { itens: [linha(c.B, c.ana, '10:00'), linha(c.C, c.carla, '10:45')] }),
       AGORA,
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
   });
@@ -120,7 +114,6 @@ describe('sobreposição entre itens (RN-8/RN-9) e campos por linha', () => {
       c.ctxEquipe,
       entradaEquipe(c, { itens: [linha(c.A, c.ana, '10:00'), linha(c.B, '', '')] }),
       AGORA,
-      { enfileirar },
     );
     expect(r).toEqual({
       resultado: 'invalido',
@@ -130,9 +123,9 @@ describe('sobreposição entre itens (RN-8/RN-9) e campos por linha', () => {
 
   it('um item ocupado por outra reserva da profissional: horario_indisponivel e nada gravado', async () => {
     const c = await cenarioDeTres();
-    await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: [linha(c.C, c.carla, '15:00')] }), AGORA, { enfileirar });
+    await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: [linha(c.C, c.carla, '15:00')] }), AGORA);
     const antes = await contarLinhas(c.s.salaoId);
-    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c, '15:10') }), AGORA, { enfileirar });
+    const r = await criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: tresItens(c, '15:10') }), AGORA);
     expect(r).toMatchObject({ resultado: 'horario_indisponivel' });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
@@ -143,17 +136,16 @@ describe('CA-24: profissional logado', () => {
     const c = await cenarioDeTres();
     const ctxP = ctxProfissional(c);
     const ok = await criarReservaDaEquipe(ctxP, entradaEquipe(c, { itens: [linha(c.A, c.ana, '10:00'), linha(c.B, c.ana, '10:30')] }), AGORA, {
-      enfileirar,
     });
     expect(ok.resultado === 'criada' && ok.reserva.itens.map((i) => i.profissionalId)).toEqual([c.ana, c.ana]);
 
     const antes = await contarLinhas(c.s.salaoId);
     await expect(
-      criarReservaDaEquipe(ctxP, entradaEquipe(c, { itens: [linha(c.A, c.ana, '14:00'), linha(c.C, c.carla, '15:00')] }), AGORA, { enfileirar }),
+      criarReservaDaEquipe(ctxP, entradaEquipe(c, { itens: [linha(c.A, c.ana, '14:00'), linha(c.C, c.carla, '15:00')] }), AGORA),
     ).rejects.toBeInstanceOf(AcessoNegado);
     // Mesmo com o formulário inválido em outros campos, o 403 vem antes (nenhuma validação revela nada).
     await expect(
-      criarReservaDaEquipe(ctxP, entradaEquipe(c, { nome: '', itens: [linha('', c.bia, 'x')] }), AGORA, { enfileirar }),
+      criarReservaDaEquipe(ctxP, entradaEquipe(c, { nome: '', itens: [linha('', c.bia, 'x')] }), AGORA),
     ).rejects.toBeInstanceOf(AcessoNegado);
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
@@ -165,10 +157,10 @@ describe('CA-24: profissional logado', () => {
     const antes = [await contarLinhas(c.s.salaoId), await contarLinhas(outro.s.salaoId)];
     for (const estranho of [outro.ana, 'nao-e-uuid']) {
       await expect(
-        criarReservaDaEquipe(ctxP, entradaEquipe(c, { itens: [linha(c.A, c.bia, '10:00'), linha(c.B, estranho, '11:00')] }), AGORA, { enfileirar }),
+        criarReservaDaEquipe(ctxP, entradaEquipe(c, { itens: [linha(c.A, c.bia, '10:00'), linha(c.B, estranho, '11:00')] }), AGORA),
       ).rejects.toBeInstanceOf(NaoEncontrado);
       await expect(
-        criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: [linha(c.A, c.ana, '10:00'), linha(c.B, estranho, '11:00')] }), AGORA, { enfileirar }),
+        criarReservaDaEquipe(c.ctxEquipe, entradaEquipe(c, { itens: [linha(c.A, c.ana, '10:00'), linha(c.B, estranho, '11:00')] }), AGORA),
       ).rejects.toBeInstanceOf(NaoEncontrado);
     }
     expect([await contarLinhas(c.s.salaoId), await contarLinhas(outro.s.salaoId)]).toEqual(antes);
@@ -204,7 +196,6 @@ describe('CA-50: isolamento', () => {
       c.ctxEquipe,
       entradaEquipe(c, { itens: [linha(c.A, c.ana, '10:00'), linha(outro.B, c.ana, '11:00')] }),
       AGORA,
-      { enfileirar },
     );
     expect(r).toEqual({ resultado: 'servico_indisponivel' });
     expect([await contarLinhas(c.s.salaoId), await contarLinhas(outro.s.salaoId)]).toEqual(antes);
@@ -213,8 +204,8 @@ describe('CA-50: isolamento', () => {
   it('a ocupação de outro salão nunca conflita: mesma hora, mesmo desenho, duas reservas', async () => {
     const a = await cenarioDeTres();
     const b = await cenarioDeTres();
-    const ra = await criarReservaDaEquipe(a.ctxEquipe, entradaEquipe(a, { itens: tresItens(a, '15:00') }), AGORA, { enfileirar });
-    const rb = await criarReservaDaEquipe(b.ctxEquipe, entradaEquipe(b, { itens: tresItens(b, '15:00') }), AGORA, { enfileirar });
+    const ra = await criarReservaDaEquipe(a.ctxEquipe, entradaEquipe(a, { itens: tresItens(a, '15:00') }), AGORA);
+    const rb = await criarReservaDaEquipe(b.ctxEquipe, entradaEquipe(b, { itens: tresItens(b, '15:00') }), AGORA);
     expect([ra.resultado, rb.resultado]).toEqual(['criada', 'criada']);
   });
 });

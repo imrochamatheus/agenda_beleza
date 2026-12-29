@@ -37,7 +37,7 @@ Este guia mostra como configurar o ambiente do Plim na sua máquina, conhecer as
 |---|---|---|
 | PostgreSQL 17 | banco único, com o schema `public` (Prisma) e o schema `pgboss` (fila) | **real**, sempre no Docker |
 | App (Next.js 16) | páginas, Server Actions e as rotas `/api/*` | **real** |
-| Worker (pg-boss) | processo separado que consome a fila: envio de WhatsApp, reconciliação, prazos da assinatura e limpeza dos limites | **real** |
+| Worker (pg-boss) | processo separado que consome a fila: envio das mensagens para a cliente (WhatsApp e e-mail), varredura dos lembretes, reconciliação, prazos da assinatura e limpeza dos limites | **real** |
 | E-mail, WhatsApp, Mercado Pago, Turnstile e armazenamento de fotos | integrações atrás de adaptadores (`src/server/integrations/`) | **simulados** por padrão: não precisam de credenciais e guardam o estado no próprio PostgreSQL ou em disco |
 
 Com os cinco seletores `*_ADAPTER=simulado`, nada sai da sua máquina. O banco e o worker continuam reais: as reservas, as mensagens, a fila e os retries rodam como em produção, e só a chamada ao provedor é trocada pelo simulador.
@@ -168,8 +168,8 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 
 | Variável | Serviço | Finalidade | Valor local de exemplo | Obrigatória quando | Como verificar |
 |---|---|---|---|---|---|
-| `EMAIL_ADAPTER` | app e worker | e-mail transacional (simulado → tabela `email_log`) | `simulado` | opcional | log `check-env: ambiente válido (adaptadores: … email=simulado …)` |
-| `WHATSAPP_ADAPTER` | app e worker | mensagens de reserva (simulado → `sim_whatsapp_chamada`) | `simulado` | opcional | log JSON `worker.adaptadores` |
+| `EMAIL_ADAPTER` | app e worker | e-mails da conta (app) e avisos da reserva (worker) (simulado → tabela `email_log`) | `simulado` | opcional | log `check-env: ambiente válido (adaptadores: … email=simulado …)` |
+| `WHATSAPP_ADAPTER` | app e worker | lembrete de horário (simulado → `sim_whatsapp_chamada`) | `simulado` | opcional | log JSON `worker.adaptadores` |
 | `MP_ADAPTER` | app e worker | assinatura (simulado → `sim_mp_*` e `/dev/mp-checkout`) | `simulado` | opcional | `/dev/mp-checkout?assinatura=<id>` existe só no simulado |
 | `TURNSTILE_ADAPTER` | app | anti-bot da reserva, avaliação e denúncia (simulado → token fixo em campo oculto) | `simulado` | opcional | o formulário público tem `cf-turnstile-response` oculto |
 | `STORAGE_ADAPTER` | app (e seed) | fotos do salão (simulado → disco em `ARMAZENAMENTO_DIR`) | `simulado` | opcional | arquivos `fotos/*.webp` no diretório |
@@ -181,12 +181,8 @@ Conferida com o `.env.example`, com `src/server/env.ts` e com os módulos `src/s
 | `WHATSAPP_ACCESS_TOKEN` | worker | token da Cloud API (credencial) | vazio | `WHATSAPP_ADAPTER=real` | `check-env` não o nomeia |
 | `WHATSAPP_API_VERSION` | worker | versão da Graph API (`^v\d+\.\d+$`) | vazio (padrão `v25.0`) | opcional no real; se informada, precisa ser válida | idem |
 | `WHATSAPP_PHONE_NUMBER_ID` | worker | id do número (só dígitos) | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_CONFIRMACAO` | worker | nome do modelo aprovado (`[a-z0-9_]`) | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_REMARCACAO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_CANCELAMENTO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_LEMBRETE` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_CONVITE_AVALIACAO` | worker | idem | vazio | `WHATSAPP_ADAPTER=real` | idem |
-| `WHATSAPP_TEMPLATE_IDIOMA` | worker | idioma dos modelos | vazio (padrão `pt_BR`) | opcional no real | idem |
+| `WHATSAPP_TEMPLATE_LEMBRETE` | worker | nome do modelo aprovado do lembrete (`[a-z0-9_]`) | vazio | `WHATSAPP_ADAPTER=real` | idem |
+| `WHATSAPP_TEMPLATE_IDIOMA` | worker | idioma do modelo | vazio (padrão `pt_BR`) | opcional no real | idem |
 
 **E-mail real** (só com `EMAIL_ADAPTER=real`)
 
@@ -258,7 +254,7 @@ Só são exigidas quando o seletor correspondente vai para `real`. O código dos
 | Seletor `=real` | Exige | Observações |
 |---|---|---|
 | `EMAIL_ADAPTER` | `SMTP_HOST`, `EMAIL_FROM` (+ `SMTP_USER`/`SMTP_PASSWORD` em par, se houver autenticação) | com usuário e `SMTP_SECURE=false`, o STARTTLS é obrigatório |
-| `WHATSAPP_ADAPTER` | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e os 5 `WHATSAPP_TEMPLATE_*` | modelos sugeridos em `docs/whatsapp-templates.md`; custo por mensagem na Meta |
+| `WHATSAPP_ADAPTER` | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` e `WHATSAPP_TEMPLATE_LEMBRETE` | modelo sugerido em `docs/whatsapp-templates.md`; custo por mensagem na Meta |
 | `MP_ADAPTER` | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_PREAPPROVAL_PLAN_ID` **e `APP_URL` pública com `https://`** | o Mercado Pago chama `<APP_URL>/api/webhooks/mercadopago`; com `http://localhost` o `check-env` recusa `APP_URL` |
 | `TURNSTILE_ADAPTER` | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | o widget real exige JavaScript no navegador |
 | `STORAGE_ADAPTER` | `S3_ENDPOINT`, `S3_REGIAO`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | chave só com Put/Get/DeleteObject; bucket sem listagem |
@@ -440,9 +436,9 @@ As consultas abaixo são **somente leitura**. Elas podem mostrar dados fictício
 
 | Simulador | Onde fica o estado | Como observar |
 |---|---|---|
-| **E-mail** (`EMAIL_ADAPTER=simulado`) | tabela `email_log` (destinatário, assunto, corpo em texto) | `q "select criado_em, destinatario, assunto from email_log order by criado_em desc limit 5"`; o link está no `corpo`: `q "select corpo from email_log order by criado_em desc limit 1"` |
+| **E-mail** (`EMAIL_ADAPTER=simulado`) | tabela `email_log` (destinatário, assunto, corpo em texto), inclusive os avisos de remarcação, cancelamento e convite | `q "select criado_em, destinatario, assunto from email_log order by criado_em desc limit 5"`; o link está no `corpo`: `q "select corpo from email_log order by criado_em desc limit 1"` |
 | **Mercado Pago** (`MP_ADAPTER=simulado`) | `sim_mp_assinatura`, `sim_mp_pagamento`, `sim_mp_adiamento`, `sim_mp_erro_forcado` | checkout em `$APP/dev/mp-checkout?assinatura=<id>` ("Autorizar assinatura"/"Desistir"); `q "select id, estado from sim_mp_assinatura order by criado_em desc limit 5"`. Cobranças aprovadas ou recusadas e erros forçados **não têm tela**: são funções de controle do adaptador usadas pelos testes (`tests/integration/assinatura/apoio-webhook.ts`) |
-| **WhatsApp** (`WHATSAPP_ADAPTER=simulado`) | `sim_whatsapp_chamada` (uma linha por chamada, inclusive as que falham) | `q "select criado_em, modelo, resultado, chave_idempotencia from sim_whatsapp_chamada order by criado_em desc limit 10"`. Os parâmetros (`parametros`) incluem o link do convite de avaliação, só nesta tabela do simulador |
+| **WhatsApp** (`WHATSAPP_ADAPTER=simulado`) | `sim_whatsapp_chamada` (uma linha por chamada, inclusive as que falham) | `q "select criado_em, modelo, resultado, chave_idempotencia from sim_whatsapp_chamada order by criado_em desc limit 10"`. Só o lembrete passa por aqui (D-056); os outros avisos aparecem em `email_log` |
 | **Turnstile** (`TURNSTILE_ADAPTER=simulado`) | nenhum (sem rede, sem banco) | aceita só o token de teste da Cloudflare `XXXX.DUMMY.TOKEN.XXXX`, que a página entrega num campo oculto `cf-turnstile-response`. Para ver a recusa: `/dev/reserva` com a vitrine ligada tem um seletor de token inválido |
 | **Armazenamento** (`STORAGE_ADAPTER=simulado`) | disco: `.armazenamento/fotos/*.webp` (caminho B) ou o volume `armazenamento` (Docker) | `ls .armazenamento/fotos` ou `docker compose exec app ls /app/.armazenamento/fotos`; `q "select id, posicao, chave from salao_foto order by salao_id, posicao"` |
 
@@ -508,7 +504,7 @@ Formato de cada fluxo: **URL · Pré-requisitos · Passos · Esperado · Persist
 ### 10.3 Disponibilidade e reserva pública
 
 - **URL:** `$APP/studio-aurora` → passos por GET (`?s=…&p=…&data=…&h=…`) → a confirmação é uma Server Action.
-- **Pré-requisitos:** seed; worker no ar (para a mensagem de confirmação).
+- **Pré-requisitos:** seed.
 - **Passos:**
   1. Escolha um ou mais serviços → um profissional (só aparecem os que executam **todos** os serviços escolhidos) ou "Sem preferência" → um dia → um horário.
   2. Preencha o nome e um celular brasileiro fictício válido (ex.: `(11) 98888-7766`). Marque os consentimentos: mensagens da reserva, convite de avaliação e publicação.
@@ -518,14 +514,13 @@ Formato de cada fluxo: **URL · Pré-requisitos · Passos · Esperado · Persist
   ```bash
   q "select r.inicio, r.status, r.revisao, c.telefone_e164 from reserva r join cliente c on c.id = r.cliente_id order by r.criado_em desc limit 1"
   q "select finalidade, origem, versao_termos from consentimento order by criado_em desc limit 3"
-  q "select tipo, revisao, estado from mensagem order by criado_em desc limit 1"   # confirmacao: pendente → enviada
-  q "select modelo, resultado from sim_whatsapp_chamada order by criado_em desc limit 1"
+  q "select count(*) from mensagem m join reserva r on r.id = m.reserva_id where r.criado_em > now() - interval '5 minutes'"   # 0: a confirmação é a própria tela (D-056)
   ```
-- **Simuladores:** Turnstile (token oculto) e WhatsApp.
+- **Simuladores:** Turnstile (token oculto).
 - **Variações:**
   - **Horário tomado:** abra o mesmo horário em duas abas e confirme nas duas. A segunda mostra "horário indisponível" com horários atualizados e mantém os dados digitados.
   - **Limite de 3 reservas futuras** por telefone e salão: a 4ª é recusada.
-  - **Sem o consentimento de mensagens**, a reserva é criada e a mensagem nasce `nao_enviada`.
+  - **Sem o consentimento de mensagens**, a página recusa o envio e aponta a caixa obrigatória.
 - **Evidência:** `src/server/reservas/criar-reserva.ts`, `src/server/reserva-publica/`, `tests/integration/reservas/`, `tests/integration/protecao/`, `e2e/publico-reserva.spec.ts`, `e2e/publico-reserva-teclado.spec.ts` e `e2e/publico-conflito-captcha.spec.ts`.
 
 ### 10.4 Salão indisponível (somente leitura)
@@ -537,16 +532,16 @@ Formato de cada fluxo: **URL · Pré-requisitos · Passos · Esperado · Persist
 
 ### 10.5 Avaliação verificada por link
 
-- **URL:** `$APP/<slug>/avaliar/<token>`. O link chega por WhatsApp e, no simulador, fica em `sim_whatsapp_chamada.parametros`.
-- **Pré-requisitos:** uma reserva **concluída** cuja cliente aceitou o consentimento "convite de avaliação"; worker no ar. Como a conclusão exige `agora >= início` e o seed não tem reserva passada `confirmado`, o caminho mais curto é:
+- **URL:** `$APP/<slug>/avaliar/<token>`. O link chega por e-mail e, no simulador, fica em `email_log.corpo`.
+- **Pré-requisitos:** uma reserva **concluída** cuja cliente aceitou o consentimento "convite de avaliação" e tem e-mail cadastrado; worker no ar. Como a conclusão exige `agora >= início` e o seed não tem reserva passada `confirmado`, o caminho mais curto é:
   1. Como gestora do salão A, em `/painel/configuracoes`, reduza a **antecedência mínima para 0 h** e, se quiser, a grade para 5 min. Isso só afeta a sua base local.
   2. Faça uma reserva pública (10.3) para o próximo horário livre, marcando o consentimento de convite.
   3. Depois do horário de início, abra a reserva em `/painel/agenda/reservas/<id>` e marque **Concluída**.
-  4. Em até alguns segundos, o worker envia o convite: `q "select parametros->>'link' from sim_whatsapp_chamada where modelo = 'convite_avaliacao' order by criado_em desc limit 1"`.
+  4. Em até alguns segundos, o worker envia o convite: `q "select corpo from email_log where corpo like '%/avaliar/%' order by criado_em desc limit 1"`.
 - **Passos:** abra o link, dê uma nota de 1 a 5, escreva um comentário opcional, autorize a publicação e envie.
 - **Esperado:** "obrigado", e a avaliação aparece na hora em `/<slug>`, com "Primeiro nome + inicial" e mês/ano. Reabrir o link, adulterá-lo, usar o link de outro salão ou de uma reserva marcada depois como `nao_compareceu` mostra sempre "Link inválido ou expirado.".
 - **Persistência:** `q "select nota, retirada_em from avaliacao order by criado_em desc limit 1"`; o convite fica em `avaliacao_convite`, que guarda só o SHA-256 do token.
-- **Simuladores:** WhatsApp e Turnstile. O link depende de `AVALIACAO_SEGREDO` e de `APP_URL` **do worker**.
+- **Simuladores:** e-mail e Turnstile. O link depende de `AVALIACAO_SEGREDO` e de `APP_URL` **do worker**.
 - **Evidência:** `src/server/avaliacoes/`, `tests/integration/avaliacoes/` (inclusive `convite.test.ts`, com o worker real) e `e2e/publico-avaliacao-denuncia.spec.ts`.
 
 ### 10.6 Denúncia de avaliação
@@ -646,7 +641,7 @@ Entre com a gestora do salão A (seção 8.0) ou com um gestor criado em 11.1.
 ### 11.11 Agenda da equipe
 
 - **URL:** `$APP/painel/agenda?data=AAAA-MM-DD&visao=dia|semana&profissional=<id>`, com o detalhe em `/painel/agenda/reservas/<id>`.
-- **Esperado:** reservas em todos os status, bloqueios e as faixas "Fora do funcionamento" e "Fora da jornada". A cliente anonimizada aparece como "cliente removida". Uma reserva com falha de envio vigente mostra um triângulo de alerta. O detalhe tem a seção "Mensagens de WhatsApp", só de leitura e sem reenvio.
+- **Esperado:** reservas em todos os status, bloqueios e as faixas "Fora do funcionamento" e "Fora da jornada". A cliente anonimizada aparece como "cliente removida". Uma reserva com falha de envio vigente mostra um triângulo de alerta. O detalhe tem a seção "Mensagens para a cliente", com o canal de cada uma, só de leitura e sem reenvio.
 - **Evidência:** `src/server/agenda/`, `tests/integration/agenda/`, `e2e/agenda*.spec.ts` (vitrine).
 
 ### 11.12 Reserva manual e encaixe
@@ -656,7 +651,7 @@ Entre com a gestora do salão A (seção 8.0) ou com um gestor criado em 11.1.
   1. Registre uma reserva dentro da jornada.
   2. Registre outra fora da jornada ou sobre um bloqueio: a tela lista os motivos e pede "Confirmo o encaixe". Confirme.
   3. Tente sobrepor uma reserva ativa.
-- **Esperado:** sem confirmação, um encaixe não grava nada. Confirmado, grava `encaixe = true`. A sobreposição é **sempre** recusada, pela exclusion constraint `reserva_sem_sobreposicao`. Um início no passado é recusado. A caixa de consentimento da equipe é opcional: sem ela, a mensagem nasce `nao_enviada`.
+- **Esperado:** sem confirmação, um encaixe não grava nada. Confirmado, grava `encaixe = true`. A sobreposição é **sempre** recusada, pela exclusion constraint `reserva_sem_sobreposicao`. Um início no passado é recusado. A caixa de consentimento da equipe é opcional: sem ela, os avisos seguintes (remarcação, cancelamento, lembrete) nascem `nao_enviada`.
 - **Persistência:** `q "select inicio, encaixe, origem from reserva order by criado_em desc limit 3"`.
 - **Evidência:** `src/server/reservas/reserva-equipe.ts`, `encaixe.ts`, `tests/integration/reservas/equipe/`.
 
@@ -667,8 +662,8 @@ Entre com a gestora do salão A (seção 8.0) ou com um gestor criado em 11.1.
   1. Remarque uma reserva futura confirmada.
   2. Cancele outra em dois passos ("Cancelar reserva" → "Confirmar cancelamento").
   3. Marque uma reserva já iniciada como **Concluída** ou **Não compareceu**.
-- **Esperado:** a remarcação é um UPDATE da mesma reserva: `revisao` + 1 e a mensagem `remarcacao` dessa revisão. O cancelamento grava `cancelada_em`, não altera a revisão e registra `cancelamento`. A conclusão registra o `convite_avaliacao`. `cancelado` é final.
-- **Persistência:** `q "select tipo, revisao, estado from mensagem where reserva_id = '<id>' order by criado_em"`; `q "select modelo, chave_idempotencia from sim_whatsapp_chamada order by criado_em desc limit 5"` (chave `reserva:tipo:revisao`).
+- **Esperado:** a remarcação é um UPDATE da mesma reserva: `revisao` + 1 e a mensagem `remarcacao` dessa revisão. O cancelamento grava `cancelada_em`, soma 1 à revisão e registra `cancelamento`. A conclusão registra o `convite_avaliacao`. Os três avisos vão por e-mail; sem e-mail cadastrado, nascem `nao_enviada` com `sem_email` e a tela pede para avisar por telefone. `cancelado` é final.
+- **Persistência:** `q "select tipo, canal, revisao, estado, erro_codigo from mensagem where reserva_id = '<id>' order by criado_em"`; `q "select destinatario, assunto from email_log order by criado_em desc limit 5"`.
 - **Evidência:** `src/server/reservas/status.ts`, `remarcar.ts`, `cancelar.ts`, `alterar-status.ts`, `tests/integration/reservas/alteracao/`.
 
 ### 11.14 Clientes, consentimento e anonimização
@@ -768,7 +763,7 @@ Evidência: `src/server/auth/permissoes.ts` e `tests/integration/tenant/` (isola
 
 - **URL:** `$APP/admin/mensagens?estado=falhou&salao=…&tipo=…`, `?detalhe=<id>` e `?confirmar=<id>`.
 - **Pré-requisitos:** uma mensagem `falhou`. O WhatsApp simulado só falha com uma falha forçada, que não tem tela (`criarWhatsAppSimulado().forcarFalhas(...)`, usado em `tests/integration/mensagens/`). Sem uma falha real na base, a lista filtrada fica vazia, e esse é o resultado esperado. A tela com dados fictícios de falha está na vitrine `/dev/admin-mensagens`.
-- **Esperado:** o telefone aparece sempre mascarado (`+55 (71) 9****-1234`). Só `falhou` vigente pode ser reenviada. O reenvio volta a mensagem para `pendente`, audita `mensagem.reenviar` e enfileira depois do commit. O resultado volta por PRG em `?reenvio=…`.
+- **Esperado:** o destinatário aparece sempre mascarado (`+55 (71) 9****-1234` ou `a***@dominio.com`). Só `falhou` vigente pode ser reenviada. O reenvio volta a mensagem para `pendente`, audita `mensagem.reenviar` e enfileira depois do commit. O resultado volta por PRG em `?reenvio=…`.
 - **Evidência:** `src/server/admin/`, `tests/integration/admin/` (inclusive `concorrencia-reenvio`).
 
 ### 13.6 Auditoria
@@ -791,7 +786,7 @@ Evidência: `src/server/auth/permissoes.ts` e `tests/integration/tenant/` (isola
 | Fila | Agendamento (UTC) | O que faz | Como observar |
 |---|---|---|---|
 | `exemplo` | — | job de verificação | `npm run fila:exemplo -- 3000` ou `docker compose exec worker node dist/scripts/enfileirar-exemplo.js 3000` → `worker.job_concluido` |
-| `whatsapp-reserva` | — | envia a mensagem (chave `reserva:tipo:revisao`) | `mensagem`, `mensagem_tentativa`, `sim_whatsapp_chamada`; logs `mensagem.enviada` |
+| `whatsapp-reserva` | — | envia a mensagem (chave `reserva:tipo:revisao`) | `mensagem`, `mensagem_tentativa`, `sim_whatsapp_chamada` (lembrete) ou `email_log` (demais); logs `mensagem.enviada` |
 | `reconciliar-mensagens` | a cada minuto | reenfileira `pendente` com mais de 2 min e fecha `enviando` com mais de 5 min como `falhou/resultado_incerto` | log `mensagem.reconciliacao` |
 | `lembretes` | a cada 5 min | registra o lembrete das reservas que começam em até 24 h (`LEMBRETE_ANTECEDENCIA_HORAS`) | `mensagem` com `tipo = 'lembrete'`; log `lembrete.varredura` |
 | `assinatura-prazos` | a cada 5 min | aplica os prazos (fim do teste, carência, suspensão, fim do acesso cancelado) | `assinatura_transicao` |
@@ -850,7 +845,6 @@ Respondem só com `VITRINE_COMPONENTES=true` no processo do servidor ou em `next
 Registradas aqui e **não corrigidas** nesta tarefa, que altera só documentação de apoio:
 
 - O README, na tabela da seção "Fila de jobs e worker", marca `assinatura-prazos` como "stub (E6.3)" e não lista a fila `limpar-rate-limit`. No código, as duas são funcionais (`src/worker/handlers/assinatura-prazos.ts` chama `processarPrazos`; `limpar-rate-limit.ts` roda no minuto 17), conforme a seção 14.1.
-- A seção "Mensagens de WhatsApp" do README diz que o convite termina `falhou/link_indisponivel` "enquanto a E4.5 não o injetar". A D-032 já injetou o gerador em `src/worker/handlers/whatsapp-reserva.ts`, e o convite é enviado.
 - A seção "Criação de reserva" do README descreve `deps.politica` como "hoje `permitirTudo`". A D-038 já aplica a política real (`src/server/assinatura/politica-operacao.ts`).
 - Nenhuma dessas divergências impede o teste. Ao atualizar o README, ajuste esses trechos.
 
@@ -895,7 +889,7 @@ O painel autenticado (gestor, profissional e super admin) é coberto pelos teste
 | `check-env: Variáveis de ambiente ausentes ou inválidas: X` e a app ou o worker saem com 1 | valor inválido (ex.: `VITRINE_COMPONENTES=TRUE`) ou modo `real` sem as credenciais | corrija `X`; para testar localmente, volte o seletor para `simulado` |
 | `check-env` em produção nomeia `ADMIN_TOTP_CHAVE, AVALIACAO_SEGREDO, RATE_LIMIT_SEGREDO` | `NODE_ENV=production` fora do compose (ex.: `npm run start` com `NODE_ENV` exportado) | preencha os três (seção 3.2) |
 | Erro 500 ao cadastrar o TOTP em `/admin/entrar` (caminho B) | `ADMIN_TOTP_CHAVE` vazia ou inválida | `openssl rand -base64 32` no `.env` e reinicie a app |
-| Reserva criada, mas nenhuma linha em `sim_whatsapp_chamada` | worker parado ou schema `pgboss` ainda não criado (log `mensagem.fila_indisponivel`) | suba o worker; a reconciliação reenfileira em até cerca de 2 min |
+| Aviso registrado em `mensagem`, mas nada em `email_log` nem em `sim_whatsapp_chamada` | worker parado ou schema `pgboss` ainda não criado (log `mensagem.fila_indisponivel`) | suba o worker; a reconciliação reenfileira em até cerca de 2 min |
 | Worker: `worker.falha_inicio` com `politica_divergente` | a fila existente tem outra política | veja o README, "Fila de jobs e worker" |
 | `EADDRINUSE` ou E2E "port already in use" | porta 3000 ocupada (inclusive pela stack Docker) | `APP_PORT`/`APP_URL` ou `E2E_PORT` (seção 7); `docker compose stop app` |
 | Login "não pega" (volta a `/entrar` sem erro) no Docker | cookie `Secure` (`NODE_ENV=production`) em HTTP fora de `localhost`/`127.0.0.1`, ou Safari | acesse por `http://localhost:<porta>` no Chromium ou no Firefox, ou use o caminho B (`npm run dev`, sem `Secure`) |

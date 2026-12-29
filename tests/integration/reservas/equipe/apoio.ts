@@ -63,4 +63,3 @@ export async function itensGravados(salaoId: string) {
   });
 }
 
-export const enfileirar = async () => ({ criado: true as const, id: 'job' });

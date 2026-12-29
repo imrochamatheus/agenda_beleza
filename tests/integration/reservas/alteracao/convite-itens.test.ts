@@ -3,6 +3,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cancelarItem } from '@/server/reservas/cancelar';
 import { marcarStatusDoItem } from '@/server/reservas/marcar-status';
 
+import { criarMensagem } from '../../../support/mensagens';
+
 import type { Cenario } from './apoio';
 import { conferirDerivados, consentirConvite, criarCenario, criarComItens, DEPOIS, DIA, filaEspia, itemDe, mensagensDe, reservaDe, sp } from './apoio';
 
@@ -32,6 +34,8 @@ describe('CA-44: convite só quando o derivado passa a concluido', () => {
     const c = await criarCenario();
     const { id, itens: [x, y] } = await reservaDeDois(c);
 
+    await criarMensagem({ salaoId: c.s.salaoId, reservaId: id, tipo: 'lembrete', estado: 'pendente' });
+
     const r1 = await marcar(c, id, x, 'concluido');
     expect(r1).toEqual({ resultado: 'atualizada', itemId: x, status: 'concluido', statusReserva: 'confirmado', revisao: 0, mensagens: [] });
     expect(await convites(id)).toEqual([]);
@@ -41,8 +45,8 @@ describe('CA-44: convite só quando o derivado passa a concluido', () => {
     expect(r2).toMatchObject({ resultado: 'atualizada', status: 'concluido', statusReserva: 'concluido', revisao: 0, mensagens: [{ estado: 'pendente' }] });
     expect(await convites(id)).toEqual([{ tipo: 'convite_avaliacao', revisao: 0, estado: 'pendente', reservaItemId: null }]);
     expect(fila.chaves()).toEqual([`${id}:convite_avaliacao:0`]);
-    // A confirmação deixou de ser vigente (derivado ≠ confirmado) e é substituída.
-    expect((await mensagensDe(id)).find((m) => m.tipo === 'confirmacao')).toMatchObject({ estado: 'substituida' });
+    // O lembrete deixou de ser vigente (derivado ≠ confirmado) e é substituído.
+    expect((await mensagensDe(id)).find((m) => m.tipo === 'lembrete')).toMatchObject({ estado: 'substituida' });
 
     // Y vira não compareceu: X segue concluído, derivado continua concluído, nada novo.
     expect(await marcar(c, id, y, 'nao_compareceu')).toMatchObject({ statusReserva: 'concluido', mensagens: [] });
@@ -96,7 +100,6 @@ describe('CA-44: convite só quando o derivado passa a concluido', () => {
     if (r.resultado !== 'atualizada') return;
     expect(r.mensagens).toHaveLength(2);
     expect(await mensagensDe(id)).toEqual([
-      { tipo: 'confirmacao', revisao: 0, estado: 'substituida', reservaItemId: null },
       { tipo: 'cancelamento', revisao: 1, estado: 'pendente', reservaItemId: y },
       { tipo: 'convite_avaliacao', revisao: 0, estado: 'pendente', reservaItemId: null },
     ]);

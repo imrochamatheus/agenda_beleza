@@ -32,7 +32,6 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
 /** Se a linha estiver travada por outra transação, NOWAIT falha com 55P03. */
 async function livre(tabela: 'profissional' | 'servico', id: string): Promise<boolean> {
@@ -61,8 +60,8 @@ describe('CA-18: itens com profissionais cruzados', () => {
       const cen = await criarCenarioReserva();
       await jornadaDaBia(cen);
       const rs = await Promise.allSettled([
-        criarReserva(cen.ctxSistema, cruzada(cen, true, ['09:00', '10:00']), { enfileirar }),
-        criarReserva(cen.ctxSistema, cruzada(cen, false, ['14:00', '15:00']), { enfileirar }),
+        criarReserva(cen.ctxSistema, cruzada(cen, true, ['09:00', '10:00'])),
+        criarReserva(cen.ctxSistema, cruzada(cen, false, ['14:00', '15:00'])),
       ]);
       expect(rs.map((r) => (r.status === 'fulfilled' ? r.value.resultado : String(r.reason)))).toEqual(['criada', 'criada']);
       expect(await contarLinhas(cen.s.salaoId)).toMatchObject({ reserva: 2, itens: 4 });
@@ -78,7 +77,7 @@ describe('CA-18: itens com profissionais cruzados', () => {
     await trava.query('BEGIN');
     try {
       await trava.query('SELECT 1 FROM profissional WHERE id = $1 FOR NO KEY UPDATE', [menor]);
-      const p = criarReserva(cen.ctxSistema, pedido, { enfileirar });
+      const p = criarReserva(cen.ctxSistema, pedido);
       await esperarTrava(c, 'FOR NO KEY UPDATE OF p', 1);
       expect(await livre('profissional', maior)).toBe(true);
       expect(await livre('servico', cen.A)).toBe(true);
@@ -96,7 +95,7 @@ describe('CA-18: itens com profissionais cruzados', () => {
     await trava.query('BEGIN');
     try {
       await trava.query('SELECT 1 FROM servico WHERE id = $1 FOR NO KEY UPDATE', [cen.B]);
-      const p = criarReserva(cen.ctxSistema, cruzada(cen, true, ['09:00', '10:00']), { enfileirar });
+      const p = criarReserva(cen.ctxSistema, cruzada(cen, true, ['09:00', '10:00']));
       await esperarTrava(c, 'FOR SHARE OF s', 1);
       expect(await livre('profissional', cen.ana)).toBe(false);
       expect(await livre('profissional', cen.bia)).toBe(false);
@@ -113,7 +112,6 @@ describe('CA-18: itens com profissionais cruzados', () => {
     const r = await criarReserva(
       cen.ctxSistema,
       entradaReserva(cen, { itens: [item(cen, sp(DIA, '09:00')), item(cen, sp(DIA, '10:00'), { servicoId: cen.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
   });

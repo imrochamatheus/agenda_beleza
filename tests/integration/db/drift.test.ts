@@ -81,6 +81,8 @@ const ENUMS: Record<string, string[]> = {
   estado_assinatura: ['pendente', 'em_teste', 'ativa', 'em_carencia', 'suspensa', 'cancelada', 'encerrada'],
   resultado_webhook: ['recebido', 'processado', 'ignorado', 'rejeitado', 'erro'],
   tipo_mensagem: ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'],
+  // D-056 (migração 20261229000200_mensagem_canal)
+  canal_mensagem: ['whatsapp', 'email'],
   estado_mensagem: ['pendente', 'enviando', 'enviada', 'falhou', 'nao_enviada', 'substituida', 'cancelada_anonimizacao'],
   resultado_tentativa: ['sucesso', 'falha'],
   motivo_denuncia_avaliacao: ['ofensivo', 'falso', 'spam', 'dados_pessoais', 'outro'],
@@ -102,6 +104,10 @@ const CONSTRAINTS_SQL_BRUTO: [string, string, 'x' | 'c'][] = [
   ['cliente_telefone_e164_chk', 'cliente', 'c'],
   ['mensagem_destinatario_e164_chk', 'mensagem', 'c'],
   ['mensagem_revisao_chk', 'mensagem', 'c'],
+  // D-056 (migração 20261229000200_mensagem_canal)
+  ['mensagem_destinatario_canal_chk', 'mensagem', 'c'],
+  ['mensagem_canal_tipo_chk', 'mensagem', 'c'],
+  ['mensagem_destinatario_email_chk', 'mensagem', 'c'],
   ['salao_slug_formato_chk', 'salao_slug', 'c'],
   ['usuario_email_minusculo_chk', 'usuario', 'c'],
   ['usuario_papel_salao_chk', 'usuario', 'c'],
@@ -492,6 +498,9 @@ describe('CA-22: o reset desta execução não depende de TRUNCATE', () => {
       { migration_name: '20261127000000_reserva_item_autonomo', antes: false, ok: true },
       { migration_name: '20261229000000_tipo_mensagem_lembrete', antes: false, ok: true },
       { migration_name: '20261229000100_reserva_confirmada_inicio', antes: false, ok: true },
+      // Temporária: sai quando a D-057 trouxer `cliente.email`.
+      { migration_name: '20261229000150_temporario_cliente_email', antes: false, ok: true },
+      { migration_name: '20261229000200_mensagem_canal', antes: false, ok: true },
     ]);
     const [velhas] = await linhas<{ n: number }>('SELECT count(*)::int AS n FROM auditoria WHERE ocorrido_em < $1', [
       inicio,

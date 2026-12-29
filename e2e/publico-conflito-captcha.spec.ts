@@ -69,7 +69,7 @@ async function conflitoDeHorario(page: Page, slug: string, dia: string, comJs: b
   expect(page.url()).not.toMatch(/Atrasada|nome=|telefone=/);
   await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Cliente Atrasada');
   await expect(page.getByRole('textbox', { name: /Telefone/ })).toHaveValue(telefone.digitado);
-  await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
   // Os outros itens continuam no roteiro; só a Hidratação está aberta, com as grades atualizadas.
   const roteiro = await paradasDoRoteiro(page);
   expect(roteiro).toHaveLength(3);

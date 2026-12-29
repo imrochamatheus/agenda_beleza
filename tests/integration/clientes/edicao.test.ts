@@ -50,8 +50,8 @@ describe('CA-10: edita nome e telefone preservando reservas, itens e mensagens',
   it('muda a cliente; id, reserva, reserva_item e mensagem idênticos; o detalhe mostra o novo nome', async () => {
     const s = await criarSalaoCompleto({ cliente: { nome: 'Nome Antigo', telefoneE164: '+5511933330001' } });
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado, destinatario_e164)
-       VALUES ($1, $2, 'confirmacao', 0, 'enviada', '+5511933330001')`,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, destinatario_e164)
+       VALUES ($1, $2, 'confirmacao', 'whatsapp', 0, 'enviada', '+5511933330001')`,
       [s.salaoId, s.reserva.id],
     );
     const antes = await fotografiaReservas(c, s.salaoId);

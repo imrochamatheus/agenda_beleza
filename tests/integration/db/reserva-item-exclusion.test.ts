@@ -395,7 +395,7 @@ describe('mensagem.reserva_item_id (Q3)', () => {
     const reserva = await novaReserva(s);
     const [item] = await inserirItens(s, reserva, [{ inicio: '2026-12-01T10:00:00Z' }]);
     const inserir = (tipo: string, revisao: number, itemId: string | null) =>
-      c.query('INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, $3, $4::tipo_mensagem, $5)', [
+      c.query("INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, $3, $4::tipo_mensagem, 'whatsapp', $5)", [
         s.salaoId,
         reserva,
         itemId,
@@ -419,7 +419,7 @@ describe('mensagem.reserva_item_id (Q3)', () => {
     expect(
       await erroSql(
         c.query(
-          "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, gen_random_uuid(), 'remarcacao', 1)",
+          "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, gen_random_uuid(), 'remarcacao', 'whatsapp', 1)",
           [s.salaoId, reserva],
         ),
       ),
@@ -431,7 +431,7 @@ describe('mensagem.reserva_item_id (Q3)', () => {
     const reserva = await novaReserva(s);
     const [item] = await inserirItens(s, reserva, [{ inicio: '2026-12-01T10:00:00Z' }]);
     await c.query(
-      "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, revisao) VALUES ($1, $2, $3, 'cancelamento', 1)",
+      "INSERT INTO mensagem (salao_id, reserva_id, reserva_item_id, tipo, canal, revisao) VALUES ($1, $2, $3, 'cancelamento', 'whatsapp', 1)",
       [s.salaoId, reserva, item],
     );
     expect(await erroSql(c.query('DELETE FROM reserva_item WHERE id = $1', [item]))).toEqual({

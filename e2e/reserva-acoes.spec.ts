@@ -132,7 +132,7 @@ test.describe('CA-36: ações por item com o teclado', () => {
     await tabAte(page, page.getByRole('button', { name: 'Sim, cancelar este serviço' }));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/resultado=cancelado/);
-    await expect(page.locator('#resultado')).toContainText('Manicure (15:00) foi cancelado. A cliente será avisada se tiver aceitado as mensagens.');
+    await expect(page.locator('#resultado')).toContainText('Manicure (15:00) foi cancelado. A cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
   });
 
   test('"Cancelar todos os serviços": GET abre a confirmação com os canceláveis, POST cancela com uma mensagem', async ({ page }) => {
@@ -146,7 +146,7 @@ test.describe('CA-36: ações por item com o teclado', () => {
     await tabAte(page, page.getByRole('button', { name: 'Sim, cancelar todos' }));
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/resultado=todos_cancelados/);
-    await expect(page.locator('#resultado')).toContainText('2 serviços cancelados. A cliente receberá uma única mensagem.');
+    await expect(page.locator('#resultado')).toContainText('2 serviços cancelados. A cliente receberá um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
   });
 
   test('item iniciado: "Concluído" e "Não compareceu" por item, nomeados pelo serviço', async ({ page }) => {

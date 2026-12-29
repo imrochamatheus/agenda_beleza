@@ -68,7 +68,7 @@ test.describe('CA-12: reserva sem JavaScript', () => {
 
     // Corrige e confirma.
     await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
-    await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+    await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
     const envio2 = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();
     expect((await envio2).status()).toBe(200);
@@ -83,7 +83,7 @@ test.describe('CA-12: reserva sem JavaScript', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Escolha outro horário para Hidratação' })).toBeVisible();
     await expect(page.getByText(/O horário das 10:00 de Hidratação com Bia acabou de ser reservado\./)).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria Souza');
-    await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /lembrete do meu horário/ })).toBeChecked();
     const nomes = await page.getByRole('radio').evaluateAll((els) => [...new Set(els.map((e) => (e as HTMLInputElement).name))]);
     expect(nomes).toEqual(['h1']);
     await semRolagemHorizontal(page, 'reescolha sem JS');

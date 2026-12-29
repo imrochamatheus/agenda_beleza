@@ -71,7 +71,7 @@ export type ResultadoReservaEquipe =
   | Exclude<ResultadoCriarReserva, { resultado: 'invalido' }>
   | { resultado: 'invalido'; erros: ErrosReservaEquipe };
 
-export type DependenciasReservaEquipe = Pick<DependenciasCriarReserva, 'enfileirar' | 'politica' | 'aposRevalidar'>;
+export type DependenciasReservaEquipe = Pick<DependenciasCriarReserva, 'politica' | 'aposRevalidar'>;
 
 type ItemBruto = { servico: string; profissional: string; hora: string };
 

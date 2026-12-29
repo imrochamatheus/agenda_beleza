@@ -13,8 +13,6 @@ import { telefoneNovo } from './sql';
 export { AGORA, DIA, criarCenarioReserva, sp };
 export type { CenarioReserva };
 
-/** Enfileirador falso: a fila real não participa (a outbox já é provada na D-024/D-025). */
-export const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
 export type EstadoDaAssinatura = 'pendente' | 'em_teste' | 'ativa' | 'em_carencia' | 'suspensa' | 'cancelada' | 'encerrada';
 

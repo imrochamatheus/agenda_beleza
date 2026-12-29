@@ -4,6 +4,7 @@ import { obterPrisma } from '@/server/repos/db';
 import { criarReserva } from '@/server/reservas/criar-reserva';
 import { criarDecisorDeEncaixe } from '@/server/reservas/decisor-encaixe';
 import { criarTenantContext } from '@/server/tenant/context';
+import type { DependenciasAlteracao } from '@/server/reservas/tipos-alteracao';
 import type { TenantContext } from '@/server/tenant/context';
 
 import type { CenarioReserva, DataCivil } from '../../../support/reservas';
@@ -44,7 +45,7 @@ export function ctxProfissional(c: CenarioReserva, profissionalId = c.ana): Tena
 export function filaEspia() {
   const f = vi.fn<(...a: unknown[]) => Promise<{ criado: true; id: string }>>(async () => ({ criado: true, id: 'job' }));
   return {
-    enfileirar: f as unknown as NonNullable<Parameters<typeof criarReserva>[2]>['enfileirar'],
+    enfileirar: f as unknown as DependenciasAlteracao['enfileirar'],
     chaves: () => f.mock.calls.map((x) => (x[2] as { chave: string }).chave),
     total: () => f.mock.calls.length,
   };
@@ -54,13 +55,14 @@ export type ItemNovo = { servicoId?: string; profissionalId?: string; hora: stri
 
 /**
  * Reserva `confirmado` com os itens dados (padrão serviço A com a Ana), na ordem dada, com consentimento de
- * mensagens (e de convite, se pedido) e a confirmação registrada. Devolve o id da reserva e os ids dos
+ * mensagens (e de convite, se pedido). Criar não registra mensagem (D-056 C-1); a cliente ganha um e-mail aqui, porque
+ * os avisos de remarcação e cancelamento vão por ele (`email: null` = sem e-mail). Devolve o id da reserva e os ids dos
  * itens NA ORDEM PEDIDA.
  */
 export async function criarComItens(
   c: Cenario,
   itens: readonly ItemNovo[],
-  o: { convite?: boolean; mensagens?: boolean } = {},
+  o: { convite?: boolean; mensagens?: boolean; email?: string | null } = {},
 ): Promise<{ id: string; itens: string[] }> {
   const r = await criarReserva(
     c.ctxEquipe,
@@ -71,9 +73,12 @@ export async function criarComItens(
       modo: 'encaixe',
       agora: AGORA,
     },
-    { enfileirar: async () => ({ criado: true as const, id: 'job' }), decidirEncaixe: criarDecisorDeEncaixe(true), consentimentoOpcional: true },
+    { decidirEncaixe: criarDecisorDeEncaixe(true), consentimentoOpcional: true },
   );
   if (r.resultado !== 'criada') throw new Error(`reserva de apoio não criada: ${r.resultado}`);
+  if (o.email !== null) {
+    await db().cliente.updateMany({ where: { reservas: { some: { id: r.reserva.id } } }, data: { email: o.email ?? `${r.reserva.id}@exemplo.test` } });
+  }
   const porServico = new Map(r.reserva.itens.map((i) => [i.servicoId.toLowerCase(), i.id]));
   return { id: r.reserva.id, itens: itens.map((i) => porServico.get((i.servicoId ?? c.A).toLowerCase())!) };
 }
@@ -83,7 +88,7 @@ export async function criarConfirmada(c: Cenario): Promise<string> {
   return (await criarComItens(c, [{ hora: '10:00' }])).id;
 }
 
-const ORDEM_TIPO = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
+const ORDEM_TIPO = ['lembrete', 'remarcacao', 'cancelamento', 'convite_avaliacao'];
 /** Mensagens da reserva em ordem estável (tipo, revisão), com o item referido. */
 export const mensagensDe = async (reservaId: string) =>
   (

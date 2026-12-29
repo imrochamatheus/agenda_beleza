@@ -63,8 +63,8 @@ export function hrefDoResultado(base: string, r: Omit<ResultadoPrg, 'n' | 'de' |
 }
 
 export const MENSAGENS_RESULTADO = Object.freeze({
-  avisoCliente: 'A cliente será avisada se tiver aceitado as mensagens.',
-  mensagemUnica: 'A cliente receberá uma única mensagem.',
+  avisoCliente: 'A cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.',
+  mensagemUnica: 'A cliente receberá um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.',
   remarcadoSemItem: 'Serviço remarcado.',
   canceladoSemItem: 'Serviço cancelado.',
   concluidoSemItem: 'Serviço marcado como concluído.',
@@ -250,10 +250,10 @@ export const rotuloCurtoDoItem = (i: Pick<ItemDoDetalhe, 'servicoNome' | 'inicio
   `${i.servicoNome} ${horaLocal(i.inicio, fuso)}`;
 
 export function textoConfirmarCancelamento(i: Pick<ItemDoDetalhe, 'servicoNome' | 'inicio' | 'profissionalNome' | 'profissionalAtivo'>, fuso: string): string {
-  return `Cancelar ${i.servicoNome} (${horaLocal(i.inicio, fuso)} com ${nomeDoProfissional(i)})? O horário será liberado e a cliente será avisada, se tiver aceitado as mensagens. Os outros serviços continuam marcados.`;
+  return `Cancelar ${i.servicoNome} (${horaLocal(i.inicio, fuso)} com ${nomeDoProfissional(i)})? O horário será liberado e a cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens. Os outros serviços continuam marcados.`;
 }
 
 export function textoConfirmarCancelarTodos(itens: readonly Pick<ItemDoDetalhe, 'servicoNome' | 'inicio'>[], fuso: string): string {
   const n = itens.length;
-  return `Cancelar ${n === 1 ? 'o serviço que ainda pode ser cancelado' : `os ${n} serviços que ainda podem ser cancelados`} (${itens.map((i) => rotuloCurtoDoItem(i, fuso)).join(', ')})? Serviços concluídos ou já terminados ficam como estão. A cliente recebe uma única mensagem.`;
+  return `Cancelar ${n === 1 ? 'o serviço que ainda pode ser cancelado' : `os ${n} serviços que ainda podem ser cancelados`} (${itens.map((i) => rotuloCurtoDoItem(i, fuso)).join(', ')})? Serviços concluídos ou já terminados ficam como estão. A cliente recebe um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.`;
 }

@@ -434,6 +434,7 @@ model Cliente {
   salaoId       String    @map("salao_id") @db.Uuid
   nome          String?
   telefoneE164  String?   @map("telefone_e164")
+  email         String?
   anonimizadaEm DateTime? @map("anonimizada_em") @db.Timestamptz(6)
   criadoEm      DateTime  @default(now()) @map("criado_em") @db.Timestamptz(6)
   atualizadoEm  DateTime  @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(6)

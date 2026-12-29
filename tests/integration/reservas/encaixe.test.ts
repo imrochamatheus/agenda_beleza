@@ -30,7 +30,6 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const encaixe = { modo: 'encaixe' as const };
 
 describe('CA-16: encaixe', () => {
@@ -38,7 +37,7 @@ describe('CA-16: encaixe', () => {
     const c = await criarCenarioReserva({ funcionamento: { 2: [['10:00', '12:00']] } });
     await obterPrisma().bloqueio.create({ data: { salaoId: c.s.salaoId, profissionalId: c.ana, inicio: sp(DIA, '14:00'), fim: sp(DIA, '15:00') } });
     for (const hhmm of ['07:00', '14:00', '22:30']) {
-      const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, hhmm)), ...encaixe }), { enfileirar });
+      const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, hhmm)), ...encaixe }));
       expect(r.resultado, hhmm).toBe('criada');
       if (r.resultado === 'criada') expect(r.reserva.itens.map((i) => i.encaixe)).toEqual([true]);
     }
@@ -51,7 +50,7 @@ describe('CA-16: encaixe', () => {
     const c = await criarCenarioReserva();
     await ocupar(c, { inicio: sp(DIA, '22:00'), fim: sp(DIA, '22:30') });
     const antes = await contarLinhas(c.s.salaoId);
-    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '22:00')), ...encaixe }), { enfileirar });
+    const r = await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '22:00')), ...encaixe }));
     expect(r).toEqual({ resultado: 'horario_indisponivel', causa: '23P01', itens: [] });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
@@ -62,20 +61,19 @@ describe('CA-16: encaixe', () => {
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { itens: [item(c, new Date(AGORA.getTime() + 60 * 60_000)), item(c, passado, { servicoId: c.B })], ...encaixe }),
-      { enfileirar },
     );
     expect(r).toEqual({ resultado: 'invalido', erros: { porItem: { 1: { inicio: MENSAGENS_RESERVA.inicioPassado } } } });
-    await expect(criarReserva(c.ctxSistema, entradaReserva(c, { ...encaixe }), { enfileirar })).rejects.toThrow(RangeError);
+    await expect(criarReserva(c.ctxSistema, entradaReserva(c, { ...encaixe }))).rejects.toThrow(RangeError);
     expect((await contarLinhas(c.s.salaoId)).reserva).toBe(0);
   });
 
   it('profissional inativo ou sem vínculo continua recusado', async () => {
     const c = await criarCenarioReserva();
     expect(
-      await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '10:00'), { profissionalId: c.s.profissionalInativoId }), ...encaixe }), { enfileirar }),
+      await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '10:00'), { profissionalId: c.s.profissionalInativoId }), ...encaixe })),
     ).toEqual({ resultado: 'profissional_indisponivel', itens: [0] });
     expect(
-      await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '10:00'), { profissionalId: c.bia, servicoId: c.B }), ...encaixe }), { enfileirar }),
+      await criarReserva(c.ctxEquipe, entradaReserva(c, { ...um(c, sp(DIA, '10:00'), { profissionalId: c.bia, servicoId: c.B }), ...encaixe })),
     ).toEqual({ resultado: 'profissional_indisponivel', itens: [0] });
   });
 });
@@ -98,7 +96,7 @@ describe('D-050 RN-17: encaixe por item com o decisor em lote', () => {
         ...encaixe,
         itens: [item(c, sp(DIA, '10:00'), { profissionalId: c.bia }), item(c, sp(DIA, '07:30'), { servicoId: c.B })],
       }),
-      { enfileirar, decidirEncaixe: criarDecisorDeEncaixe(false) },
+      { decidirEncaixe: criarDecisorDeEncaixe(false) },
     );
     expect(r).toEqual({ resultado: 'encaixe_requer_confirmacao', motivos: [{ indice: 1, motivos: ['fora_da_jornada', 'fora_do_funcionamento'] }] });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
@@ -109,7 +107,7 @@ describe('D-050 RN-17: encaixe por item com o decisor em lote', () => {
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { ...encaixe, itens: [item(c, sp(DIA, '10:00'), { profissionalId: c.bia }), item(c, sp(DIA, '16:30'), { servicoId: c.B })] }),
-      { enfileirar, decidirEncaixe: criarDecisorDeEncaixe(true) },
+      { decidirEncaixe: criarDecisorDeEncaixe(true) },
     );
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
@@ -127,7 +125,7 @@ describe('D-050 RN-17: encaixe por item com o decisor em lote', () => {
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { ...encaixe, itens: [item(c, sp(DIA, '10:00'), { profissionalId: c.bia }), item(c, sp(DIA, '11:00'), { servicoId: c.B })] }),
-      { enfileirar, decidirEncaixe: criarDecisorDeEncaixe(true) },
+      { decidirEncaixe: criarDecisorDeEncaixe(true) },
     );
     expect(r.resultado === 'criada' && r.reserva.itens.map((i) => i.encaixe)).toEqual([false, false]);
   });

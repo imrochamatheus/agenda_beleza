@@ -39,13 +39,13 @@ async function falhasPendentes(): Promise<number> {
 async function rodada(falhasForcadas: number): Promise<void> {
   expect(await falhasPendentes()).toBe(0);
   await wa.forcarFalhas(falhasForcadas, 'temporaria');
-  const chave = `${randomUUID()}:confirmacao:1`;
+  const chave = `${randomUUID()}:lembrete:1`;
 
   const r = await Promise.allSettled(
     Array.from({ length: N }, () =>
       wa.enviarModelo({
         destinatarioE164: telefoneNovo(),
-        modelo: 'confirmacao',
+        modelo: 'lembrete',
         parametros: { nome: 'Ana' },
         chaveIdempotencia: chave,
       }),
@@ -77,10 +77,10 @@ describe(`CA-21: falha forçada consumida atomicamente com ${N} envios concorren
   it(`CA-21: 20 falhas forçadas e ${N} envios concorrentes → ${N} falhas e 8 falhas ainda pendentes`, async () => {
     expect(await falhasPendentes()).toBe(0);
     await wa.forcarFalhas(20, 'permanente');
-    const chave = `${randomUUID()}:cancelamento:1`;
+    const chave = `${randomUUID()}:lembrete:1`;
     const r = await Promise.allSettled(
       Array.from({ length: N }, () =>
-        wa.enviarModelo({ destinatarioE164: telefoneNovo(), modelo: 'cancelamento', parametros: {}, chaveIdempotencia: chave }),
+        wa.enviarModelo({ destinatarioE164: telefoneNovo(), modelo: 'lembrete', parametros: {}, chaveIdempotencia: chave }),
       ),
     );
     expect(r.filter((x) => x.status === 'rejected')).toHaveLength(N);

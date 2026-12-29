@@ -36,17 +36,17 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'reservas',
         titulo: 'Reservas',
         paragrafos: [
-          'Você reserva um ou mais serviços em um horário disponível, informando seu nome e seu número de WhatsApp. Não é preciso criar conta.',
-          'A reserva fica confirmada quando a tela de confirmação é exibida. O salão pode remarcar ou cancelar a reserva e você será avisada pelo WhatsApp.',
+          'Você reserva um ou mais serviços em um horário disponível, informando seu nome, seu número de WhatsApp e seu e-mail. Não é preciso criar conta.',
+          'A reserva fica confirmada quando a tela de confirmação é exibida. O salão pode remarcar ou cancelar a reserva e, se houver e-mail no seu cadastro, você será avisada por ele.',
           'Os valores mostrados são os do momento da reserva e o pagamento é combinado diretamente com o salão, no atendimento.',
         ],
       },
       {
         id: 'mensagens',
-        titulo: 'Mensagens por WhatsApp',
+        titulo: 'Mensagens sobre a reserva',
         paragrafos: [
-          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: confirmação, lembrete, remarcação e cancelamento. Não enviamos mensagens promocionais.',
-          'O convite para avaliar o atendimento só é enviado se você marcar essa opção, que vem desmarcada.',
+          'Ao reservar, você concorda em receber mensagens sobre a própria reserva: o lembrete do horário, por WhatsApp ou e-mail, e os avisos de remarcação e cancelamento, por e-mail. A confirmação aparece na tela ao terminar a reserva. Não enviamos mensagens promocionais.',
+          'O convite para avaliar o atendimento vai por e-mail e só é enviado se você marcar essa opção, que vem desmarcada.',
         ],
       },
       {
@@ -74,7 +74,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'dados-coletados',
         titulo: 'Quais dados coletamos',
         paragrafos: [
-          'Para a reserva, coletamos seu nome e seu número de WhatsApp. Guardamos também as reservas feitas, os serviços escolhidos e o registro do que você aceitou (finalidade, data, versão do texto e origem).',
+          'Para a reserva, coletamos seu nome, seu número de WhatsApp e seu e-mail. Guardamos também as reservas feitas, os serviços escolhidos e o registro do que você aceitou (finalidade, data, versão do texto e origem).',
           'Não pedimos nem guardamos dados de cartão. Não há conta de cliente.',
         ],
       },
@@ -82,7 +82,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'finalidades',
         titulo: 'Para que usamos os dados',
         paragrafos: [
-          'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, lembrete, remarcação e cancelamento.',
+          'Usamos seus dados para registrar e administrar sua reserva, para enviar o lembrete do horário por WhatsApp ou e-mail e para avisar por e-mail sobre remarcação e cancelamento. Se você aceitar, também enviamos por e-mail o convite para avaliar o atendimento.',
           `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },
@@ -101,7 +101,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Seus direitos e como pedir a anonimização ou a remoção',
         paragrafos: [
           `Você pode pedir acesso, correção, anonimização ou remoção dos seus dados. Peça pelo contato informado na página do salão ou pelo canal de contato do ${siteConfig.name}.`,
-          'A anonimização apaga seu nome e seu telefone e mantém o histórico das reservas sem identificar você. Você também pode pedir para deixar de receber o convite de avaliação.',
+          'A anonimização apaga seu nome, seu telefone e seu e-mail e mantém o histórico das reservas sem identificar você. Você também pode pedir para deixar de receber o convite de avaliação.',
         ],
       },
       {

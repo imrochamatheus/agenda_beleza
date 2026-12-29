@@ -1,4 +1,5 @@
 import type {
+  CanalMensagem as CanalMensagemPrisma,
   EstadoMensagem as EstadoMensagemPrisma,
   OrigemReserva as OrigemReservaPrisma,
   PapelUsuario as PapelUsuarioPrisma,
@@ -241,11 +242,13 @@ export type FuncionamentoLinhaDTO = { id: string; diaSemana: number; inicioMin: 
 export type FuncionamentoDTO = { definido: boolean; linhas: { diaSemana: number; inicioMin: number; fimMin: number }[] };
 
 // ---------------------------------------------------------------------------
-// Mensagens de WhatsApp (D-024 §3.4, §3.5). Declarados aqui para os repositórios não importarem
+// Mensagens da reserva (D-024 §3.4, §3.5). Declarados aqui para os repositórios não importarem
 // src/server/mensagens; as uniões são conferidas contra os enums do Prisma.
 // ---------------------------------------------------------------------------
 
 export type TipoMensagemDTO = 'confirmacao' | 'remarcacao' | 'cancelamento' | 'convite_avaliacao' | 'lembrete';
+/** D-056: gravado no registro; nunca muda. */
+export type CanalMensagemDTO = 'whatsapp' | 'email';
 export type EstadoMensagemDTO =
   | 'pendente'
   | 'enviando'
@@ -255,6 +258,7 @@ export type EstadoMensagemDTO =
   | 'substituida'
   | 'cancelada_anonimizacao';
 export type TipoMensagemEquivaleAoEnum = Verdadeiro<Igual<TipoMensagemDTO, TipoMensagemPrisma>>;
+export type CanalMensagemEquivaleAoEnum = Verdadeiro<Igual<CanalMensagemDTO, CanalMensagemPrisma>>;
 export type EstadoMensagemEquivaleAoEnum = Verdadeiro<Igual<EstadoMensagemDTO, EstadoMensagemPrisma>>;
 
 /** Estados em que uma mensagem pode nascer (RN-8). */
@@ -266,7 +270,7 @@ export type EstadoInicialMensagem = 'pendente' | 'nao_enviada' | 'cancelada_anon
  */
 export type JanelaLembrete = { depoisDe: Date; ate: Date; carenciaMs: number };
 
-/** Mensagem a gravar no registro: só `pendente` leva o telefone (RN-15). */
+/** Mensagem a gravar no registro: só `pendente` leva o destinatário (RN-15). */
 export type NovaMensagem = {
   reservaId: string;
   /**
@@ -275,10 +279,12 @@ export type NovaMensagem = {
    */
   reservaItemId?: string | null;
   tipo: TipoMensagemDTO;
+  canal: CanalMensagemDTO;
   revisao: number;
   estado: EstadoInicialMensagem;
   erroCodigo: string | null;
-  destinatarioE164: string | null;
+  /** Telefone E.164 ou e-mail, conforme o `canal`: gravado só na coluna dele. */
+  destinatario: string | null;
 };
 
 /** Linha de `mensagem` sem destinatário, parâmetros nem id do provedor. */
@@ -297,8 +303,11 @@ export type MensagemLinhaDTO = {
 export type ContextoDeRegistroDTO = {
   reservaRevisao: number;
   reservaStatus: StatusReserva;
+  /** Fuso do salão: define o mês civil do limite de lembretes (D-056 C-4). */
+  fuso: string;
   clienteAnonimizada: boolean;
   telefone: string | null;
+  email: string | null;
   consentimentoMensagens: boolean;
   consentimentoConvite: boolean;
   /** Aceite de `mensagens_reserva` numa versão que já citava o lembrete (D-056 L-9). */
@@ -328,6 +337,7 @@ export type MensagemDaReservaRepoDTO = {
   /** D-050 A-4: item da mensagem (null = sem item); serve à exibição e ao filtro por papel (RN-37). */
   reservaItemId: string | null;
   tipo: TipoMensagemDTO;
+  canal: CanalMensagemDTO;
   revisao: number;
   estado: EstadoMensagemDTO;
   enviadaEm: Date | null;
@@ -342,6 +352,7 @@ export type MensagemDaReservaRepoDTO = {
  */
 export type ContextoDeEnvio = {
   tipo: TipoMensagemDTO;
+  canal: CanalMensagemDTO;
   mensagemRevisao: number;
   reservaId: string;
   /** `inicio` (derivado): primeiro item não cancelado; referência do prazo do lembrete (D-056 D-4). */
@@ -355,9 +366,14 @@ export type ContextoDeEnvio = {
     profissionalNome: string;
   }[];
   salaoNome: string;
+  /** Contato do salão que vai na mensagem (D-056 E-4). */
+  salaoWhatsapp: string | null;
+  salaoTelefone: string | null;
+  slugAtual: string | null;
   fuso: string;
   clienteAnonimizada: boolean;
   telefone: string | null;
+  email: string | null;
   consentimentoMensagens: boolean;
   consentimentoConvite: boolean;
   /** Aceite de `mensagens_reserva` numa versão que já citava o lembrete (D-056 L-9). */
@@ -376,13 +392,15 @@ export type ResultadoInicio =
       estado: 'nao_enviada' | 'cancelada_anonimizacao' | 'substituida';
       erroCodigo: string | null;
       tipo: TipoMensagemDTO;
+      canal: CanalMensagemDTO;
       revisao: number;
     }
   | {
       resultado: 'enviar';
       tentativaId: string;
       numero: number;
-      destinatarioE164: string;
+      /** Endereço atual da cliente no canal da linha. */
+      destino: { canal: CanalMensagemDTO; endereco: string };
       tipo: TipoMensagemDTO;
       revisao: number;
       reservaId: string;

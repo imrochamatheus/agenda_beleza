@@ -6,7 +6,7 @@ import type { EntradaReservaPublica } from '@/server/reserva-publica/tipos';
 import { obterPrisma } from '@/server/repos/db';
 
 import { contarLinhas, criarBarreira, definirJornada } from '../../support/reservas';
-import { AGORA, DIA, criarCenarioReserva as criarBase, enfileirar, entradaPublica, sp } from '../../support/reserva-publica';
+import { AGORA, DIA, criarCenarioReserva as criarBase, entradaPublica, sp } from '../../support/reserva-publica';
 import type { CenarioReserva } from '../../support/reserva-publica';
 import { telefoneNovo } from '../../support/sql';
 
@@ -28,7 +28,7 @@ afterAll(() => {
 
 const hora = (h: number) => sp(DIA, `${String(h).padStart(2, '0')}:00`).toISOString();
 const reservar = (e: EntradaReservaPublica, deps: Parameters<typeof reservarPelaPagina>[2] = {}) =>
-  reservarPelaPagina(e, AGORA, { enfileirar, ...deps });
+  reservarPelaPagina(e, AGORA, { ...deps });
 
 /** Ana e Bia com jornada (o cenário base só dá jornada à Ana). */
 async function criarCenarioReserva() {
@@ -94,7 +94,7 @@ describe('CA-7: futuras em paralelo', () => {
     conferir(rs, 3);
     expect(await obterPrisma().reserva.count({ where: { salaoId: c.s.salaoId, status: 'confirmado' } })).toBe(3);
     const l = await contarLinhas(c.s.salaoId);
-    expect([l.reserva, l.itens, l.mensagem]).toEqual([3, 3, 3]);
+    expect([l.reserva, l.itens, l.mensagem]).toEqual([3, 3, 0]);
   });
 
   it('cliente nova: tentativas simultâneas do mesmo número resultam numa única cliente e no máximo 3 reservas', async () => {

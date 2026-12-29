@@ -357,8 +357,8 @@ describe('plano (R-2; D-050 R-5/Q4/Q7): índice de reserva_item, sem varrer o hi
     );
     // D-043: uma confirmação por reserva (1 em 10 falhou); o EXISTS da grade usa o índice de `mensagem`.
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado, criado_em, atualizado_em)
-       SELECT salao_id, id, 'confirmacao', 0, (CASE WHEN random() < 0.1 THEN 'falhou' ELSE 'enviada' END)::estado_mensagem, now(), now()
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado, criado_em, atualizado_em)
+       SELECT salao_id, id, 'confirmacao', 'whatsapp', 0, (CASE WHEN random() < 0.1 THEN 'falhou' ELSE 'enviada' END)::estado_mensagem, now(), now()
          FROM reserva WHERE salao_id = $1`,
       [salaoId],
     );

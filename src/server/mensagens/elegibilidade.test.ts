@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { conferirVigencia, decidirElegibilidade } from './elegibilidade';
+import { canalAposentado, conferirVigencia, decidirCanal, decidirElegibilidade } from './elegibilidade';
 import type { EntradaElegibilidade } from './elegibilidade';
 import type { TipoMensagem } from './tipos';
 
 const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const base = (o: Partial<EntradaElegibilidade>): EntradaElegibilidade => ({
-  tipo: 'confirmacao',
+  tipo: 'remarcacao',
+  canal: 'email',
   clienteAnonimizada: false,
   telefone: '+5511987654321',
+  email: 'ana@exemplo.test',
   consentimentoMensagens: true,
   consentimentoConvite: true,
   consentimentoLembrete: true,
@@ -55,6 +57,28 @@ describe('decidirElegibilidade (RN-8, RN-12; CA-13, CA-14)', () => {
     expect(
       decidirElegibilidade(base({ tipo, clienteAnonimizada: true, consentimentoMensagens: false, consentimentoConvite: false })),
     ).toEqual(esperado);
+  });
+});
+
+describe('canal (D-056 C-1, C-4, E-1)', () => {
+  it('decidirCanal: só o lembrete abaixo de 300 no mês vai por WhatsApp', () => {
+    expect([0, 299, 300, 301].map((n) => decidirCanal('lembrete', n))).toEqual(['whatsapp', 'whatsapp', 'email', 'email']);
+    for (const tipo of ['remarcacao', 'cancelamento', 'convite_avaliacao'] as const) expect(decidirCanal(tipo, 0)).toBe('email');
+  });
+
+  it('canalAposentado: WhatsApp de qualquer tipo que não o lembrete', () => {
+    expect(TIPOS.filter((t) => canalAposentado(t, 'whatsapp'))).toEqual(['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao']);
+    expect(TIPOS.filter((t) => canalAposentado(t, 'email'))).toEqual([]);
+  });
+
+  it('sem e-mail: sem_email; no lembrete desviado, limite_mensal; por WhatsApp o e-mail não importa', () => {
+    const nao = (erroCodigo: string) => ({ acao: 'terminal', estado: 'nao_enviada', erroCodigo });
+    expect(decidirElegibilidade(base({ email: null }))).toEqual(nao('sem_email'));
+    expect(decidirElegibilidade(base({ email: '' }))).toEqual(nao('sem_email'));
+    expect(decidirElegibilidade(base({ tipo: 'lembrete', email: null, limiteAtingido: true }))).toEqual(nao('limite_mensal'));
+    expect(decidirElegibilidade(base({ tipo: 'lembrete', canal: 'whatsapp', email: null }))).toEqual({ acao: 'enviar' });
+    // consentimento vence o destinatário
+    expect(decidirElegibilidade(base({ email: null, consentimentoMensagens: false }))).toEqual(nao('sem_consentimento'));
   });
 });
 

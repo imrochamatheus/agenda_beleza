@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { rotuloDaMensagem } from './rotulos';
-import type { EstadoMensagem, TipoMensagem } from './tipos';
+import type { CanalMensagem, EstadoMensagem, TipoMensagem } from './tipos';
 
 const TIPOS: TipoMensagem[] = ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'];
 const ESTADOS: EstadoMensagem[] = ['pendente', 'enviando', 'enviada', 'falhou', 'nao_enviada', 'substituida', 'cancelada_anonimizacao'];
 
-const r = (tipo: TipoMensagem, estado: EstadoMensagem, erroCodigo: string | null = null, revisao = 1) =>
-  rotuloDaMensagem({ tipo, revisao, estado, erroCodigo });
+const r = (tipo: TipoMensagem, estado: EstadoMensagem, erroCodigo: string | null = null, revisao = 1, canal: CanalMensagem = 'whatsapp') =>
+  rotuloDaMensagem({ tipo, canal, revisao, estado, erroCodigo });
 
 describe('rotuloDaMensagem (CA-4, tabela do design §0)', () => {
   const esperado: Record<EstadoMensagem, [string, string, string, string, string]> = {
-    enviada: ['Confirmação enviada', 'Remarcação 1 enviada', 'Cancelamento enviado', 'Convite de avaliação enviado', 'Lembrete enviado'],
-    pendente: ['Confirmação aguardando envio', 'Remarcação 1 aguardando envio', 'Cancelamento aguardando envio', 'Convite de avaliação aguardando envio', 'Lembrete aguardando envio'],
-    enviando: ['Confirmação sendo enviada', 'Remarcação 1 sendo enviada', 'Cancelamento sendo enviado', 'Convite de avaliação sendo enviado', 'Lembrete sendo enviado'],
+    enviada: ['Confirmação enviada por WhatsApp', 'Remarcação 1 enviada por WhatsApp', 'Cancelamento enviado por WhatsApp', 'Convite de avaliação enviado por WhatsApp', 'Lembrete enviado por WhatsApp'],
+    pendente: ['Confirmação aguardando envio por WhatsApp', 'Remarcação 1 aguardando envio por WhatsApp', 'Cancelamento aguardando envio por WhatsApp', 'Convite de avaliação aguardando envio por WhatsApp', 'Lembrete aguardando envio por WhatsApp'],
+    enviando: ['Confirmação sendo enviada por WhatsApp', 'Remarcação 1 sendo enviada por WhatsApp', 'Cancelamento sendo enviado por WhatsApp', 'Convite de avaliação sendo enviado por WhatsApp', 'Lembrete sendo enviado por WhatsApp'],
     nao_enviada: ['Confirmação não enviada', 'Remarcação 1 não enviada', 'Cancelamento não enviado', 'Convite de avaliação não enviado', 'Lembrete não enviado'],
     cancelada_anonimizacao: ['Confirmação não enviada', 'Remarcação 1 não enviada', 'Cancelamento não enviado', 'Convite de avaliação não enviado', 'Lembrete não enviado'],
     substituida: [
@@ -36,11 +36,34 @@ describe('rotuloDaMensagem (CA-4, tabela do design §0)', () => {
     expect(TIPOS.map((t) => r(t, estado).rotulo)).toEqual(esperado[estado]);
   });
 
+  it('D-056 CB-18: por e-mail, onde o rótulo fala de um envio; os demais estados não citam canal', () => {
+    const porEmail = (tipo: TipoMensagem, estado: EstadoMensagem) => r(tipo, estado, null, 1, 'email').rotulo;
+    expect(porEmail('lembrete', 'enviada')).toBe('Lembrete enviado por e-mail');
+    expect(porEmail('remarcacao', 'falhou')).toBe('Falha ao enviar remarcação 1 por e-mail');
+    expect(porEmail('cancelamento', 'pendente')).toBe('Cancelamento aguardando envio por e-mail');
+    expect(porEmail('convite_avaliacao', 'enviando')).toBe('Convite de avaliação sendo enviado por e-mail');
+    for (const estado of ['nao_enviada', 'substituida', 'cancelada_anonimizacao'] as const) {
+      for (const tipo of TIPOS) expect(porEmail(tipo, estado)).not.toMatch(/WhatsApp|e-mail/);
+    }
+  });
+
+  it('D-056 CB-18: motivos dos canais', () => {
+    expect(r('remarcacao', 'nao_enviada', 'sem_email').motivo).toBe('A cliente não tem e-mail cadastrado. Avise por telefone.');
+    expect(r('lembrete', 'nao_enviada', 'limite_mensal').motivo).toBe(
+      'O limite de lembretes por WhatsApp deste mês acabou e a cliente não tem e-mail cadastrado. Avise por telefone.',
+    );
+    expect(r('confirmacao', 'nao_enviada', 'canal_desativado').motivo).toBe('Este aviso não é mais enviado por WhatsApp.');
+    for (const codigo of ['email_invalido', 'email_recusado']) {
+      expect(r('cancelamento', 'falhou', codigo).motivo).toBe('O e-mail da cliente não foi aceito. Confira o endereço ou avise por telefone.');
+    }
+    expect(r('cancelamento', 'falhou', 'sem_email').motivo).toBeNull();
+  });
+
   it('a revisão aparece só na remarcação', () => {
-    expect(r('remarcacao', 'enviada', null, 2).rotulo).toBe('Remarcação 2 enviada');
-    expect(r('confirmacao', 'enviada', null, 2).rotulo).toBe('Confirmação enviada');
-    expect(r('lembrete', 'enviada', null, 3).rotulo).toBe('Lembrete enviado');
-    expect(r('cancelamento', 'enviada', null, 3).rotulo).toBe('Cancelamento enviado');
+    expect(r('remarcacao', 'enviada', null, 2).rotulo).toBe('Remarcação 2 enviada por WhatsApp');
+    expect(r('confirmacao', 'enviada', null, 2).rotulo).toBe('Confirmação enviada por WhatsApp');
+    expect(r('lembrete', 'enviada', null, 3).rotulo).toBe('Lembrete enviado por WhatsApp');
+    expect(r('cancelamento', 'enviada', null, 3).rotulo).toBe('Cancelamento enviado por WhatsApp');
   });
 
   it('motivos mapeados por lista fechada', () => {

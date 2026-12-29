@@ -1,4 +1,4 @@
-/* Situação das mensagens de WhatsApp (D-043). Só tokens do tema; sem media query nova. */
+/* Situação das mensagens da reserva (D-043). Só tokens do tema; sem media query nova. */
 .secao {
   display: grid;
   gap: var(--espaco-2);

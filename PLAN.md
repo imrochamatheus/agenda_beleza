@@ -40,7 +40,7 @@ Cada salão possui uma URL pública identificada por um slug, gerado a partir do
 - Bloqueios existem em dois níveis: por profissional e para o salão inteiro (feriado, reforma).
 - Fluxo público, nesta ordem: a cliente escolhe **um ou mais serviços**; depois escolhe o dia; depois, **para cada serviço**, escolhe o profissional e o horário, entre os profissionais ativos que executam **aquele** serviço; por fim informa nome, WhatsApp e consentimento. Todos os serviços da reserva ficam na **mesma data** (no fuso do salão), cada um com seu profissional e horário, e os serviços da mesma reserva nunca se sobrepõem entre si. Só são oferecidos horários em que o serviço cabe na disponibilidade do profissional escolhido, já descontados os serviços escolhidos antes. O total soma os preços de cada serviço. (Revisado pela D-050, issue #111, por decisão do usuário: substitui a regra anterior de um único profissional que executasse todos os serviços em sequência.)
 - Regras de horário configuráveis por salão, com estes valores iniciais: grade de 15 minutos, antecedência mínima de 2 horas, janela máxima de 60 dias e intervalo de 0 minuto entre atendimentos.
-- A reserva feita pela página pública entra **confirmada** imediatamente, ocupa o horário e dispara a confirmação por WhatsApp.
+- A reserva feita pela página pública entra **confirmada** imediatamente, ocupa o horário e é confirmada na própria tela, sem mensagem (D-056).
 - Um agendamento registra o preço e a duração vigentes de cada serviço no momento da reserva, preservando o histórico quando o cadastro do serviço mudar. Cada serviço da reserva tem também profissional, horário e status próprios: a equipe remarca, cancela ou marca o status de um serviço sem mexer nos outros, e o gestor pode cancelar todos de uma vez.
 - Status do agendamento: `confirmado`, `cancelado`, `concluído` e `não compareceu`. A equipe marca concluído ou não compareceu após o horário.
 - A equipe pode criar reservas manualmente, remarcar e cancelar. A equipe pode fazer **encaixe** fora da jornada, fora do funcionamento do salão ou em horário bloqueado, desde que confirme um aviso explícito. Clientes solicitam mudanças diretamente ao salão; não há portal de cliente nesta versão.
@@ -66,7 +66,7 @@ Incluir páginas de Termos de Uso e Política de Privacidade (texto provisório)
 ### Avaliações verificadas
 
 - Só uma reserva **concluída** pode ser avaliada, uma única vez, por **link individual** de uso único (token aleatório, guardado apenas como hash, válido por 30 dias). Informar um telefone não comprova a identidade da cliente; não há outra forma de avaliar.
-- O convite é enviado automaticamente por WhatsApp após a conclusão, somente com o consentimento específico, de forma idempotente. Falha no envio não altera a reserva.
+- O convite é enviado automaticamente por e-mail (D-056) após a conclusão, somente com o consentimento específico, de forma idempotente. Falha no envio não altera a reserva.
 - A cliente dá nota de 1 a 5, comentário opcional e aceita a publicação. A avaliação é publicada após o envio, com primeiro nome e inicial.
 - A avaliação deixa de ser exibida se a reserva passar a "não compareceu", se a cliente for anonimizada ou se a moderação da plataforma a retirar. Qualquer visitante pode denunciar uma avaliação; o gestor não edita nem apaga avaliações.
 
@@ -85,21 +85,24 @@ Após falha de cobrança, conceder três dias para regularização, contados a p
 
 Reativar o acesso quando o pagamento for regularizado. Permitir ao gestor consultar o estado da assinatura e cancelá-la. Uma assinatura cancelada conserva acesso até o fim do período já concedido; cancelamento durante o teste mantém acesso até o fim do teste, sem cobrança.
 
-### Mensagens pelo WhatsApp
+### Mensagens para a cliente
 
-Enviar mensagens automáticas pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e cinco modelos de mensagem aprovados:
+Revisado pela D-056, por decisão do usuário: antes, as cinco mensagens iam por WhatsApp.
 
-1. **Confirmação:** após salvar a reserva, uma única mensagem identificando salão, data e, para cada serviço, horário, serviço e profissional.
-2. **Remarcação:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva.
-3. **Cancelamento:** quando a equipe cancela um serviço da reserva ou todos de uma vez.
-4. **Convite de avaliação:** após a reserva ser marcada como concluída, com o link individual de avaliação, somente com o consentimento específico da cliente.
-5. **Lembrete** (D-056): 24 horas antes do primeiro serviço confirmado (antecedência configurável), com salão, data e os serviços confirmados, para a cliente cujo aceite já cita o lembrete.
+A confirmação da reserva é a própria tela: criar a reserva não envia mensagem. As demais são automáticas:
+
+1. **Lembrete, por WhatsApp:** 24 horas antes do primeiro serviço confirmado (antecedência configurável), com salão, data, os serviços confirmados e o contato do salão, para a cliente cujo aceite já cita o lembrete. Sai pelo **número central da plataforma**, usando a [WhatsApp Business Platform oficial](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) e um modelo aprovado. Limite de 300 por salão em cada mês; acima dele, vai por e-mail.
+2. **Remarcação, por e-mail:** quando a equipe altera data, horário, profissional ou serviço de um serviço da reserva.
+3. **Cancelamento, por e-mail:** quando a equipe cancela um serviço da reserva ou todos de uma vez.
+4. **Convite de avaliação, por e-mail:** após a reserva ser marcada como concluída, com o link individual de avaliação, somente com o consentimento específico da cliente.
+
+Não há agendamento nem resposta pelo WhatsApp: para mudar algo, a cliente fala com o salão pelo contato que vai na mensagem. Sem e-mail cadastrado, o aviso por e-mail não sai, a operação conclui do mesmo jeito e a equipe vê o motivo no detalhe da reserva.
 
 Solicitar consentimento para as mensagens no formulário público, com caixa separada e opcional para o convite de avaliação.
 
-O envio ocorre depois da gravação da reserva, por uma fila no PostgreSQL (por exemplo, `pg-boss`) processada por um worker separado. Registrar cada tentativa, aplicar novas tentativas com intervalo crescente e usar chave de idempotência por reserva + tipo de evento, para nunca duplicar mensagem nem reserva. Falha no WhatsApp não cancela nem altera o agendamento. Não incluir mensagens promocionais nesta versão.
+O envio ocorre depois da gravação da reserva, por uma fila no PostgreSQL (por exemplo, `pg-boss`) processada por um worker separado. Registrar cada tentativa, aplicar novas tentativas com intervalo crescente e usar chave de idempotência por reserva + tipo de evento, para nunca duplicar mensagem nem reserva. Falha no envio não cancela nem altera o agendamento. Não incluir mensagens promocionais nesta versão.
 
-O custo por mensagem cobrado pela Meta fica com a plataforma; registrar esse custo como risco a acompanhar.
+O custo por mensagem cobrado pela Meta fica com a plataforma, limitado a 300 lembretes por salão no mês; registrar esse custo como risco a acompanhar.
 
 ### Painel do administrador da plataforma
 
@@ -155,7 +158,7 @@ Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos s
 3. Horários fora da jornada, fora do funcionamento do salão, bloqueados ou ocupados não são oferecidos na página pública; duas tentativas simultâneas não geram conflito, e encaixes da equipe também não geram sobreposição.
 4. Gestor e profissional veem apenas as agendas permitidas e conseguem alterar, cancelar e marcar status dos atendimentos autorizados.
 5. O fluxo de 30 dias grátis, cobrança mensal, falha, carência, suspensão, regularização e cancelamento funciona com o adaptador local; webhooks repetidos não duplicam efeitos.
-6. Confirmação, remarcação, cancelamento, lembrete e convite de avaliação por WhatsApp são registrados, enviados pelo adaptador configurado e podem ser repetidos após falha sem duplicar mensagem nem reserva.
+6. Lembrete (WhatsApp ou e-mail), remarcação, cancelamento e convite de avaliação (e-mail) são registrados, enviados pelo adaptador configurado do seu canal e podem ser repetidos após falha sem duplicar mensagem nem reserva.
 7. A cliente anonimizada some das buscas, e o histórico da agenda continua íntegro.
 8. Recuperação de senha e convite de profissional funcionam com o adaptador de e-mail simulado.
 9. O super admin estende um teste, suspende e reativa um salão e reenvia uma mensagem; cada ação aparece no log de auditoria.
@@ -163,4 +166,4 @@ Caixa, estoque, comissões, relatórios financeiros, fidelidade, pagamento dos s
 11. A página pública mostra o perfil completo do salão; só reservas concluídas são avaliadas, por link individual de uso único; avaliações de reservas "não compareceu", de clientes anonimizadas ou retiradas pela moderação não são exibidas, e a retirada fica no log de auditoria.
 12. O projeto inicia localmente a partir das instruções do README, com testes automatizados para isolamento entre salões, concorrência da agenda, permissões e eventos de assinatura.
 
-Implemente o fluxo de ponta a ponta e documente, ao final, os comandos para executar e testar o projeto. Indique separadamente os dados necessários para ativar os serviços reais: credenciais do Mercado Pago; conta, número e cinco modelos aprovados da WhatsApp Business Platform; credenciais do provedor de e-mail transacional; chaves do Cloudflare Turnstile; bucket e credenciais do armazenamento compatível com S3. A publicação na internet fica para uma etapa posterior.
+Implemente o fluxo de ponta a ponta e documente, ao final, os comandos para executar e testar o projeto. Indique separadamente os dados necessários para ativar os serviços reais: credenciais do Mercado Pago; conta, número e um modelo aprovado (lembrete) da WhatsApp Business Platform; credenciais do provedor de e-mail transacional; chaves do Cloudflare Turnstile; bucket e credenciais do armazenamento compatível com S3. A publicação na internet fica para uma etapa posterior.

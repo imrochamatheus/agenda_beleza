@@ -20,7 +20,6 @@ afterAll(() => {
 });
 
 const db = () => obterPrisma();
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 
 async function semEfeito(c: CenarioReserva, fn: () => Promise<unknown>): Promise<void> {
   const antes = await contarLinhas(c.s.salaoId);
@@ -36,7 +35,6 @@ describe('CA-5 (RN-8): itens da mesma reserva não se sobrepõem', () => {
       const r = await criarReserva(
         c.ctxSistema,
         entradaReserva(c, { itens: [item(c, sp(DIA, '09:00'), { profissionalId: c.bia }), item(c, sp(DIA, '09:30'), { servicoId: c.B })] }),
-        { enfileirar },
       );
       expect(r).toEqual({ resultado: 'horario_indisponivel', causa: 'entre_itens', itens: [1], conflitos: { 1: 0 } });
     });
@@ -48,7 +46,6 @@ describe('CA-5 (RN-8): itens da mesma reserva não se sobrepõem', () => {
     const r = await criarReserva(
       c.ctxSistema,
       entradaReserva(c, { itens: [item(c, sp(DIA, '09:00'), { profissionalId: c.bia }), item(c, sp(DIA, '10:00'), { servicoId: c.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
   });
@@ -58,9 +55,9 @@ describe('CA-5 (RN-8): itens da mesma reserva não se sobrepõem', () => {
     const cruzados = [item(c, sp(DIA, '10:00')), item(c, sp(DIA, '10:15'), { servicoId: c.B })];
     const esperado = { resultado: 'horario_indisponivel', causa: 'entre_itens', itens: [1], conflitos: { 1: 0 } };
     await semEfeito(c, async () => {
-      expect(await criarReserva(c.ctxSistema, entradaReserva(c, { itens: cruzados }), { enfileirar })).toEqual(esperado);
+      expect(await criarReserva(c.ctxSistema, entradaReserva(c, { itens: cruzados }))).toEqual(esperado);
       // Modo encaixe não revalida: sem conferirItens, o INSERT dos itens bateria na exclusion por profissional.
-      expect(await criarReserva(c.ctxEquipe, entradaReserva(c, { itens: cruzados, modo: 'encaixe' }), { enfileirar })).toEqual(esperado);
+      expect(await criarReserva(c.ctxEquipe, entradaReserva(c, { itens: cruzados, modo: 'encaixe' }))).toEqual(esperado);
     });
   });
 
@@ -74,7 +71,6 @@ describe('CA-5 (RN-8): itens da mesma reserva não se sobrepõem', () => {
         modo: 'encaixe',
         itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, '12:00'), { servicoId: c.B }), item(c, sp(DIA, '12:30'), { servicoId: C })],
       }),
-      { enfileirar },
     );
     expect(r).toEqual({ resultado: 'horario_indisponivel', causa: 'entre_itens', itens: [2], conflitos: { 2: 1 } });
   });
@@ -85,12 +81,10 @@ describe('CA-20 (RN-9): mesmo profissional respeita o intervalo entre itens', ()
     const c = await criarCenarioReserva({ intervaloMin: 10, gradeMin: 10 });
     await semEfeito(c, async () => {
       const r = await criarReserva(c.ctxSistema, entradaReserva(c, { itens: [item(c, sp(DIA, '09:00')), item(c, sp(DIA, '09:30'), { servicoId: c.B })] }), {
-        enfileirar,
       });
       expect(r).toEqual({ resultado: 'horario_indisponivel', causa: 'entre_itens', itens: [1], conflitos: { 1: 0 } });
     });
     const ok = await criarReserva(c.ctxSistema, entradaReserva(c, { itens: [item(c, sp(DIA, '09:00')), item(c, sp(DIA, '09:40'), { servicoId: c.B })] }), {
-      enfileirar,
     });
     expect(ok.resultado).toBe('criada');
     if (ok.resultado !== 'criada') return;
@@ -107,7 +101,6 @@ describe('CA-20 (RN-9): mesmo profissional respeita o intervalo entre itens', ()
     const r = await criarReserva(
       c.ctxSistema,
       entradaReserva(c, { itens: [item(c, sp(DIA, '09:00'), { profissionalId: c.bia }), item(c, sp(DIA, '09:30'), { servicoId: c.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
   });
@@ -124,7 +117,6 @@ describe('CA-7 (RN-3): todos os itens na mesma data local', () => {
         const r = await criarReserva(
           ctx,
           entradaReserva(c, { modo, itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA_SEGUINTE, '10:00'), { servicoId: c.B })] }),
-          { enfileirar },
         );
         expect(r).toEqual({ resultado: 'invalido', erros: { porItem: { 1: { inicio: MENSAGENS_RESERVA.dataDiferente } } } });
       }
@@ -136,7 +128,6 @@ describe('CA-7 (RN-3): todos os itens na mesma data local', () => {
     const r = await criarReserva(
       c.ctxEquipe,
       entradaReserva(c, { modo: 'encaixe', itens: [item(c, sp(DIA, '23:00')), item(c, sp(DIA_SEGUINTE, '00:00'), { servicoId: c.B })] }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('invalido');
   });
@@ -151,7 +142,6 @@ describe('revalidação e indisponibilidade por item (índices)', () => {
       const r = await criarReserva(
         c.ctxSistema,
         entradaReserva(c, { itens: [item(c, sp(DIA, '10:00'), { profissionalId: c.bia }), item(c, sp(DIA, '14:00'), { servicoId: c.B })] }),
-        { enfileirar },
       );
       expect(r).toEqual(revalidacao(1));
     });
@@ -163,7 +153,6 @@ describe('revalidação e indisponibilidade por item (índices)', () => {
       const r = await criarReserva(
         c.ctxSistema,
         entradaReserva(c, { itens: [item(c, sp(DIA, '10:07')), item(c, sp(DIA, '20:00'), { servicoId: c.B })] }),
-        { enfileirar },
       );
       expect(r).toEqual(revalidacao(0, 1));
     });
@@ -176,7 +165,6 @@ describe('revalidação e indisponibilidade por item (índices)', () => {
       const r = await criarReserva(
         c.ctxSistema,
         entradaReserva(c, { itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, '11:00'), { servicoId: c.B, profissionalId: c.bia })] }),
-        { enfileirar },
       );
       expect(r).toEqual({ resultado: 'profissional_indisponivel', itens: [1] });
     });
@@ -194,13 +182,11 @@ describe('revalidação e indisponibilidade por item (índices)', () => {
             item(c, sp(DIA, '11:00'), { servicoId: c.B }),
           ],
         }),
-        { enfileirar },
       );
       expect(r).toEqual({ resultado: 'profissional_indisponivel', itens: [0] });
       const r2 = await criarReserva(
         c.ctxSistema,
         entradaReserva(c, { itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, '11:00'), { servicoId: c.B, profissionalId: outro.ana })] }),
-        { enfileirar },
       );
       expect(r2).toEqual({ resultado: 'profissional_indisponivel', itens: [1] });
     });
@@ -211,7 +197,6 @@ describe('revalidação e indisponibilidade por item (índices)', () => {
     await db().servico.update({ where: { id: c.B }, data: { ativo: false } });
     await semEfeito(c, async () => {
       const r = await criarReserva(c.ctxSistema, entradaReserva(c, { itens: [item(c, sp(DIA, '10:00')), item(c, sp(DIA, '11:00'), { servicoId: c.B })] }), {
-        enfileirar,
       });
       expect(r).toEqual({ resultado: 'servico_indisponivel' });
     });
@@ -240,7 +225,6 @@ describe('CA-6: três itens, três profissionais, manhã e tarde', () => {
           item(c, sp(DIA, '15:00'), { servicoId: C, profissionalId: carla }),
         ],
       }),
-      { enfileirar },
     );
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
@@ -255,10 +239,8 @@ describe('CA-6: três itens, três profissionais, manhã e tarde', () => {
       itens: 3,
       cliente: antes.cliente + 1,
       consentimento: 2,
-      mensagem: 1,
+      mensagem: 0,
     });
-    const m = await db().mensagem.findFirstOrThrow({ where: { reservaId: r.reserva.id } });
-    expect(m).toMatchObject({ tipo: 'confirmacao', revisao: 0, reservaItemId: null });
     await conferirDerivados(r.reserva.id);
   });
 });

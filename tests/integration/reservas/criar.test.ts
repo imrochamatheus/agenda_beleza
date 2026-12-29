@@ -55,7 +55,6 @@ describe('CA-1 / D-050 CA-6: itens com profissional e horário próprios, snapsh
     ]);
     expect(r.reserva.itens.map((i) => i.id).sort()).toEqual(reserva.itens.map((i) => i.id).sort());
     expect(r.reserva).toMatchObject({ inicio: sp(DIA, '10:00'), fim: sp(DIA, '11:45'), status: 'confirmado', revisao: 0 });
-    expect(r.confirmacao.estado).toBe('pendente');
     await conferirDerivados(r.reserva.id);
   });
 
@@ -126,47 +125,28 @@ describe('CA-11: consentimento gravado com a reserva', () => {
   });
 });
 
-describe('CA-12: mensagem de confirmação e fila depois do commit', () => {
-  it('registro pendente com o telefone; enfileirar só depois do commit', async () => {
+describe('CB-1 (D-056): criar não registra nem enfileira mensagem', () => {
+  it('pública e equipe, com aceite: nenhuma linha em mensagem, nenhum job, resultado sem confirmacao', async () => {
     const c = await criarCenarioReserva();
-    const telefone = '(11) 98888-7777';
-    const visto: { reservas: number; mensagens: number }[] = [];
-    const enfileirar = vi.fn(async () => {
-      visto.push({
-        reservas: await db().reserva.count({ where: { salaoId: c.s.salaoId } }),
-        mensagens: await db().mensagem.count({ where: { salaoId: c.s.salaoId } }),
-      });
-      return { criado: true as const, id: 'job' };
-    });
-    const r = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone } }), { enfileirar });
-    expect(r.resultado).toBe('criada');
-    if (r.resultado !== 'criada') return;
-    expect(visto).toEqual([{ reservas: 1, mensagens: 1 }]);
-    const m = await db().mensagem.findFirstOrThrow({ where: { reservaId: r.reserva.id } });
-    expect(m).toMatchObject({ tipo: 'confirmacao', revisao: 0, estado: 'pendente', destinatarioE164: '+5511988887777' });
-    expect(r.confirmacao.mensagemId).toBe(m.id);
-    expect(enfileirar).toHaveBeenCalledWith('whatsapp-reserva', { mensagemId: m.id }, { chave: `${r.reserva.id}:confirmacao:0` });
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // Sem fila no ar neste arquivo: qualquer tentativa de enfileirar registraria mensagem.fila_indisponivel.
+    const pu = await criarReserva(c.ctxSistema, entradaReserva(c));
+    const eq = await criarReserva(c.ctxEquipe, entradaReserva(c, um(c, sp(DIA, '12:00'))));
+    for (const r of [pu, eq]) {
+      expect(r.resultado).toBe('criada');
+      expect(Object.keys(r).sort()).toEqual(['reserva', 'resultado']);
+    }
+    expect(await contarLinhas(c.s.salaoId)).toMatchObject({ reserva: 2, consentimento: 2, mensagem: 0 });
+    expect(erro).not.toHaveBeenCalled();
+    erro.mockRestore();
   });
 
-  it('rollback (horário ocupado) não enfileira', async () => {
-    const c = await criarCenarioReserva();
-    await ocupar(c, { inicio: sp(DIA, '10:00'), fim: sp(DIA, '10:30') });
-    const enfileirar = vi.fn(async () => ({ criado: true as const, id: 'job' }));
-    const r = await criarReserva(c.ctxSistema, entradaReserva(c), { enfileirar });
-    expect(r).toEqual(revalidacao());
-    expect(enfileirar).not.toHaveBeenCalled();
-  });
-
-  it('cliente com consentimento anterior e nova reserva: nova mensagem (revisão 0 de outra reserva)', async () => {
+  it('a mesma cliente em duas reservas: uma linha de cliente', async () => {
     const c = await criarCenarioReserva();
     const telefone = telefoneNovo();
     const a = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone } }));
     const b = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone }, ...um(c, sp(DIA, '12:00')) }));
     expect([a.resultado, b.resultado]).toEqual(['criada', 'criada']);
-    const m = await db().mensagem.findMany({ where: { salaoId: c.s.salaoId } });
-    expect(m).toHaveLength(2);
-    expect(new Set(m.map((x) => x.reservaId)).size).toBe(2);
-    expect(m.every((x) => x.revisao === 0 && x.tipo === 'confirmacao')).toBe(true);
     expect(await db().cliente.count({ where: { salaoId: c.s.salaoId, telefoneE164: { not: null } } })).toBe(2);
   });
 });

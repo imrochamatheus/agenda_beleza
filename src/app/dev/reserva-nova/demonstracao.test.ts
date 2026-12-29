@@ -22,16 +22,14 @@ const entrada = (sobre: Partial<EntradaReservaEquipe> = {}): EntradaReservaEquip
 const motivos = (r: ReturnType<typeof demonstrarReservaManual>) => (r.resultado === 'encaixe_requer_confirmacao' ? r.motivos : null);
 
 describe('demonstrarReservaManual', () => {
-  it('três serviços em horário normal: criada, itens por início, sem encaixe; mensagem pendente só com aceite', () => {
+  it('três serviços em horário normal: criada, itens por início, sem encaixe, com ou sem aceite', () => {
     const r = demonstrarReservaManual(entrada({ itens: [linha(MANICURE.id, CARLA_DEMO.id, '15:00'), linha(ESCOVA.id, ANA_DEMO.id, '09:00')] }), AGORA);
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
     expect(r.reserva.itens.map((i) => [i.servicoId, i.ordem, i.encaixe])).toEqual([[ESCOVA.id, 1, false], [MANICURE.id, 0, false]]);
     expect(r.reserva.inicio.toISOString()).toBe('2026-12-01T12:00:00.000Z');
     expect(r.reserva.fim.toISOString()).toBe('2026-12-01T18:40:00.000Z');
-    expect(r.confirmacao.estado).toBe('pendente');
-    const s = demonstrarReservaManual(entrada({ aceites: null }), AGORA);
-    expect(s.resultado === 'criada' && s.confirmacao.estado).toBe('nao_enviada');
+    expect(demonstrarReservaManual(entrada({ aceites: null }), AGORA).resultado).toBe('criada');
   });
 
   it('encaixe por item: fora da jornada (Bia 19:00) e bloqueio (Carla 13:00); confirmando, flag só nesses', () => {

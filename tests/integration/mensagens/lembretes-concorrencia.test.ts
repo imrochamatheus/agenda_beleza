@@ -47,9 +47,9 @@ describe('corridas determinísticas (§3.4)', () => {
     try {
       await outra.query('BEGIN');
       await outra.query('SELECT 1 FROM cliente WHERE id = $1 FOR UPDATE', [s.clienteId]);
-      await outra.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [s.clienteId]);
+      await outra.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [s.clienteId]);
       const varredura = varrer(antes(inicio, A));
-      await esperarTrava(c, 'FOR KEY SHARE OF c');
+      await esperarTrava(c, 'AS status, s.fuso, c.anonimizada_em');
       await outra.query('COMMIT');
       expect(await varredura).toMatchObject({ registradas: 1, falhas: 0 });
     } finally {

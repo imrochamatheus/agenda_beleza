@@ -16,7 +16,7 @@ import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_COM_LEMBRETE, VERSAO_TERMOS, 
 const HASHES_POR_VERSAO: Record<string, string> = {
   '2026-11-21-provisorio': 'cc355434d3fdeaf007111c69e513cb766c7d45d4bf5b04f13394e20cbce97a0a',
   '2026-12-29-provisorio': 'ea18b08c36b6444d67805945610e50349cbcb2f430c59625abe6bb15c8d44ecc',
-  '2026-12-30-provisorio': '3a76ee94e88e3f4bc2d58ad71e5f863258e2393bfac6831649b5dfa0cf9bd3e2',
+  '2026-12-30-provisorio': '367fdf21833d6763f2da6f35bcc84fbcd77d21fa7f8f03bd6eef8e99e14feb30',
 };
 
 function canonico(v: unknown): unknown {
@@ -81,15 +81,33 @@ describe('textos das finalidades', () => {
     const links = partes.filter((p) => typeof p !== 'string').map((p) => (p as { link: string }).link);
     expect(links).toEqual(['termos', 'privacidade']);
     const texto = partes.map((p) => (typeof p === 'string' ? p : p.texto)).join('');
-    for (const termo of ['WhatsApp', 'confirmação', 'lembrete', 'remarcação', 'cancelamento']) expect(texto).toContain(termo);
+    for (const termo of ['WhatsApp', 'e-mail', 'lembrete', 'remarcação', 'cancelamento']) expect(texto).toContain(termo);
   });
 });
 
 describe('D-056 CA-23: o lembrete nos textos', () => {
   it('Termos e Privacidade citam o lembrete junto das outras mensagens da reserva', () => {
     for (const doc of ['termos', 'privacidade'] as const) {
-      expect(JSON.stringify(DOCUMENTOS[doc]), doc).toContain('confirmação, lembrete, remarcação e cancelamento');
+      expect(JSON.stringify(DOCUMENTOS[doc]), doc).toMatch(/lembrete do horário,? por WhatsApp ou e-mail/);
     }
+  });
+
+  it('D-056 CB-17: cada aviso com o seu canal, e o e-mail entre os dados coletados e apagados', () => {
+    const texto = (f: keyof typeof TEXTOS_CONSENTIMENTO) => TEXTOS_CONSENTIMENTO[f].map((p) => (typeof p === 'string' ? p : p.texto)).join('');
+    expect(texto('mensagens_reserva')).toBe(
+      'Li e aceito os Termos de Uso e a Política de Privacidade, e concordo em receber o lembrete do meu horário por WhatsApp ou e-mail e os avisos de remarcação e cancelamento por e-mail.',
+    );
+    expect(texto('convite_avaliacao')).toContain('um convite por e-mail para avaliar o salão');
+    const secao = (doc: 'termos' | 'privacidade', id: string) => {
+      const s = DOCUMENTOS[doc].secoes.find((x) => x.id === id);
+      return [s?.titulo, ...(s?.paragrafos ?? [])].join('\n');
+    };
+    expect(secao('termos', 'reservas')).toContain('A reserva fica confirmada quando a tela de confirmação é exibida.');
+    expect(secao('termos', 'reservas')).toContain('se houver e-mail no seu cadastro, você será avisada por ele');
+    expect(secao('termos', 'mensagens')).toContain('Mensagens sobre a reserva');
+    expect(secao('termos', 'mensagens')).toContain('avisos de remarcação e cancelamento, por e-mail');
+    expect(secao('privacidade', 'dados-coletados')).toContain('seu nome, seu número de WhatsApp e seu e-mail');
+    expect(secao('privacidade', 'seus-direitos')).toContain('apaga seu nome, seu telefone e seu e-mail');
   });
 
   it('VERSAO_COM_LEMBRETE é uma data, vale para a versão vigente e não para as anteriores a ela', () => {

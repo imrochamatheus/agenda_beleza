@@ -33,10 +33,10 @@ export const TEXTOS_CONSENTIMENTO: Record<Finalidade, readonly ParteDeTexto[]> =
     { link: 'termos', texto: 'Termos de Uso' },
     ' e a ',
     { link: 'privacidade', texto: 'Política de Privacidade' },
-    ', e concordo em receber por WhatsApp as mensagens da minha reserva: confirmação, lembrete, remarcação e cancelamento.',
+    ', e concordo em receber o lembrete do meu horário por WhatsApp ou e-mail e os avisos de remarcação e cancelamento por e-mail.',
   ],
   convite_avaliacao: [
-    'Aceito receber, depois do atendimento, um convite por WhatsApp para avaliar o salão. Minha avaliação poderá ser publicada com meu primeiro nome e a inicial do sobrenome, conforme a ',
+    'Aceito receber, depois do atendimento, um convite por e-mail para avaliar o salão. Minha avaliação poderá ser publicada com meu primeiro nome e a inicial do sobrenome, conforme a ',
     { link: 'privacidade', texto: 'Política de Privacidade' },
     '.',
   ],

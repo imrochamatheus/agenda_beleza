@@ -9,7 +9,7 @@ import { obterPrisma } from '@/server/repos/db';
 import { criarPublicoContext } from '@/server/tenant/context';
 
 import { AGORA, DIA, definirFuncionamento, definirJornada, instalarContadorDeComandos, sp } from '../../support/reservas';
-import { enfileirar, entradaPublica, itemPublico } from '../../support/reserva-publica';
+import { entradaPublica, itemPublico } from '../../support/reserva-publica';
 import { reservarPelaPagina } from '@/server/reserva-publica/servico';
 import { criarCenarioTres, h } from './apoio';
 import type { CenarioTres } from './apoio';
@@ -228,7 +228,7 @@ describe('passo por serviço (RF-3, RN-7, RN-10)', () => {
 
   it('"Alterar" de um item que deixou de estar livre: aviso com o horário perdido, sem pré-seleção', async () => {
     const c = await criarCenarioTres();
-    const outra = await reservarPelaPagina(entradaPublica(c, { itens: [itemPublico(c.B, c.bia, sp(DIA, '10:00'))] }), AGORA, { enfileirar });
+    const outra = await reservarPelaPagina(entradaPublica(c, { itens: [itemPublico(c.B, c.bia, sp(DIA, '10:00'))] }), AGORA);
     expect(outra.resultado).toBe('confirmada');
     const v = servico(await passo(c, { s: [c.A, c.B], data: DIA_CHAVE, h0: h(c.ana, sp(DIA, '09:00')), h1: h(c.bia, sp(DIA, '10:00')), alterar: '1' }));
     expect(v).toMatchObject({ indice: 1, alterando: true, preSelecionado: null, aviso: 'horario_indisponivel', horarioPerdidoIso: iso('10:00') });

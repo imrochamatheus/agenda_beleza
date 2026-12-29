@@ -21,9 +21,8 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-const enfileirar = async () => ({ criado: true as const, id: 'job' });
 const dispara = (cen: CenarioReserva, sobre: Parameters<typeof entradaReserva>[1]) =>
-  criarReserva(cen.ctxSistema, entradaReserva(cen, sobre), { enfileirar });
+  criarReserva(cen.ctxSistema, entradaReserva(cen, sobre));
 const idDe = (r: ResultadoCriarReserva) => (r.resultado === 'criada' || r.resultado === 'repetida' ? r.reserva.id : null);
 
 describe('CA-5: mesma chave', () => {
@@ -38,7 +37,7 @@ describe('CA-5: mesma chave', () => {
     expect(b.resultado).toBe('repetida');
     expect(idDe(b)).toBe(idDe(a));
     expect(b.resultado === 'repetida' && b.reserva.itens).toHaveLength(1);
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 
   it('em paralelo (2): uma criada e uma repetida, mesmo id', async () => {
@@ -95,7 +94,7 @@ describe('CA-14: chave reutilizada', () => {
 });
 
 describe('CA-24: 10 requisições com a mesma chave em paralelo', () => {
-  it('1 criada, 9 repetidas, todas com o mesmo id; 1 reserva, 1 mensagem', async () => {
+  it('1 criada, 9 repetidas, todas com o mesmo id; 1 reserva, nenhuma mensagem', async () => {
     const cen = await criarCenarioReserva();
     const antes = await contarLinhas(cen.s.salaoId);
     const sobre = { chaveRequisicao: randomUUID(), cliente: { nome: 'Ana', telefone: telefoneNovo() } };
@@ -103,7 +102,7 @@ describe('CA-24: 10 requisições com a mesma chave em paralelo', () => {
     expect(rs.filter((r) => r.resultado === 'criada')).toHaveLength(1);
     expect(rs.filter((r) => r.resultado === 'repetida')).toHaveLength(9);
     expect(new Set(rs.map(idDe)).size).toBe(1);
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 1, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
   });
 });
 
@@ -127,7 +126,7 @@ describe('D-050 CA-11 (RN-14): a chave identifica a reserva inteira com N itens'
         criada.reserva.itens.map((i) => [i.id, i.servicoId, i.profissionalId, i.inicio, i.fim]),
       );
     }
-    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 2, cliente: antes.cliente + 1, consentimento: 1, mensagem: 1 });
+    expect(await contarLinhas(cen.s.salaoId)).toEqual({ ...antes, reserva: 1, itens: 2, cliente: antes.cliente + 1, consentimento: 1, mensagem: 0 });
     await conferirDerivados(criada.reserva.id);
   });
 

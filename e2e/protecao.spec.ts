@@ -20,7 +20,7 @@ async function ateOsDados(page: Page) {
 async function preencher(page: Page) {
   await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
   await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
-  await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
+  await page.getByRole('checkbox', { name: /lembrete do meu horário/ }).check();
 }
 
 const MENSAGEM_HUMANO = 'Não foi possível confirmar que você é uma pessoa. Tente novamente.';

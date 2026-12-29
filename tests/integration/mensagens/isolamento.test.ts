@@ -29,7 +29,7 @@ describe('CA-18: contexto de outro salão', () => {
     const antes = await checksumDeTabelas(['mensagem', 'mensagem_tentativa', 'reserva', 'cliente', 'consentimento'], s1.salaoId);
     const antesS2 = await checksumDeTabelas(['mensagem', 'reserva'], s2.salaoId);
 
-    for (const tipo of ['confirmacao', 'remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const) {
+    for (const tipo of ['remarcacao', 'cancelamento', 'convite_avaliacao', 'lembrete'] as const) {
       await expect(emTransacao((r) => registrarMensagem(ctxDo(s2), { reservaId: s1.reservaId, tipo, ...(tipo === 'lembrete' && { revisao: 0 }) }, new Date(), r))).rejects.toMatchObject({ name: 'NaoEncontrado' });
     }
     await expect(reenviarMensagem(ctxDo(s2), falhou, new Date(), { enfileirar: p.enfileirar })).rejects.toMatchObject({ name: 'NaoEncontrado' });
@@ -42,7 +42,7 @@ describe('CA-18: contexto de outro salão', () => {
 
   it('o contexto de S1 funciona nos próprios ids (controle)', async () => {
     const s1 = await criarCenarioMensagem();
-    const r = await emTransacao((r) => registrarMensagem(ctxDo(s1), { reservaId: s1.reservaId, tipo: 'confirmacao' }, new Date(), r));
+    const r = await emTransacao((r) => registrarMensagem(ctxDo(s1), { reservaId: s1.reservaId, tipo: 'lembrete', revisao: 0 }, new Date(), r));
     expect(r.criada).toBe(true);
     expect(await mensagensDaReserva(ctxDo(s1), s1.reservaId)).toHaveLength(1);
   });
@@ -53,7 +53,7 @@ describe('CA-18: o worker só lê o salão da mensagem', () => {
     const telefone = telefoneNovo();
     const s1 = await criarCenarioMensagem({ telefone, salaoNome: 'Salão Aurora Isolado', servicos: ['Corte Aurora'], profissionalNome: 'Ana Aurora' });
     const s2 = await criarCenarioMensagem({ telefone, salaoNome: 'Salão Bromélia Isolado', servicos: ['Corte Bromélia'], profissionalNome: 'Bia Bromélia' });
-    const r = await registrarEEnfileirar(p, s1, 'confirmacao');
+    const r = await registrarEEnfileirar(p, s1, 'lembrete');
     await esperarMensagem(r.mensagemId, 'enviada');
     const [c] = await chamadasDaChave(r.chave);
     expect(c.destinatario).toBe(telefone);

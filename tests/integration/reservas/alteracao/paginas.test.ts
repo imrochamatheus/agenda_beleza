@@ -162,9 +162,9 @@ describe('página do detalhe com ações por item', () => {
     const c = await criarCenario();
     const r = await tresItens(c);
     await comoGestor(c);
-    expect(await pagina(r.id, { resultado: 'cancelado', item: r.a })).toContain('A (10:00) foi cancelado. A cliente será avisada se tiver aceitado as mensagens.');
+    expect(await pagina(r.id, { resultado: 'cancelado', item: r.a })).toContain('A (10:00) foi cancelado. A cliente será avisada por e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
     expect(await pagina(r.id, { resultado: 'remarcado', item: r.c, de: '09:00' })).toContain('C (09:00) foi remarcado para 10:30 com Bia.');
-    expect(await pagina(r.id, { resultado: 'todos_cancelados', n: '2' })).toContain('2 serviços cancelados. A cliente receberá uma única mensagem.');
+    expect(await pagina(r.id, { resultado: 'todos_cancelados', n: '2' })).toContain('2 serviços cancelados. A cliente receberá um único e-mail, se tiver e-mail cadastrado e tiver aceitado as mensagens.');
     expect(await pagina(r.id, { resultado: '<b>x</b>' })).not.toContain('<b>x</b>');
   });
 
@@ -237,7 +237,7 @@ describe('casca das ações', () => {
     expect(await itemDe(r.c)).toEqual(itemAntes);
     expect((await reservaDe(r.id)).revisao).toBe(0);
     expect(await mensagensDe(r.id)).toEqual(mensagensAntes);
-    expect(mensagensAntes.map((m) => m.tipo)).toEqual(['confirmacao']);
+    expect(mensagensAntes).toEqual([]);
     // Escolhendo uma ativa, a remarcação segue normalmente.
     expect(await destinoDe(remarcarAcao(estado, form({ reservaId: r.id, itemId: r.c, servicoId: c.C, profissionalId: c.ana, hora: '11:45', de: '10:30' })))).toBe(
       `${ROTAS.agendaReserva(r.id)}?resultado=remarcado&item=${r.c}&de=10%3A30#resultado`,

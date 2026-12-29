@@ -1,7 +1,6 @@
 // Contratos da criação de reserva (D-025 §3.2; D-050 §3.5: N itens com profissional e horário próprios). Client-safe: só tipos e constantes, sem imports de
 // runtime de servidor.
 import type { ErrosConsentimento } from '@/server/consentimento/tipos';
-import type { DependenciasEnfileirar } from '@/server/mensagens/enfileirar';
 import type { Repos } from '@/server/repos';
 import type { StatusReserva } from '@/server/repos/tipos';
 import type { ContextoEscopado } from '@/server/tenant/context';
@@ -81,11 +80,7 @@ export type ReservaCriada = {
 };
 
 export type ResultadoCriarReserva =
-  | {
-      resultado: 'criada';
-      reserva: ReservaCriada;
-      confirmacao: { mensagemId: string; estado: 'pendente' | 'nao_enviada' };
-    }
+  | { resultado: 'criada'; reserva: ReservaCriada }
   | { resultado: 'repetida'; reserva: ReservaCriada }
   | {
       resultado: 'horario_indisponivel';
@@ -114,7 +109,6 @@ export type PoliticaDeReserva = (
 ) => DecisaoPolitica | Promise<DecisaoPolitica>;
 
 export type DependenciasCriarReserva = {
-  enfileirar?: DependenciasEnfileirar['enfileirar'];
   /** E4.2: chamada na transação entre o upsert da cliente e o INSERT da reserva (RN-16); `inicio` = envelope. */
   antesDaReserva?: (
     ctx: ContextoEscopado,

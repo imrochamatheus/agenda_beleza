@@ -27,15 +27,19 @@ describe('página /dev/mensagens-reserva', () => {
     expect(lidos).not.toHaveBeenCalled();
   });
 
-  it('ligada: 5 tipos × 7 estados, com um único h2 e a falha destacada por texto', async () => {
+  it('ligada: 5 tipos × 7 estados e os dois lembretes desviados, com um único h2 e a falha destacada por texto', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     render(await DemonstracaoMensagensReserva({ searchParams: Promise.resolve({}) }));
-    expect(screen.getAllByRole('heading', { level: 2, name: 'Mensagens de WhatsApp' })).toHaveLength(1);
-    expect(screen.getAllByRole('listitem').filter((li) => li.getAttribute('data-estado') !== null)).toHaveLength(35);
-    expect(screen.getByText('Cancelamento enviado')).toBeTruthy();
-    expect(screen.getByText('Falha ao enviar convite de avaliação por WhatsApp')).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2, name: 'Mensagens para a cliente' })).toHaveLength(1);
+    expect(screen.getAllByRole('listitem').filter((li) => li.getAttribute('data-estado') !== null)).toHaveLength(37);
+    expect(screen.getByText('Cancelamento enviado por e-mail')).toBeTruthy();
+    expect(screen.getByText('Falha ao enviar convite de avaliação por e-mail')).toBeTruthy();
     expect(screen.getByText('Link de avaliação indisponível.')).toBeTruthy();
-    expect(screen.getByText('Lembrete enviado')).toBeTruthy();
+    expect(screen.getByText('Lembrete enviado por WhatsApp')).toBeTruthy();
+    expect(screen.getByText('Lembrete enviado por e-mail')).toBeTruthy();
+    expect(screen.getByText('Este aviso não é mais enviado por WhatsApp.')).toBeTruthy();
+    expect(screen.getByText('A cliente não tem e-mail cadastrado. Avise por telefone.')).toBeTruthy();
+    expect(screen.getByText(/O limite de lembretes por WhatsApp deste mês acabou/)).toBeTruthy();
     expect(screen.getByText('A cliente ainda não autorizou lembretes.')).toBeTruthy();
     // D-050: a substituição também vem de cancelamento de item; o rótulo não fala só em remarcação.
     expect(screen.getByText('Cancelamento substituído por alteração posterior')).toBeTruthy();
@@ -45,6 +49,6 @@ describe('página /dev/mensagens-reserva', () => {
   it('?vista=vazia mostra o estado sem mensagens', async () => {
     vi.stubEnv('VITRINE_COMPONENTES', 'true');
     render(await DemonstracaoMensagensReserva({ searchParams: Promise.resolve({ vista: 'vazia' }) }));
-    expect(screen.getByText('Nenhuma mensagem de WhatsApp para esta reserva.')).toBeTruthy();
+    expect(screen.getByText('Nenhuma mensagem para a cliente nesta reserva.')).toBeTruthy();
   });
 });

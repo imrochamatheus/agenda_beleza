@@ -198,11 +198,7 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       'MP_WEBHOOK_SECRET',
       'WHATSAPP_ACCESS_TOKEN',
       'WHATSAPP_PHONE_NUMBER_ID',
-      'WHATSAPP_TEMPLATE_CANCELAMENTO',
-      'WHATSAPP_TEMPLATE_CONFIRMACAO',
-      'WHATSAPP_TEMPLATE_CONVITE_AVALIACAO',
       'WHATSAPP_TEMPLATE_LEMBRETE',
-      'WHATSAPP_TEMPLATE_REMARCACAO',
     ]);
     expect(criarMercadoPagoReal).not.toHaveBeenCalled();
     expect(criarWhatsAppReal).not.toHaveBeenCalled();
@@ -214,10 +210,6 @@ describe('CA-9: seleção "real" do MP e do WhatsApp seleciona o adaptador real'
       WHATSAPP_ADAPTER: 'real',
       WHATSAPP_ACCESS_TOKEN: 'tok',
       WHATSAPP_PHONE_NUMBER_ID: '123456',
-      WHATSAPP_TEMPLATE_CONFIRMACAO: 'agenda_confirmacao',
-      WHATSAPP_TEMPLATE_REMARCACAO: 'agenda_remarcacao',
-      WHATSAPP_TEMPLATE_CANCELAMENTO: 'agenda_cancelamento',
-      WHATSAPP_TEMPLATE_CONVITE_AVALIACAO: 'agenda_convite_avaliacao',
       WHATSAPP_TEMPLATE_LEMBRETE: 'agenda_lembrete',
     });
     expect(r.modos.whatsapp).toBe('real');

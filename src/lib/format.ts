@@ -308,6 +308,15 @@ export function mascararTelefone(e164: unknown): string {
   return `+55 (${ddd}) ${numero.length === 9 ? '9' : ''}****-${numero.slice(-4)}`;
 }
 
+/**
+ * E-mail MASCARADO para o painel do super admin (D-056 CB-18): 'ana@exemplo.com' → 'a***@exemplo.com'. Nulo,
+ * não texto ou malformado → '—' (nunca lança, nunca devolve o endereço).
+ */
+export function mascararEmail(email: unknown): string {
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '—';
+  return `${Array.from(email)[0]}***${email.slice(email.indexOf('@'))}`;
+}
+
 /** CEP gravado com 8 dígitos (D-020 RN-6): '01310100' → '01310-100'. Fora de /^\d{8}$/ → RangeError. */
 export function formatarCep(cep: string): string {
   if (typeof cep !== 'string' || !/^\d{8}$/.test(cep)) {

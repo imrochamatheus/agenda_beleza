@@ -50,7 +50,7 @@ describe('conteúdo (CA-12, CA-24)', () => {
     const { s, inicio, id, chave } = await lembrada({ inicio: new Date(`${dia}T03:30:00Z`), fuso, servicos: ['Corte'] });
     await enviarEm(id, antes(inicio, A));
     const [ch] = await chamadasDaChave(chave);
-    expect(ch.parametros).toEqual({ salao: s.salaoNome, data, itens: `${hora} Corte com ${s.profissionalNome}` });
+    expect(ch.parametros).toEqual({ salao: s.salaoNome, data, itens: `${hora} Corte com ${s.profissionalNome}`, contato: 'https://app.exemplo.test' });
   });
 });
 

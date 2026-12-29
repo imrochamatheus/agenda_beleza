@@ -12,7 +12,6 @@ import {
   DIA,
   criarCenarioReserva,
   definirAssinatura,
-  enfileirar,
   entradaPublica,
   itemPublico,
   sp,
@@ -31,7 +30,7 @@ afterAll(() => {
 });
 
 const db = () => obterPrisma();
-const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA, { enfileirar });
+const reservar = (e: EntradaReservaPublica) => reservarPelaPagina(e, AGORA);
 
 describe('CA-6: reserva com um profissional e um horário por serviço', () => {
   it('3 itens em 3 profissionais (manhã e tarde): 1 reserva, 3 itens com profissional, início, fim e snapshot; resumo por início', async () => {
@@ -71,11 +70,10 @@ describe('CA-6: reserva com um profissional e um horário por serviço', () => {
     expect(reserva.cliente).toMatchObject({ telefoneE164: '+5511987654321', nome: 'maria da silva', salaoId: c.s.salaoId });
     expect(await conferirDerivados({ salaoId: c.s.salaoId })).toBe(1); // lança se divergir
 
-    // Um consentimento por finalidade POR RESERVA (não por item) e UMA confirmação.
+    // Um consentimento por finalidade POR RESERVA (não por item) e nenhuma mensagem (D-056 CB-1).
     const consentimentos = await db().consentimento.findMany({ where: { salaoId: c.s.salaoId, clienteId: reserva.clienteId } });
     expect(consentimentos.map((x) => [x.finalidade, x.origem, x.versaoTermos])).toEqual([['mensagens_reserva', 'publico', VERSAO_TERMOS]]);
-    const mensagens = await db().mensagem.findMany({ where: { salaoId: c.s.salaoId } });
-    expect(mensagens.map((m) => [m.tipo, m.reservaId, m.estado, m.reservaItemId])).toEqual([['confirmacao', reserva.id, 'pendente', null]]);
+    expect(await db().mensagem.count({ where: { salaoId: c.s.salaoId } })).toBe(0);
   });
 
   it('o mesmo profissional em dois itens consecutivos (adjacentes) é aceito', async () => {
@@ -84,7 +82,7 @@ describe('CA-6: reserva com um profissional e um horário por serviço', () => {
     const r = await reservar(entradaPublica(c, { itens }));
     expect(r).toMatchObject({ resultado: 'confirmada', resumo: { totalCentavos: 12000 } });
     const n = await contarLinhas(c.s.salaoId);
-    expect([n.reserva, n.itens, n.mensagem]).toEqual([1, 2, 1]);
+    expect([n.reserva, n.itens, n.mensagem]).toEqual([1, 2, 0]);
   });
 
   it('aceitar também o convite de avaliação grava as duas finalidades', async () => {
@@ -156,7 +154,7 @@ describe('envio duplicado (D-026 CA-8)', () => {
     if (a.resultado !== 'confirmada' || b.resultado !== 'confirmada') return;
     expect(b.resumo).toEqual(a.resumo);
     const n = await contarLinhas(c.s.salaoId);
-    expect([n.reserva, n.itens, n.cliente - antes.cliente, n.mensagem]).toEqual([1, 2, 1, 1]);
+    expect([n.reserva, n.itens, n.cliente - antes.cliente, n.mensagem]).toEqual([1, 2, 1, 0]);
   });
 
   it('mesma chave com outro horário: recusado, sem segunda reserva', async () => {

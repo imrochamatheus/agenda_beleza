@@ -61,8 +61,8 @@ beforeAll(async () => {
       [salao, salao, profissionais],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT salao_id, id, 'confirmacao', 0,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT salao_id, id, 'confirmacao', 'whatsapp', 0,
               (CASE WHEN extract(epoch FROM inicio)::bigint % 7 = 0 THEN 'falhou' ELSE 'enviada' END)::estado_mensagem
          FROM reserva WHERE salao_id = $1`,
       [salao],
@@ -96,8 +96,8 @@ beforeAll(async () => {
       [salao, reservaGrande, servicos10, profissionais],
     );
     await c.query(
-      `INSERT INTO mensagem (salao_id, reserva_id, tipo, revisao, estado)
-       SELECT $1, $2, (CASE WHEN g = 0 THEN 'confirmacao' WHEN g % 2 = 0 THEN 'remarcacao' ELSE 'cancelamento' END)::tipo_mensagem,
+      `INSERT INTO mensagem (salao_id, reserva_id, tipo, canal, revisao, estado)
+       SELECT $1, $2, (CASE WHEN g = 0 THEN 'confirmacao' WHEN g % 2 = 0 THEN 'remarcacao' ELSE 'cancelamento' END)::tipo_mensagem, 'whatsapp',
               g, (CASE WHEN g % 3 = 0 THEN 'pendente' ELSE 'enviada' END)::estado_mensagem
          FROM generate_series(0, 29) g`,
       [salao, reservaGrande],

@@ -1,4 +1,4 @@
-import { mascararTelefone } from '@/lib/format';
+import { mascararEmail, mascararTelefone } from '@/lib/format';
 import { TEXTO_CLIENTE_REMOVIDA } from '@/server/clientes/tipos';
 import { registrarAuditoria } from '@/server/auditoria/registrar';
 import { contextoDeSistema, exigirAdmin } from '@/server/tenant/context';
@@ -25,15 +25,18 @@ import type { Consulta } from './paginacao';
 import { codigoDeErroMostravel } from './rotulos-admin';
 
 // Fila global de mensagens no painel do super admin (D-045). Sem next/*, sem 'use server', sem Prisma.
-// Leituras NÃO auditam (RN-3). A máscara do telefone é aplicada aqui: o repositório entrega o E.164 só a
+// Leituras NÃO auditam (RN-3). A máscara do telefone e do e-mail é aplicada aqui: o repositório entrega o endereço só a
 // este módulo e o DTO não o carrega (RN-2, R-4). O reenvio é a ÚNICA escrita (RN-6).
 
 const ORIGEM = 'admin-mensagens';
 const iso = (d: Date | null): string | null => (d === null ? null : d.toISOString());
 
-/** '+55 (71) 9****-1234' | 'Cliente removida' | '—'. Cliente anonimizada nunca mostra dígito. */
-export function destinatarioMascarado(l: Pick<LinhaDaFila, 'clienteAnonimizada' | 'destinatarioE164'>): string {
-  return l.clienteAnonimizada ? TEXTO_CLIENTE_REMOVIDA.charAt(0).toUpperCase() + TEXTO_CLIENTE_REMOVIDA.slice(1) : mascararTelefone(l.destinatarioE164);
+/** '+55 (71) 9****-1234' | 'a***@exemplo.com' | 'Cliente removida' | '—'. Cliente anonimizada nunca mostra dígito. */
+export function destinatarioMascarado(
+  l: Pick<LinhaDaFila, 'clienteAnonimizada' | 'canal' | 'destinatarioE164' | 'destinatarioEmail'>,
+): string {
+  if (l.clienteAnonimizada) return TEXTO_CLIENTE_REMOVIDA.charAt(0).toUpperCase() + TEXTO_CLIENTE_REMOVIDA.slice(1);
+  return l.canal === 'email' ? mascararEmail(l.destinatarioEmail) : mascararTelefone(l.destinatarioE164);
 }
 
 export function paraDTO(l: LinhaDaFila): MensagemAdminDTO {
@@ -42,6 +45,7 @@ export function paraDTO(l: LinhaDaFila): MensagemAdminDTO {
     salaoId: l.salaoId,
     salaoNome: l.salaoNome,
     tipo: l.tipo as TipoMensagem,
+    canal: l.canal,
     revisao: l.revisao,
     estado: l.estado as EstadoMensagem,
     erroCodigo: codigoDeErroMostravel(l.erroCodigo),

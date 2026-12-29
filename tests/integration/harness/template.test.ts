@@ -51,6 +51,8 @@ const MIGRACOES = [
   // D-056: lembrete de horário (docs/demandas/D-056/dba.md).
   '20261229000000_tipo_mensagem_lembrete',
   '20261229000100_reserva_confirmada_inicio',
+  '20261229000150_temporario_cliente_email', // D-056: some quando a D-057 trouxer cliente.email
+  '20261229000200_mensagem_canal',
 ];
 
 describe('CA-17: a guarda roda antes de qualquer conexão (prepararExecucao)', () => {

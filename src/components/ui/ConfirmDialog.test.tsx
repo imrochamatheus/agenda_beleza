@@ -48,7 +48,7 @@ function montar(props: Cenario = {}) {
         <ConfirmDialog
           aberto={aberto}
           titulo="Cancelar a reserva?"
-          descricao="A cliente será avisada pelo WhatsApp."
+          descricao="A cliente será avisada por e-mail."
           rotuloConfirmar="Confirmar"
           onCancelar={espioes.onCancelar}
           {...resto}
@@ -104,7 +104,7 @@ describe('ConfirmDialog (CA-4 complementar, CA-17, RN-10)', () => {
     );
     expect(document.getElementById(d.getAttribute('aria-labelledby')!)!.tagName).toBe('H2');
     expect(document.getElementById(d.getAttribute('aria-describedby')!)!.textContent).toBe(
-      'A cliente será avisada pelo WhatsApp.',
+      'A cliente será avisada por e-mail.',
     );
     expect(d.getAttribute('tabindex')).toBe('-1');
     // Ordem DOM: Cancelar, Confirmar.

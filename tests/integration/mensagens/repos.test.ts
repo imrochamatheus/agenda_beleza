@@ -44,10 +44,11 @@ describe('contextoDeRegistro', () => {
       reservaStatus: 'confirmado',
       clienteAnonimizada: false,
       telefone: s.telefone,
+      email: s.email,
+      fuso: s.fuso,
       consentimentoMensagens: true,
       consentimentoConvite: true,
-      // 'versao-de-teste' não começa por data (D-056 F-5).
-      consentimentoLembrete: false,
+      consentimentoLembrete: true,
     });
   });
 
@@ -68,7 +69,7 @@ describe('contextoDeRegistro', () => {
 describe('inserir', () => {
   it('cria uma vez; a repetição devolve a existente sem 23505', async () => {
     const s = await criarCenarioMensagem();
-    const nova = { reservaId: s.reservaId, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, destinatarioE164: s.telefone };
+    const nova = { reservaId: s.reservaId, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, canal: 'whatsapp' as const, destinatario: s.telefone };
     const um = await repos().mensagens.inserir(ctxDe(s.salaoId), nova, AGORA);
     const dois = await repos().mensagens.inserir(ctxDe(s.salaoId), nova, AGORA);
     expect(um.criada).toBe(true);
@@ -81,7 +82,7 @@ describe('inserir', () => {
   it('chave de outro salão → NaoEncontrado e nada gravado', async () => {
     const a = await criarCenarioMensagem();
     const b = await criarCenarioMensagem();
-    const nova = { reservaId: a.reservaId, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, destinatarioE164: a.telefone };
+    const nova = { reservaId: a.reservaId, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, canal: 'whatsapp' as const, destinatario: a.telefone };
     await repos().mensagens.inserir(ctxDe(a.salaoId), nova, AGORA);
     await expect(repos().mensagens.inserir(ctxDe(b.salaoId), nova, AGORA)).rejects.toMatchObject({ name: 'NaoEncontrado' });
     const r = await c.query('SELECT count(*)::int AS n FROM mensagem WHERE reserva_id = $1', [a.reservaId]);
@@ -93,7 +94,7 @@ describe('inserir com item (D-050 A-4)', () => {
   it('grava e devolve reservaItemId; a repetição devolve a existente com o mesmo item', async () => {
     const s = await criarCenarioMensagem({ revisao: 1 });
     const [x] = await itensDa(s.reservaId);
-    const nova = { reservaId: s.reservaId, reservaItemId: x.id, tipo: 'remarcacao' as const, revisao: 1, estado: 'pendente' as const, erroCodigo: null, destinatarioE164: s.telefone };
+    const nova = { reservaId: s.reservaId, reservaItemId: x.id, tipo: 'remarcacao' as const, revisao: 1, estado: 'pendente' as const, erroCodigo: null, canal: 'email' as const, destinatario: s.email };
     const um = await repos().mensagens.inserir(ctxDe(s.salaoId), nova, AGORA);
     const dois = await repos().mensagens.inserir(ctxDe(s.salaoId), { ...nova, reservaItemId: null }, AGORA);
     expect(um).toMatchObject({ criada: true, mensagem: { reservaItemId: x.id, tipo: 'remarcacao', revisao: 1 } });
@@ -103,7 +104,7 @@ describe('inserir com item (D-050 A-4)', () => {
   it('CHECK mensagem_item_tipo_chk: confirmação com item é recusada pelo banco', async () => {
     const s = await criarCenarioMensagem();
     const [x] = await itensDa(s.reservaId);
-    const nova = { reservaId: s.reservaId, reservaItemId: x.id, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, destinatarioE164: null };
+    const nova = { reservaId: s.reservaId, reservaItemId: x.id, tipo: 'confirmacao' as const, revisao: 0, estado: 'pendente' as const, erroCodigo: null, canal: 'whatsapp' as const, destinatario: null };
     await expect(repos().mensagens.inserir(ctxDe(s.salaoId), nova, AGORA)).rejects.toThrow(/mensagem_item_tipo_chk/);
   });
 });
@@ -115,7 +116,7 @@ describe('reenviar', () => {
   it('falhou e vigente → pendente, erro limpo, tentativas preservadas', async () => {
     const s = await criarCenarioMensagem();
     const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, estado: 'falhou', erroCodigo: 'resultado_incerto', tentativas: [{ resultado: 'falha' }] });
-    expect(await rodar(s.salaoId, id)).toEqual({ resultado: 'reenfileirada', mensagemId: id, reservaId: s.reservaId, tipo: 'confirmacao', revisao: 0 });
+    expect(await rodar(s.salaoId, id)).toEqual({ resultado: 'reenfileirada', mensagemId: id, reservaId: s.reservaId, tipo: 'lembrete', revisao: 0 });
     expect(await lerMensagem(id)).toMatchObject({ estado: 'pendente', erroCodigo: null, atualizadoEm: AGORA });
     expect(await lerTentativas(id)).toHaveLength(1);
   });
@@ -129,7 +130,7 @@ describe('reenviar', () => {
 
   it('confirmação falhou de reserva remarcada continua vigente (D-050 R-4)', async () => {
     const s = await criarCenarioMensagem({ revisao: 2 });
-    const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, estado: 'falhou', revisao: 0 });
+    const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'confirmacao', estado: 'falhou', revisao: 0 });
     expect(await rodar(s.salaoId, id)).toMatchObject({ resultado: 'reenfileirada' });
   });
 
@@ -167,16 +168,16 @@ describe('listarDaReserva', () => {
     const s = await criarCenarioMensagem();
     const t0 = new Date('2026-11-21T10:00:00Z');
     const t1 = new Date('2026-11-21T11:00:00Z');
-    const segunda = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, atualizadoEm: t1, destinatarioE164: s.telefone, provedorMensagemId: 'wamid.X' });
+    const segunda = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, tipo: 'remarcacao', revisao: 1, atualizadoEm: t1, destinatarioEmail: s.email, provedorMensagemId: 'wamid.X' });
     const primeira = await criarMensagem({
       salaoId: s.salaoId, reservaId: s.reservaId, atualizadoEm: t0, estado: 'enviada', enviadaEm: t0, provedorMensagemId: 'wamid.Y',
       tentativas: [{ resultado: 'falha', erroCodigo: 'x', iniciadaEm: t0 }, { resultado: 'sucesso', iniciadaEm: t1 }],
     });
     const lista = await repos().mensagens.listarDaReserva(ctxDe(s.salaoId), s.reservaId);
     expect(lista.map((m) => m.id)).toEqual([primeira, segunda]);
-    expect(lista[0]).toEqual({ id: primeira, reservaItemId: null, tipo: 'confirmacao', revisao: 0, estado: 'enviada', enviadaEm: t0, erroCodigo: null, tentativas: 2, ultimaTentativaEm: t1 });
+    expect(lista[0]).toEqual({ id: primeira, reservaItemId: null, tipo: 'lembrete', canal: 'whatsapp', revisao: 0, estado: 'enviada', enviadaEm: t0, erroCodigo: null, tentativas: 2, ultimaTentativaEm: t1 });
     expect(lista[1]).toMatchObject({ tentativas: 0, ultimaTentativaEm: null });
-    expect(Object.keys(lista[0]).sort()).toEqual(['enviadaEm', 'erroCodigo', 'estado', 'id', 'reservaItemId', 'revisao', 'tentativas', 'tipo', 'ultimaTentativaEm']);
+    expect(Object.keys(lista[0]).sort()).toEqual(['canal', 'enviadaEm', 'erroCodigo', 'estado', 'id', 'reservaItemId', 'revisao', 'tentativas', 'tipo', 'ultimaTentativaEm']);
   });
 
   it('reserva de outro salão → NaoEncontrado', async () => {
@@ -205,10 +206,10 @@ describe('sistema.iniciarEnvio', () => {
       visto = ctx;
       return { acao: 'enviar' };
     });
-    expect(r).toMatchObject({ resultado: 'enviar', numero: 1, destinatarioE164: s.telefone, tipo: 'confirmacao', revisao: 0, reservaId: s.reservaId });
+    expect(r).toMatchObject({ resultado: 'enviar', numero: 1, destino: { canal: 'whatsapp', endereco: s.telefone }, tipo: 'lembrete', revisao: 0, reservaId: s.reservaId });
     const meia = 30 * 60_000;
     expect(visto).toEqual({
-      tipo: 'confirmacao', mensagemRevisao: 0, reservaId: s.reservaId,
+      tipo: 'lembrete', canal: 'whatsapp', mensagemRevisao: 0, reservaId: s.reservaId,
       reserva: { revisao: 0, status: 'confirmado', inicio: s.inicio },
       // D-050: itens por (inicio, id) com os nomes atuais de serviço e profissional.
       itens: s.servicoNomes.map((servicoNome, i) => ({
@@ -220,7 +221,8 @@ describe('sistema.iniciarEnvio', () => {
         profissionalNome: s.profissionalNome,
       })),
       salaoNome: s.salaoNome, fuso: s.fuso,
-      clienteAnonimizada: false, telefone: s.telefone, consentimentoMensagens: true, consentimentoConvite: false, consentimentoLembrete: false,
+      clienteAnonimizada: false, telefone: s.telefone, email: s.email, consentimentoMensagens: true, consentimentoConvite: false, consentimentoLembrete: true,
+      salaoWhatsapp: null, salaoTelefone: null, slugAtual: null,
     });
     expect(await lerMensagem(id)).toMatchObject({ estado: 'enviando', destinatarioE164: s.telefone, atualizadoEm: AGORA });
     const t = await lerTentativas(id);
@@ -257,9 +259,9 @@ describe('sistema.iniciarEnvio', () => {
     const id = await criarMensagem({ salaoId: s.salaoId, reservaId: s.reservaId, destinatarioE164: s.telefone });
     await anonimizarCliente(s.clienteId);
     const r = await sistema.iniciarEnvio(s.salaoId, id, AGORA, (ctx) => {
-      return decidirElegibilidade({ tipo: ctx.tipo, clienteAnonimizada: ctx.clienteAnonimizada, telefone: ctx.telefone, consentimentoMensagens: ctx.consentimentoMensagens, consentimentoConvite: ctx.consentimentoConvite, consentimentoLembrete: ctx.consentimentoLembrete });
+      return decidirElegibilidade({ tipo: ctx.tipo, canal: ctx.canal, email: ctx.email, clienteAnonimizada: ctx.clienteAnonimizada, telefone: ctx.telefone, consentimentoMensagens: ctx.consentimentoMensagens, consentimentoConvite: ctx.consentimentoConvite, consentimentoLembrete: ctx.consentimentoLembrete });
     });
-    expect(r).toEqual({ resultado: 'terminal', estado: 'cancelada_anonimizacao', erroCodigo: null, tipo: 'confirmacao', revisao: 0 });
+    expect(r).toEqual({ resultado: 'terminal', estado: 'cancelada_anonimizacao', erroCodigo: null, tipo: 'lembrete', canal: 'whatsapp', revisao: 0 });
     expect(await lerMensagem(id)).toMatchObject({ estado: 'cancelada_anonimizacao', destinatarioE164: null, parametros: null });
     expect(await lerTentativas(id)).toHaveLength(0);
   });
