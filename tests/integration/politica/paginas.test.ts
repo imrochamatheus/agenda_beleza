@@ -101,7 +101,7 @@ describe('CA-4: salão suspenso, o painel continua legível e mostra a faixa', (
 
 describe('faixa por estado e papel (CA-5, CA-10)', () => {
   it.each<[SituacaoDeTeste, string | null]>([
-    ['sem_assinatura', null],
+    ['sem_assinatura', 'Informe o meio de pagamento para receber reservas.'],
     ['em_teste', null],
     ['ativa', null],
     ['pendente', 'Assinatura pendente.'],
@@ -130,6 +130,17 @@ describe('faixa por estado e papel (CA-5, CA-10)', () => {
     expect(texto(await html(await AvisoDoPlano({ papel: 'gestor' })))).toContain('até 01/12/2030;');
   });
 
+  it('D-059 CA-8: sem assinatura, o gestor tem o link e o profissional só o texto', async () => {
+    const salao = await criarSalaoCompleto();
+    await aplicarSituacao(salao.salaoId, 'sem_assinatura');
+    await como(salao);
+    expect(await html(await AvisoDoPlano({ papel: 'gestor' }))).toContain('href="/painel/assinatura"');
+    await como(salao, 'profissional');
+    const h = await html(await AvisoDoPlano({ papel: 'profissional' }));
+    expect(texto(h)).toContain('O salão ainda não tem assinatura. O agendamento fica indisponível até a assinatura ser ativada. Fale com o gestor do salão.');
+    expect(h).not.toContain('href=');
+  });
+
   it('profissional vê a faixa sem a frase de contato do suporte', async () => {
     const salao = await criarSalaoCompleto();
     await aplicarSituacao(salao.salaoId, 'manual');
@@ -145,6 +156,7 @@ describe('faixa por estado e papel (CA-5, CA-10)', () => {
     const a = await criarSalaoCompleto();
     const b = await criarSalaoCompleto();
     await aplicarSituacao(a.salaoId, 'suspensa');
+    await aplicarSituacao(b.salaoId, 'em_teste');
     await como(b);
     expect(texto(await html(await AvisoDoPlano({ papel: 'gestor' }))).trim()).toBe('');
     await como(a);

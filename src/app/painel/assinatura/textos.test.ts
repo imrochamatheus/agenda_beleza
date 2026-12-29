@@ -15,7 +15,7 @@ describe('textosDoEstado', () => {
     const t = textosDoEstado('sem_assinatura', {}, SP);
     expect(t).toEqual({
       frase: 'Você ainda não assinou.',
-      apoio: 'Teste por 30 dias e depois R$ 79,00/mês.',
+      apoio: 'Teste por 30 dias e depois R$ 79,00/mês. O agendamento fica indisponível até a assinatura ser ativada.',
       linhas: [{ rotulo: 'Plano', valor: 'R$ 79,00/mês', destaque: false }],
     });
   });

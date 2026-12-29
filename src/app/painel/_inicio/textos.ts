@@ -49,7 +49,7 @@ export const TEXTOS_PASSOS = Object.freeze({
 export const PASSOS: Readonly<Record<ChavePasso, { titulo: string; explicacao: string }>> = {
   assinatura: {
     titulo: 'Informar o meio de pagamento',
-    explicacao: `Comece os ${DIAS_TESTE} dias grátis. A cobrança só vem depois do teste.`,
+    explicacao: `Comece os ${DIAS_TESTE} dias grátis. A cobrança só vem depois do teste. As reservas abrem quando a assinatura é ativada.`,
   },
   profissional: {
     titulo: 'Cadastrar quem atende',

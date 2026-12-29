@@ -30,6 +30,19 @@ export async function criarAssinaturaEm(salaoId: string, estado: EstadoAssinatur
   return a.id;
 }
 
+/**
+ * Troca TODA assinatura do salão pela do estado dado (`null` = nenhuma linha). Apaga também as `encerrada`, porque
+ * o estado efetivo usa a mais recente. Só para salão sem pagamento nem transição: a FK `RESTRICT` falha alto.
+ */
+export async function substituirAssinatura(
+  salaoId: string,
+  estado: EstadoAssinaturaTeste | null,
+  campos: CamposTeste = {},
+): Promise<string | null> {
+  await obterPrisma().assinatura.deleteMany({ where: { salaoId } });
+  return estado === null ? null : criarAssinaturaEm(salaoId, estado, campos);
+}
+
 /** Salão novo já com uma assinatura no estado dado. */
 export async function criarSalaoComAssinatura(estado: EstadoAssinaturaTeste, campos: CamposTeste = {}) {
   const s = await criarSalaoSemAssinatura();

@@ -102,7 +102,8 @@ describe('gestor', () => {
     expect(t).toContain('0 de 4 passos prontos');
     expect(h).toMatch(/<li[^>]*aria-current="step"[^>]*>.*?<h3[^>]*>Informar o meio de pagamento<\/h3>/);
     for (const href of ['/painel/assinatura', '/painel/profissionais', '/painel/servicos']) expect(h).toContain(`href="${href}"`);
-    expect(t).toContain('A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.');
+    expect(t).toContain('A página está no ar, mas mostra “Agendamento indisponível”.');
+    expect(t).not.toContain('Nova reserva');
     expect(t).toContain('Nenhum atendimento hoje.');
     expect(h).toContain(`href="https://agenda.exemplo.com.br/${s.slug}"`);
     // CA-13: sem perfil, sem "Minha jornada". CA-19: sem JavaScript não há botão de copiar.
@@ -127,7 +128,7 @@ describe('gestor', () => {
     expect(h).toContain(hrefAgenda('/painel/agenda', { data: hoje, visao: 'dia' }).replace('&', '&amp;'));
   });
 
-  it.each(['suspensa', 'encerrada', 'manual', 'pendente'] as const)('CA-7: %s não oferece "Nova reserva" nem diz aberta', async (situacao) => {
+  it.each(['suspensa', 'encerrada', 'manual', 'pendente', 'sem_assinatura'] as const)('CA-7: %s não oferece "Nova reserva" nem diz aberta', async (situacao) => {
     const s = await criarSalaoCompleto({ reserva: { inicio: em(60) } });
     await aplicarSituacao(s.salaoId, situacao);
     await entrar(s.gestor.usuarioId);
@@ -136,12 +137,13 @@ describe('gestor', () => {
     expect(t).not.toContain('Nova reserva');
     expect(t).not.toContain('aberta para reservas');
     expect(t).toContain('“Agendamento indisponível”');
-    expect(t.includes('Informar o meio de pagamento')).toBe(situacao === 'pendente');
+    expect(t.includes('Informar o meio de pagamento')).toBe(situacao === 'pendente' || situacao === 'sem_assinatura');
     expect(t).not.toContain('Quando puder');
   });
 
   it('CA-18: slug atual com a origem de APP_URL, nunca o Host nem o histórico; inválida → relativo', async () => {
     const s = await criarSalaoCompleto();
+    await aplicarSituacao(s.salaoId, 'em_teste'); // sem faixa: o único `role="status"` possível é o de "Copiar link"
     const novo = `${s.slugAtual}-novo`;
     const r = await trocarSlug(contextoDoGestor(s), { slug: novo });
     expect(r.resultado).toBe('trocado');

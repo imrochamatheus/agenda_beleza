@@ -2,7 +2,7 @@ import type pg from 'pg';
 
 import { obterPrisma } from '@/server/repos/db';
 
-import { criarAssinaturaEm } from './assinatura';
+import { substituirAssinatura } from './assinatura';
 import type { EstadoAssinaturaTeste } from './assinatura';
 
 // Apoio dos testes da política de somente leitura (D-038): põe um salão numa situação da tabela única
@@ -14,26 +14,30 @@ export type SituacaoDeTeste = EstadoAssinaturaTeste | 'manual' | 'sem_assinatura
 export const AGORA_POLITICA = new Date();
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-/** Aplica a situação ao salão (que a fábrica criou sem assinatura). Idempotente por salão. */
+/**
+ * Aplica a situação ao salão, substituindo a assinatura que houver (`sem_assinatura` apaga a linha). `manual` só
+ * marca a suspensão e mantém a assinatura, como em produção. Idempotente por salão.
+ */
 export async function aplicarSituacao(salaoId: string, situacao: SituacaoDeTeste): Promise<void> {
   const futuro = new Date(AGORA_POLITICA.getTime() + 30 * DIA_MS);
   switch (situacao) {
     case 'sem_assinatura':
+      await substituirAssinatura(salaoId, null);
       return;
     case 'manual':
       await obterPrisma().salao.update({ where: { id: salaoId }, data: { suspensoManualEm: new Date('2026-01-01T00:00:00Z') } });
       return;
     case 'em_carencia':
-      await criarAssinaturaEm(salaoId, 'em_carencia', { primeiraFalhaEm: AGORA_POLITICA, carenciaAte: futuro });
+      await substituirAssinatura(salaoId, 'em_carencia', { primeiraFalhaEm: AGORA_POLITICA, carenciaAte: futuro });
       return;
     case 'cancelada':
-      await criarAssinaturaEm(salaoId, 'cancelada', { canceladaEm: AGORA_POLITICA, acessoAte: futuro });
+      await substituirAssinatura(salaoId, 'cancelada', { canceladaEm: AGORA_POLITICA, acessoAte: futuro });
       return;
     case 'cancelada_vencida':
-      await criarAssinaturaEm(salaoId, 'cancelada', { canceladaEm: new Date('2020-01-01T00:00:00Z'), acessoAte: new Date('2020-02-01T00:00:00Z') });
+      await substituirAssinatura(salaoId, 'cancelada', { canceladaEm: new Date('2020-01-01T00:00:00Z'), acessoAte: new Date('2020-02-01T00:00:00Z') });
       return;
     default:
-      await criarAssinaturaEm(salaoId, situacao);
+      await substituirAssinatura(salaoId, situacao);
   }
 }
 

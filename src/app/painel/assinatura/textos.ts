@@ -21,7 +21,7 @@ export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, 
     case 'sem_assinatura':
       return {
         frase: 'Você ainda não assinou.',
-        apoio: `Teste por ${DIAS_TESTE} dias e depois ${precoPorMes()}.`,
+        apoio: `Teste por ${DIAS_TESTE} dias e depois ${precoPorMes()}. O agendamento fica indisponível até a assinatura ser ativada.`,
         linhas: [plano],
       };
     case 'pendente':

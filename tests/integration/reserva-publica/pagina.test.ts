@@ -10,6 +10,7 @@ import { obterPrisma } from '@/server/repos/db';
 import { resolverSalaoPorSlug } from '@/server/repos/publico';
 
 import { AGORA, DIA, criarCenarioReserva, definirFuncionamento, sp } from '../../support/reservas';
+import { substituirAssinatura } from '../../support/assinatura';
 import { definirAssinatura } from '../../support/reserva-publica';
 import type { CenarioReserva } from '../../support/reservas';
 
@@ -150,6 +151,7 @@ describe('CA-3: slug', () => {
 describe('CA-4: salão indisponível (página)', () => {
   const casos: [string, (c: CenarioReserva) => Promise<unknown>][] = [
     ['suspenso manual', (c) => db().salao.update({ where: { id: c.s.salaoId }, data: { suspensoManualEm: AGORA } })],
+    ['sem assinatura', (c) => substituirAssinatura(c.s.salaoId, null)],
     ['assinatura pendente', (c) => definirAssinatura(c.s.salaoId, 'pendente')],
     ['assinatura suspensa', (c) => definirAssinatura(c.s.salaoId, 'suspensa')],
     ['sem serviço ofertável', (c) => db().servico.updateMany({ where: { salaoId: c.s.salaoId }, data: { ativo: false } })],
@@ -158,12 +160,15 @@ describe('CA-4: salão indisponível (página)', () => {
     const c = await criarCenarioReserva();
     await perfilCompleto(c);
     await preparar(c);
-    const h = await html(c.s.slugAtual, { s: c.A, data: DIA_CHAVE });
-    expect(h).toContain('Agendamento indisponível');
-    expect(h).not.toContain('<form');
-    expect(h).not.toContain('<button');
-    expect(h).toContain('<h1>Studio Bela</h1>');
-    expect(h).toContain('alt="Recepção do salão"');
+    const h0 = valorDoItem(c.ana, sp(DIA, '10:00'));
+    for (const busca of [{}, { s: c.A, data: DIA_CHAVE }, { s: c.A, data: DIA_CHAVE, h0 }]) {
+      const h = await html(c.s.slugAtual, busca);
+      expect(h).toContain('Agendamento indisponível');
+      expect(h).not.toContain('<form');
+      expect(h).not.toContain('<button');
+      expect(h).toContain('<h1>Studio Bela</h1>');
+      expect(h).toContain('alt="Recepção do salão"');
+    }
   });
 });
 

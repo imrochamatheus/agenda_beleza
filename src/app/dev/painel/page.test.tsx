@@ -69,6 +69,10 @@ describe('/dev/painel', () => {
     expect(titulos(main).slice(0, 4)).toEqual(['H1 Olá, Helena', 'H2 Para começar', 'H3 Informar o meio de pagamento', 'H2 Hoje']);
     expect(within(main).getByText('0 de 4 passos prontos')).toBeTruthy();
     expect(primarios(main)).toEqual(['Ir para Assinatura']);
+    expect(within(main).getByTestId('faixa-do-plano').textContent).toContain('Informe o meio de pagamento para receber reservas.');
+    expect(main.textContent).toContain('As reservas abrem quando a assinatura é ativada.');
+    expect(main.textContent).toContain('A página está no ar, mas mostra “Agendamento indisponível”.');
+    expect(within(main).queryByRole('link', { name: 'Nova reserva' })).toBeNull();
     main = await renderizar({ vista: 'meio' });
     const itens = within(within(main).getByRole('region', { name: 'Para começar' })).getAllByRole('listitem');
     expect(itens.map((i) => i.getAttribute('aria-current'))).toEqual([null, null, 'step', null]);

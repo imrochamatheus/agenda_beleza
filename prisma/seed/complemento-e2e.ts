@@ -47,7 +47,7 @@ function base(chave: string, nome: string, slug: string): Omit<SalaoSpec, 'servi
     ],
     bloqueios: [],
     fotos: 2,
-    assinatura: null,
+    assinatura: 'em_teste',
   };
 }
 

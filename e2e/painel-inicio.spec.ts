@@ -132,6 +132,9 @@ test.describe('hierarquia e composição', () => {
     await expect(main(page).getByText('0 de 4 passos prontos')).toBeVisible();
     await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
     await expect(page.locator('[aria-current="step"]')).toContainText('Informar o meio de pagamento');
+    await expect(page.locator('[aria-current="step"]')).toContainText('As reservas abrem quando a assinatura é ativada.');
+    await expect(main(page).getByText('A página está no ar, mas mostra “Agendamento indisponível”.')).toBeVisible();
+    await expect(main(page).getByRole('link', { name: 'Nova reserva' })).toHaveCount(0);
     await abrir(page, 'meio');
     await expect(main(page).getByText('2 de 4 passos prontos')).toBeVisible();
     await expect(main(page).getByText('Informar o meio de pagamento · Feito')).toBeVisible();

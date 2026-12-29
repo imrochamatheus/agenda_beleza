@@ -36,8 +36,8 @@ export type DecisaoDosPassos = {
   /** Sempre 4, na ordem da RN-16: o meio de pagamento vem primeiro. */
   essenciais: PassoEssencial[];
   /**
-   * Profissional, serviço e jornada feitos. A assinatura fica de fora: sem ela o salão já recebe reservas, e a
-   * frase do link (RN-24) depende só disto e da capacidade `agendar`.
+   * Profissional, serviço e jornada feitos. A assinatura fica de fora: sem ela o salão não recebe reservas, e a
+   * frase do link (RN-24) já a cobre pela capacidade `agendar`.
    */
   configurado: boolean;
   /** Só os pendentes, na ordem da RN-19. */

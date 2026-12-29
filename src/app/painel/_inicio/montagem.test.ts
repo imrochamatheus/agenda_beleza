@@ -232,7 +232,7 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
           chave: 'assinatura',
           titulo: 'Informar o meio de pagamento',
           estado: 'atual',
-          texto: 'Comece os 30 dias grátis. A cobrança só vem depois do teste.',
+          texto: 'Comece os 30 dias grátis. A cobrança só vem depois do teste. As reservas abrem quando a assinatura é ativada.',
           acao: { rotulo: 'Ir para Assinatura', href: '/painel/assinatura' },
         },
         {
@@ -247,8 +247,8 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
       ],
     });
     expect(m.opcionais).toEqual([]);
-    expect(m.dia.acoes.novaReserva).toEqual({ href: '/dev/reserva-nova?data=2026-12-28', primaria: false });
-    expect(m.pagina!.frase).toBe('A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.');
+    expect(m.dia.acoes.novaReserva).toBeNull();
+    expect(m.pagina!.frase).toBe('A página está no ar, mas mostra “Agendamento indisponível”.');
   });
 
   const passo = (v: Vista, chave: string) => vista(v).passos!.itens.find((p) => p.chave === chave)!;
@@ -274,6 +274,12 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     expect(vista('meio').passos!.itens.map((p) => p.estado)).toEqual(['feito', 'feito', 'atual', 'pendente']);
   });
 
+  it('com o pagamento informado e cadastros por fazer: a página ainda não oferece horários', () => {
+    const m = vista('meio');
+    expect(m.pagina!.frase).toBe('A página está no ar, mas ainda não oferece horários. Cadastre quem atende, os serviços e a jornada para abrir as reservas.');
+    expect(m.dia.acoes.novaReserva).toEqual({ href: '/dev/reserva-nova?data=2026-12-28', primaria: false });
+  });
+
   it('com o pagamento informado, o passo atual é cadastrar quem atende, com a explicação', () => {
     const { dados: novo } = demonstrar('novo');
     const passos = novo.gestor!.passos!;
@@ -287,7 +293,7 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     });
   });
 
-  it('sem assinatura e com os três cadastros: 3 de 4, pagamento atual, página aberta e sem opcionais', () => {
+  it('sem assinatura e com os três cadastros: 3 de 4, pagamento atual, página indisponível e sem opcionais', () => {
     const { dados: pronto } = demonstrar('pronto');
     const estado = decidirEstadoEfetivo({ suspensoManualEm: null, assinatura: null }, AGORA);
     const passos = pronto.gestor!.passos!;
@@ -296,9 +302,10 @@ describe('passos essenciais e opcionais (RN-16 a RN-21)', () => {
     expect(m.passos!.progresso).toBe('3 de 4 passos prontos');
     expect(m.passos!.itens.map((p) => p.estado)).toEqual(['atual', 'feito', 'feito', 'feito']);
     expect(m.passos!.itens[0].titulo).toBe('Informar o meio de pagamento');
-    expect(m.pagina!.frase).toBe('A página está aberta para reservas. Envie este endereço às suas clientes.');
+    expect(m.passos!.itens[0].texto).toBe('Comece os 30 dias grátis. A cobrança só vem depois do teste. As reservas abrem quando a assinatura é ativada.');
+    expect(m.pagina!.frase).toBe('A página está no ar, mas mostra “Agendamento indisponível”.');
     expect(m.opcionais).toEqual([]);
-    expect(m.dia.acoes.novaReserva!.primaria).toBe(false);
+    expect(m.dia.acoes.novaReserva).toBeNull();
   });
 
   it('CA-6: prontos com opcionais; completo sem nada', () => {

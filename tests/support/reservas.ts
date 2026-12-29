@@ -8,6 +8,8 @@ import { configuracaoDoAdaptador, obterPrisma } from '@/server/repos/db';
 import { contextoDeSistema, criarTenantContext } from '@/server/tenant/context';
 import type { SistemaContext, TenantContext } from '@/server/tenant/context';
 
+import { criarAssinaturaEm } from './assinatura';
+import type { EstadoAssinaturaTeste } from './assinatura';
 import { criarSalaoCompleto } from './factories';
 import type { SalaoCompleto, SobrescritasSalao } from './factories';
 import { telefoneNovo } from './sql';
@@ -48,6 +50,8 @@ export type OpcoesCenarioReserva = {
   servicoA?: { precoCentavos: number; duracaoMin: number };
   servicoB?: { precoCentavos: number; duracaoMin: number };
   salao?: SobrescritasSalao['salao'];
+  /** Assinatura do salão (padrão `em_teste`, salão operante; D-059). `null` = salão sem nenhuma assinatura. */
+  assinatura?: EstadoAssinaturaTeste | null;
 };
 
 export type CenarioReserva = {
@@ -93,6 +97,8 @@ export async function criarCenarioReserva(o: OpcoesCenarioReserva = {}): Promise
   const ana = s.profissional.profissionalId;
   await definirJornada(salaoId, ana, o.jornada ?? [['09:00', '19:00']]);
   if (o.funcionamento) await definirFuncionamento(salaoId, o.funcionamento);
+  const assinatura = o.assinatura === undefined ? 'em_teste' : o.assinatura;
+  if (assinatura !== null) await criarAssinaturaEm(salaoId, assinatura);
 
   return {
     s,

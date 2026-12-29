@@ -63,7 +63,7 @@ const FALTA = 'mas ainda não oferece horários.';
 
 describe('CA-7 e RN-24: a frase do link diz o que a página pública mostra', () => {
   it.each<[SituacaoDeTeste, boolean]>([
-    ['sem_assinatura', true], ['em_teste', true], ['ativa', true], ['em_carencia', true], ['cancelada', true],
+    ['sem_assinatura', false], ['em_teste', true], ['ativa', true], ['em_carencia', true], ['cancelada', true],
     ['pendente', false], ['suspensa', false], ['encerrada', false], ['manual', false], ['cancelada_vencida', false],
   ])('%s', async (situacao, aberta) => {
     const ce = await criarCenario();
@@ -75,11 +75,11 @@ describe('CA-7 e RN-24: a frase do link diz o que a página pública mostra', ()
     expect(painel.includes(INDISPONIVEL)).toBe(!aberta);
     expect(painel).not.toContain(FALTA);
     expect(painel.includes('>Nova reserva<')).toBe(aberta);
-    // Sem assinatura a página pública aceita reservas: falta só o passo do pagamento, e a frase continua "aberta".
+    // D-059: sem assinatura a página pública não aceita reservas, como em `pendente`; falta só o passo do pagamento.
     const falta = situacao === 'sem_assinatura' || situacao === 'pendente';
     expect(painel.includes('3 de 4 passos prontos')).toBe(falta);
     expect(painel.includes('Informar o meio de pagamento')).toBe(falta);
-    expect(painel.includes('dias grátis. A cobrança só vem depois do teste.')).toBe(situacao === 'sem_assinatura');
+    expect(painel.includes('dias grátis. A cobrança só vem depois do teste. As reservas abrem quando a assinatura é ativada.')).toBe(situacao === 'sem_assinatura');
   });
 
   it('assinatura ativa sem ninguém que execute, e depois sem jornada: nunca "aberta"', async () => {

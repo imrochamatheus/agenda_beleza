@@ -60,7 +60,7 @@ describe('passos essenciais (RN-16)', () => {
     expect(decidirPassos(tres).configurado).toBe(true);
   });
 
-  it('sem assinatura e com os três cadastros: 3 de 4, e já configurado (recebe reservas)', () => {
+  it('sem assinatura e com os três cadastros: 3 de 4, e já configurado (falta só o pagamento)', () => {
     const e = { ...PRONTO, situacao: 'sem_assinatura' } as const;
     expect(feitos(e)).toEqual([false, true, true, true]);
     expect(decidirPassos(e).configurado).toBe(true);
@@ -123,10 +123,9 @@ describe('CA-7: situação da assinatura', () => {
     });
     expect(d.recomendados).toEqual([]);
     expect(d.configurado).toBe(true);
-    // Entre os estados em que se pode configurar, tudo feito implica agendar permitido. A volta só não vale em
-    // `sem_assinatura`, que recebe reservas com o pagamento ainda por informar.
+    // Entre os estados em que se pode configurar, tudo feito equivale a agendar permitido (D-059).
     const { configurar, agendar } = TABELA_CAPACIDADES[situacao];
-    if (configurar) expect(d.essenciais.every((p) => p.feito)).toBe(agendar && situacao !== 'sem_assinatura');
+    if (configurar) expect(d.essenciais.every((p) => p.feito)).toBe(agendar);
   });
 });
 
