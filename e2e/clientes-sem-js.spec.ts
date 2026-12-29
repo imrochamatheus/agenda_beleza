@@ -32,6 +32,7 @@ test.describe('CA-17: clientes sem JavaScript', () => {
     await page.goto('/dev/clientes?vista=detalhe');
     await page.locator('#cliente-nome').fill('A');
     await page.locator('#cliente-telefone').fill('abc');
+    await page.locator('#cliente-email').fill('maria@');
     await enviar(page, 'Salvar alterações');
     await expect(page.getByText('Corrija os campos indicados para salvar.')).toBeVisible();
     await expect(page.locator('#cliente-nome-erro')).toContainText('de 2 a 100 caracteres');
@@ -40,9 +41,12 @@ test.describe('CA-17: clientes sem JavaScript', () => {
     await expect(page.getByRole('link', { name: /^Telefone:/ })).toHaveAttribute('href', '#cliente-telefone');
     await expect(page.locator('#cliente-nome')).toHaveValue('A');
     await expect(page.locator('#cliente-telefone')).toHaveValue('abc');
+    await expect(page.locator('#cliente-email')).toHaveValue('maria@');
+    await expect(page.getByRole('link', { name: /^E-mail/ })).toHaveAttribute('href', '#cliente-email');
 
     await page.locator('#cliente-nome').fill('  Maria   Lima ');
     await page.locator('#cliente-telefone').fill('(11) 90000-0002');
+    await page.locator('#cliente-email').fill('');
     await enviar(page, 'Salvar alterações');
     await expect(page.locator('#cliente-telefone-erro')).toContainText('Este telefone já pertence a outra cliente do salão.');
     await expect(page.getByRole('link', { name: 'Ver cadastro de Yara Demonstração' })).toBeVisible();
@@ -53,5 +57,7 @@ test.describe('CA-17: clientes sem JavaScript', () => {
     await expect(page.getByText('Cliente atualizada.')).toBeVisible();
     await expect(page.locator('#cliente-nome')).toHaveValue('Maria Lima');
     await expect(page.locator('#cliente-telefone')).toHaveValue('(21) 91234-5678');
+    // D-057 CA-16: o e-mail opcional foi apagado.
+    await expect(page.locator('#cliente-email')).toHaveValue('');
   });
 });

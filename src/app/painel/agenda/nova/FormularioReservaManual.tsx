@@ -10,6 +10,7 @@ import { RoteiroDoDia } from '@/components/ui/RoteiroDoDia';
 import { ROTAS } from '@/config/navegacao';
 import { CAMPOS_CONSENTIMENTO, TEXTOS_CONSENTIMENTO } from '@/config/termos';
 import { formatarDuracao, formatarHora } from '@/lib/format';
+import { LIMITES_CLIENTE } from '@/server/clientes/tipos';
 
 import { idDaLinha, idDoCampo, MAXIMO_LINHAS, MENSAGENS_FORMULARIO_RESERVA, textoDosMotivos } from './estado';
 import type { CampoDaLinha, CampoGeral, EstadoReservaManual } from './estado';
@@ -37,6 +38,7 @@ const ROTULOS_GERAIS: Record<CampoGeral, string> = {
   itens: 'Serviços',
   nome: 'Nome da cliente',
   telefone: 'Telefone (WhatsApp)',
+  email: 'E-mail da cliente (opcional)',
 };
 const ROTULOS_DA_LINHA: Record<CampoDaLinha, string> = { servico: 'Serviço', profissional: 'Profissional', hora: 'Hora' };
 const CAMPOS_DA_LINHA: readonly CampoDaLinha[] = ['servico', 'profissional', 'hora'];
@@ -46,7 +48,7 @@ const ID_CRIADA = 'reserva-criada';
 
 type ItemDoResumo = { href: string; texto: string };
 
-/** Ordem da tela: Data, cada linha (Serviço, Profissional, Hora), Nome, Telefone. */
+/** Ordem da tela: Data, cada linha (Serviço, Profissional, Hora), Nome, Telefone, E-mail. */
 function itensDoResumo(estado: EstadoReservaManual): ItemDoResumo[] {
   const { erros, errosPorLinha, valores } = estado;
   const gerais = (campos: readonly CampoGeral[]) =>
@@ -60,7 +62,7 @@ function itensDoResumo(estado: EstadoReservaManual): ItemDoResumo[] {
       texto: `Serviço ${k + 1} — ${ROTULOS_DA_LINHA[c]}: ${errosPorLinha[k][c]}`,
     })),
   );
-  return [...gerais(['data', 'itens']), ...linhas, ...gerais(['nome', 'telefone'])];
+  return [...gerais(['data', 'itens']), ...linhas, ...gerais(['nome', 'telefone', 'email'])];
 }
 
 /**
@@ -229,6 +231,17 @@ export function FormularioReservaManual({ acao, estadoInicial, servicos, profiss
         defaultValue={valores.telefone}
         erro={erros.telefone}
         key={`t-${valores.telefone}`}
+      />
+      <Field
+        id={idDoCampo('email')}
+        name="email"
+        tipo="email"
+        rotulo={ROTULOS_GERAIS.email}
+        autoComplete="off"
+        maxLength={LIMITES_CLIENTE.emailMax}
+        defaultValue={valores.email}
+        erro={erros.email}
+        key={`e-${valores.email}`}
       />
 
       <fieldset className={estilos.grupo}>

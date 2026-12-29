@@ -120,6 +120,8 @@ export type EntradaReservaPublica = {
   itens: ItemPedidoPublico[];
   nome: unknown;
   telefone: unknown;
+  /** Obrigatório (D-057 RN-4). */
+  email: unknown;
   aceites: unknown;
   chaveRequisicao: string;
   /** IP já extraído por `extrairIp` (D-027); nunca o cabeçalho cru. */

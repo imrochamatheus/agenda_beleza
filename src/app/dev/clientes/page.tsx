@@ -84,7 +84,11 @@ export default async function DemonstracaoClientes({ searchParams }: Props) {
               <FormularioCliente
                 acao={demonstrarEdicaoAcao}
                 id="demo-detalhe"
-                valoresIniciais={{ nome: CLIENTE_DETALHE_DEMONSTRACAO.nome, telefone: formatarTelefone(CLIENTE_DETALHE_DEMONSTRACAO.telefone) }}
+                valoresIniciais={{
+                  nome: CLIENTE_DETALHE_DEMONSTRACAO.nome,
+                  telefone: formatarTelefone(CLIENTE_DETALHE_DEMONSTRACAO.telefone),
+                  email: CLIENTE_DETALHE_DEMONSTRACAO.email,
+                }}
                 hrefExistente={hrefDetalhe()}
               />
             </section>

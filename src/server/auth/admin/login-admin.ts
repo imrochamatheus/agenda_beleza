@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { esquemaEmail } from '@/lib/email';
 import { registrarAuditoria, registrarFalhaAuditoria } from '@/server/auditoria/registrar';
 import { buscarAdminParaLogin, emTransacaoAdmin, gravarSegredoPendente, lerEstadoTotp } from '@/server/repos/admin';
 import { decrementarJanela, incrementarJanela } from '@/server/repos/rate-limit';
@@ -42,7 +43,6 @@ const sha256 = (texto: string) => createHash('sha256').update(texto, 'utf8').dig
 export const chaveDeLoginAdmin = (emailNormalizado: string) => `admin-login:${sha256(emailNormalizado)}`;
 export const chaveDeTotpAdmin = (usuarioId: string) => `admin-totp:${sha256(usuarioId)}`;
 
-const esquemaEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const esquemaSenha = z.string().min(1).max(1024);
 
 export type DepsAdmin = {

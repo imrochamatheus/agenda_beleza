@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { comBanco, reservasDoTelefone, telefoneUnico } from './suporte/fixtures';
+import { comBanco, emailDaCliente, reservasDoTelefone, telefoneUnico } from './suporte/fixtures';
 import { semRolagemHorizontal } from './suporte/vitrine';
 import {
-  abrirSalao, confirmar, continuar, diaFuturo, escolherDia, escolherHorarioDe, escolherServicos, instanteDoValor,
+  abrirSalao, campoEmail, confirmar, continuar, diaFuturo, escolherDia, escolherHorarioDe, escolherServicos, instanteDoValor,
   noPassoDoServico, paradasDoRoteiro, preencherDados, radioDoHorario, verificarTela,
 } from './suporte/publico';
 
@@ -45,7 +45,7 @@ test('CA-6/CA-51: 3 serviços com 3 profissionais, manhã e tarde → 1 reserva 
   const manicure = await escolherHorarioDe(page, 'Helena Moura', '15:00');
   await page.getByRole('button', { name: 'Continuar para seus dados' }).click();
 
-  await preencherDados(page, { nome: 'Maria Teste E2E', telefone: telefone.digitado });
+  await preencherDados(page, { nome: 'Maria Teste E2E', telefone: telefone.digitado, email: 'Maria@Exemplo.COM' });
   // Roteiro por horário (não pela ordem de escolha), com total e sem duração total (critérios 12 e 13).
   const roteiro = await paradasDoRoteiro(page);
   expect(roteiro).toHaveLength(3);
@@ -79,6 +79,9 @@ test('CA-6/CA-51: 3 serviços com 3 profissionais, manhã e tarde → 1 reserva 
     { servico: 'Escova', profissional: 'Marcos Pires', status: 'confirmado', precoCentavos: 5500, duracaoMin: 30 },
     { servico: 'Manicure', profissional: 'Helena Moura', status: 'confirmado', precoCentavos: 4500, duracaoMin: 45 },
   ]);
+  // D-057 CA-1: gravado em minúsculas, sem ir à URL.
+  expect(await emailDaCliente('studio-aurora', telefone.e164)).toBe('maria@exemplo.com');
+  expect(page.url()).not.toMatch(/email=|@|%40/i);
   const inicios = [hidratacao, escova, manicure].map(instanteDoValor);
   expect(r!.itens.map((i) => i.inicio.toISOString())).toEqual(inicios);
   for (const i of r!.itens) expect(i.fim.getTime() - i.inicio.getTime()).toBe(i.duracaoMin * 60_000);
@@ -168,6 +171,18 @@ test.describe('sem JavaScript', () => {
     await continuar(page);
     await preencherDados(page, { nome: 'Sem Script', telefone: telefone.digitado });
     await passo(page, 'dados');
+
+    // D-057 CA-4: e-mail inválido → erro no campo, tudo preservado e nada gravado; corrigir confirma.
+    await campoEmail(page).fill('sem.script@');
+    const recusa = page.waitForResponse((r) => r.request().method() === 'POST');
+    await confirmar(page);
+    expect((await recusa).status()).toBe(200);
+    await expect(campoEmail(page)).toHaveAttribute('aria-invalid', 'true');
+    await expect(campoEmail(page)).toHaveValue('sem.script@');
+    await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Sem Script');
+    await expect(page.getByRole('textbox', { name: /Telefone/ })).toHaveValue(telefone.digitado);
+    expect(await emailDaCliente(slug, telefone.e164)).toBeUndefined();
+    await campoEmail(page).fill('sem.script@exemplo.example');
     const envio = page.waitForResponse((r) => r.request().method() === 'POST');
     await confirmar(page);
     expect((await envio).status()).toBe(200);
@@ -181,6 +196,7 @@ test.describe('sem JavaScript', () => {
 
     const reservas = await reservasDoTelefone(slug, telefone.e164);
     expect(reservas).toHaveLength(1);
+    expect(await emailDaCliente(slug, telefone.e164)).toBe('sem.script@exemplo.example');
     expect(reservas[0]!.itens.map((i) => `${i.servico}/${i.profissional}/${i.status}`)).toEqual([
       'Escova/Bia/confirmado',
       'Hidratação/Cris/confirmado',

@@ -137,7 +137,7 @@ describe('R-1: envio × anonimização × mudança de status', () => {
     await trava.query('SELECT id FROM cliente WHERE id = $1 FOR UPDATE', [k.clienteId]);
     const p = enviar(s, token);
     await aguardarEsperando('FOR SHARE');
-    await trava.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [k.clienteId]);
+    await trava.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [k.clienteId]);
     await trava.query('COMMIT');
     expect(await p).toEqual({ resultado: 'link_invalido' });
     expect((await c.query('SELECT 1 FROM avaliacao WHERE reserva_id = $1', [k.reservaId])).rowCount).toBe(0);

@@ -368,6 +368,7 @@ export function visaoDoConflito(hoje: DataCivil, agora: Date): VisaoDoPasso {
 const VALORES_EXEMPLO: EstadoReserva['valores'] = {
   nome: 'Maria Souza',
   telefone: '(11) 98765-4321',
+  email: 'maria.souza@exemplo.example',
   mensagensReserva: true,
   conviteAvaliacao: false,
 };

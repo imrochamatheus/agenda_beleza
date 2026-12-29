@@ -2,6 +2,7 @@
 // `'use server'` (acoes.ts) só chama estas funções, `reescolhaDosItens` e `redirect`.
 import { ROTAS } from '@/config/navegacao';
 import { formatarHora, formatarLista } from '@/lib/format';
+import { LIMITES_CLIENTE } from '@/server/clientes/tipos';
 import { lerConsentimentoDoFormulario, valoresDoFormulario } from '@/server/consentimento/formulario';
 import { MENSAGENS_PROTECAO } from '@/server/protecao/tipos';
 import { lerItem, lerSelecao, lerServicoIds, montarHref, slugPlausivel, valorDoItem } from '@/server/reserva-publica/passos';
@@ -40,6 +41,7 @@ export function parametrosDoFormulario(fd: FormData): ParametrosBrutos {
 export function lerFormulario(fd: FormData, ip: string): { entrada: EntradaReservaPublica; valores: EstadoReserva['valores'] } {
   const nome = texto(fd.get('nome'));
   const telefone = texto(fd.get('telefone'));
+  const email = texto(fd.get('email'));
   const servicoIds = fd.getAll('s').filter((x): x is string => typeof x === 'string');
   const params = parametrosDoFormulario(fd);
   const itens = servicoIds.map((servicoId, k) => {
@@ -53,13 +55,19 @@ export function lerFormulario(fd: FormData, ip: string): { entrada: EntradaReser
       itens,
       nome,
       telefone,
+      email,
       aceites: lerConsentimentoDoFormulario(fd),
       chaveRequisicao: texto(fd.get('chave')),
       ip,
       tokenHumano: texto(fd.get('cf-turnstile-response')).slice(0, 2100) || null,
     },
     // Eco cortado nos tetos: não devolve entradas enormes.
-    valores: { ...valoresDoFormulario(fd), nome: nome.slice(0, LIMITE_NOME), telefone: telefone.slice(0, LIMITE_TELEFONE) },
+    valores: {
+      ...valoresDoFormulario(fd),
+      nome: nome.slice(0, LIMITE_NOME),
+      telefone: telefone.slice(0, LIMITE_TELEFONE),
+      email: email.slice(0, LIMITES_CLIENTE.emailEco),
+    },
   };
 }
 
@@ -117,11 +125,12 @@ export function paraEstado(r: ResultadoReservaPublica, valores: EstadoReserva['v
     case 'indisponivel':
       return { ...base, status: 'indisponivel' };
     case 'invalido': {
-      const { nome, telefone, mensagensReserva } = r.erros;
+      const { nome, telefone, email, mensagensReserva } = r.erros;
       const geral = r.erros.itens ?? r.erros.chave ?? null;
       const campos = {
         ...(nome && { nome }),
         ...(telefone && { telefone }),
+        ...(email && { email }),
         ...(mensagensReserva && { mensagensReserva }),
       };
       return { ...base, erros: campos, mensagem: geral ?? (Object.keys(campos).length === 0 ? MENSAGENS_RESERVA_PUBLICA.generico : null) };

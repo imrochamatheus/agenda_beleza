@@ -11,10 +11,11 @@ import { FormularioCliente } from './FormularioCliente';
 // D-022 T-4 (CA-18): erro por campo ligado por aria-describedby, resumo focado e com links, valores
 // preservados, sucesso focado, link da cliente que já usa o telefone.
 
-const VALORES = { nome: 'Maria', telefone: '(11) 98765-4321' };
+const VALORES = { nome: 'Maria', telefone: '(11) 98765-4321', email: 'maria@x.com' };
 const semAcao = async (e: EstadoFormularioCliente) => e;
 const nome = () => document.getElementById('cliente-nome') as HTMLInputElement;
 const telefone = () => document.getElementById('cliente-telefone') as HTMLInputElement;
+const email = () => document.getElementById('cliente-email') as HTMLInputElement;
 const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
 describe('FormularioCliente: estrutura', () => {
@@ -28,6 +29,41 @@ describe('FormularioCliente: estrutura', () => {
     expect((screen.getByRole('button', { name: 'Salvar alterações' }) as HTMLButtonElement).form!.noValidate).toBe(true);
     expect(t.getAttribute('aria-describedby')).toContain('cliente-telefone');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('FormularioCliente: e-mail opcional (D-057)', () => {
+  it('campo rotulado, tipo email, sem autocomplete, até 254 caracteres, com o valor guardado', () => {
+    render(<FormularioCliente acao={semAcao} id="x" valoresIniciais={VALORES} />);
+    const e = screen.getByRole('textbox', { name: 'E-mail (opcional)' }) as HTMLInputElement;
+    expect([e.name, e.type, e.autocomplete, e.maxLength, e.required, e.value]).toEqual(['email', 'email', 'off', 254, false, 'maria@x.com']);
+  });
+
+  it('inválido: entra no resumo com link para o campo e preserva o que foi digitado', async () => {
+    const acao = async (_e: EstadoFormularioCliente, fd: FormData): Promise<EstadoFormularioCliente> => ({
+      ...estadoInicial(lerFormularioCliente(fd).valores),
+      erros: { email: MENSAGENS_CLIENTE.email },
+    });
+    render(<FormularioCliente acao={acao} id="x" valoresIniciais={VALORES} />);
+    fireEvent.change(email(), { target: { value: 'maria@' } });
+    enviar();
+    const resumo = await screen.findByRole('alert');
+    expect(within(resumo).getByRole('link').getAttribute('href')).toBe('#cliente-email');
+    expect(within(resumo).getByRole('link').textContent).toBe(`E-mail (opcional): ${MENSAGENS_CLIENTE.email}`);
+    expect(email().getAttribute('aria-invalid')).toBe('true');
+    expect(email().value).toBe('maria@');
+  });
+
+  it('estado sem e-mail (POST de um formulário antigo) mostra o guardado, não vazio; apagado com sucesso fica vazio', async () => {
+    const antigo = render(<FormularioCliente acao={async () => ({ ...estadoInicial({ nome: 'A', telefone: '1' }), erros: { nome: 'n' } })} id="x" valoresIniciais={VALORES} />);
+    enviar();
+    await screen.findByRole('alert');
+    expect(email().value).toBe('maria@x.com');
+    antigo.unmount();
+    render(<FormularioCliente acao={async () => ({ ...estadoInicial({ ...VALORES, email: '' }), sucesso: MENSAGENS_CLIENTE.salva })} id="x" valoresIniciais={VALORES} />);
+    enviar();
+    await screen.findByRole('status');
+    await waitFor(() => expect(email().value).toBe(''));
   });
 });
 

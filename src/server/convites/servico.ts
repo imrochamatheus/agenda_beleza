@@ -8,7 +8,7 @@ import {
 import type { DepsConvite } from '@/server/auth/convite';
 import { inicioDaJanela } from '@/server/auth/login';
 import { exigirPermissao } from '@/server/auth/permissoes';
-import { normalizarEmailOpcional } from '@/server/profissionais/validacao';
+import { normalizarEmailOpcional } from '@/lib/email';
 import { repos } from '@/server/repos';
 import { emTransacao } from '@/server/repos/transacao';
 import type { TenantContext } from '@/server/tenant/context';

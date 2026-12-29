@@ -36,6 +36,7 @@ const valido = (sobre: Partial<EntradaReservaEquipe> = {}): EntradaReservaEquipe
   ],
   nome: 'Maria Souza',
   telefone: '(11) 91234-5678',
+  email: '',
   aceites: {},
   confirmarEncaixe: undefined,
   chaveRequisicao: null,

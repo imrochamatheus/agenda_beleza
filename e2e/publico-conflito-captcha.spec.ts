@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { comBanco, contarReservas, ocuparHorario, reservasDoTelefone, telefoneUnico } from './suporte/fixtures';
 import { semRolagemHorizontal } from './suporte/vitrine';
 import {
-  abrirSalao, confirmar, continuar, diaFuturo, escolherDia, escolherHorarioDe, escolherServicos, instanteDoValor,
+  abrirSalao, campoEmail, confirmar, continuar, diaFuturo, escolherDia, escolherHorarioDe, escolherServicos, instanteDoValor,
   noPassoDoServico, paradasDoRoteiro, preencherDados, radioDoHorario, seletorDeCaptcha, verificarTela,
 } from './suporte/publico';
 
@@ -47,13 +47,13 @@ async function ateOsDados(page: Page, slug: string, dia: string, comManicure: bo
 
 /**
  * CA-10: outra cliente fica com o horário da Hidratação. A resposta (sem redirecionar, URL igual, também sem JS) diz
- * qual item caiu, mostra horários atualizados só para ele, mantém os outros e preserva nome, telefone e aceite;
+ * qual item caiu, mostra horários atualizados só para ele, mantém os outros e preserva nome, telefone, e-mail e aceite;
  * nada é gravado (nem cliente). Reescolher outro horário confirma a reserva com os 3 itens.
  */
 async function conflitoDeHorario(page: Page, slug: string, dia: string, comJs: boolean) {
   const telefone = telefoneUnico();
   const { hidratacao } = await ateOsDados(page, slug, dia, true);
-  await preencherDados(page, { nome: 'Cliente Atrasada', telefone: telefone.digitado });
+  await preencherDados(page, { nome: 'Cliente Atrasada', telefone: telefone.digitado, email: 'Atraso@Exemplo.example' });
   const urlAntes = page.url();
 
   const antes = await contarReservas(slug);
@@ -66,9 +66,10 @@ async function conflitoDeHorario(page: Page, slug: string, dia: string, comJs: b
   await expect(page.getByRole('heading', { level: 2, name: 'Escolha outro horário para Hidratação' })).toBeVisible();
   await expect(page.getByText(/O horário das 10:00 de Hidratação com Cris acabou de ser reservado\./)).toBeVisible();
   expect(page.url()).toBe(urlAntes);
-  expect(page.url()).not.toMatch(/Atrasada|nome=|telefone=/);
+  expect(page.url()).not.toMatch(/Atras|nome=|telefone=|email=|@|%40/i);
   await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Cliente Atrasada');
   await expect(page.getByRole('textbox', { name: /Telefone/ })).toHaveValue(telefone.digitado);
+  await expect(campoEmail(page)).toHaveValue('Atraso@Exemplo.example');
   await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
   // Os outros itens continuam no roteiro; só a Hidratação está aberta, com as grades atualizadas.
   const roteiro = await paradasDoRoteiro(page);

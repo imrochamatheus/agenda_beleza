@@ -100,10 +100,22 @@ test.describe('CA-12: reserva completa só com o teclado (375×812)', () => {
     await tabAte(page, page.getByRole('button', { name: 'Confirmar reserva' }));
     await page.keyboard.press('Enter');
     await expect(page.getByText('Informe', { exact: false }).first()).toBeVisible();
+    // D-057 CA-7: erro do e-mail ligado ao campo por aria-describedby; Tab segue Nome → Telefone → E-mail.
+    const email = page.getByRole('textbox', { name: /^E-mail/ });
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    await expect(email).toHaveAccessibleDescription(/Informe o e-mail/);
+    await expect(email).toHaveAttribute('type', 'email');
+    await expect(email).toHaveAttribute('autocomplete', 'email');
     await verificar(page, 'passo dados com erros');
+    await page.getByRole('textbox', { name: /Nome/ }).focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('textbox', { name: /Telefone/ })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(email).toBeFocused();
 
     await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
     await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
+    await email.fill('maria@exemplo.example');
     const aceite = page.getByRole('checkbox', { name: /mensagens da minha reserva/ });
     await tabAte(page, aceite);
     await page.keyboard.press('Space');
@@ -138,6 +150,7 @@ test.describe('CA-12: reserva completa só com o teclado (375×812)', () => {
     await expect(page.getByRole('status')).toContainText('O horário das 10:00 de Hidratação com Bia acabou de ser reservado.');
     await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria Souza');
     await expect(page.getByRole('textbox', { name: /Telefone/ })).not.toHaveValue('');
+    await expect(page.getByRole('textbox', { name: /^E-mail/ })).not.toHaveValue('');
     await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();
     // Os itens mantidos ficam no roteiro, sem "Alterar".
     await expect(page.getByRole('link', { name: /^Alterar / })).toHaveCount(0);

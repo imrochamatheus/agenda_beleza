@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { esquemaEmail } from '@/lib/email';
 import { decrementarJanela, incrementarJanela } from '@/server/repos/rate-limit';
 import { buscarUsuarioParaLogin } from '@/server/repos/usuario';
 
@@ -50,7 +51,6 @@ export type DepsLogin = {
 
 type ResultadoLog = 'ok' | 'credenciais' | 'nao_confirmado' | 'desativado' | 'limite';
 
-const esquemaEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
 // A senha não é aparada nem normalizada (RN-6). O teto evita custo abusivo do argon2.
 const esquemaSenha = z.string().min(1).max(1024);
 

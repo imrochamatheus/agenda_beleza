@@ -120,7 +120,7 @@ export async function contarMensagens(c: pg.Client): Promise<number> {
 
 /** Anonimiza a cliente (nome e telefone nulos), como a E4.x fará. */
 export async function anonimizarCliente(c: pg.Client, clienteId: string): Promise<void> {
-  await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
+  await c.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
 }
 
 /**

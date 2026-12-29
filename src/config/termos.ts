@@ -4,10 +4,10 @@
  * e nova entrada em `HASHES_POR_VERSAO` (src/config/termos.test.ts). Nenhum outro arquivo deve
  * repetir a versão como literal.
  */
-export const VERSAO_TERMOS = '2026-12-29-provisorio';
+export const VERSAO_TERMOS = '2026-12-30-provisorio';
 
 /** Data de calendário (AAAA-MM-DD), sem fuso. Exibida por `formatarDataCivil` (src/lib/format.ts). */
-export const VIGENCIA_TERMOS = '2026-12-29';
+export const VIGENCIA_TERMOS = '2026-12-30';
 
 export const FINALIDADES = ['mensagens_reserva', 'convite_avaliacao', 'publicacao_avaliacao'] as const;
 export type Finalidade = (typeof FINALIDADES)[number];

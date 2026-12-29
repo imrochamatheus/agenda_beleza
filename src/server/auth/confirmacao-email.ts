@@ -1,8 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { z } from 'zod';
-
 import { ROTAS } from '@/config/navegacao';
+import { esquemaEmail } from '@/lib/email';
 import { siteConfig } from '@/lib/site';
 import { validarEnv } from '@/server/env';
 import type { MensagemEmail, PortaEmail } from '@/server/integrations/email/port';
@@ -45,9 +44,6 @@ export const MENSAGENS_CONFIRMACAO = Object.freeze({
   reenvioLimite: 'Muitas solicitações. Aguarde alguns minutos e tente de novo.',
   emailInvalido: 'Informe um e-mail válido.',
 });
-
-/** Mesmo esquema de e-mail do login e do cadastro (RN-7). */
-export const esquemaEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 /** Token novo, seu hash (o que vai para o banco) e expira_em = agora + 24 h. */
 export function novoTokenDeConfirmacao(

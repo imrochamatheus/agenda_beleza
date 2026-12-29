@@ -1,3 +1,4 @@
+import { normalizarEmailOpcional } from '@/lib/email';
 import { formatarDataHora } from '@/lib/format';
 import { exigirPermissao } from '@/server/auth/permissoes';
 import { repos } from '@/server/repos';
@@ -14,7 +15,7 @@ import type {
   ResultadoReativar,
   ResultadoSalvar,
 } from './tipos';
-import { normalizarEmailOpcional, validarDadosProfissional } from './validacao';
+import { validarDadosProfissional } from './validacao';
 
 // Serviço de domínio da gestão de profissionais (D-013 §3.5; RN-1..RN-10, RN-12). Sem next/*: as
 // ações (profissionais.acao.ts) e as páginas o chamam. Toda função confere a matriz de permissões

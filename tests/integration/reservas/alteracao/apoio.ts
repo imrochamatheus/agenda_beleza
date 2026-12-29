@@ -66,7 +66,7 @@ export async function criarComItens(
     c.ctxEquipe,
     {
       itens: itens.map((i) => ({ servicoId: i.servicoId ?? c.A, profissionalId: i.profissionalId ?? c.ana, inicio: sp(i.data ?? DIA, i.hora) })),
-      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo() },
+      cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' },
       aceites: { mensagensReserva: o.mensagens ?? true, conviteAvaliacao: o.convite ?? false },
       modo: 'encaixe',
       agora: AGORA,

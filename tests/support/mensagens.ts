@@ -197,7 +197,7 @@ export async function mudarReserva(
 export async function anonimizarCliente(clienteId: string): Promise<void> {
   await obterPrisma().cliente.update({
     where: { id: clienteId },
-    data: { nome: null, telefoneE164: null, anonimizadaEm: new Date() },
+    data: { nome: null, telefoneE164: null, email: null, anonimizadaEm: new Date() },
   });
 }
 

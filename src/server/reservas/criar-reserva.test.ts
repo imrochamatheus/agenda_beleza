@@ -34,7 +34,7 @@ const sistema = contextoDeSistema(SALAO, 'teste');
 function entrada(sobre: Partial<EntradaCriarReserva> = {}): EntradaCriarReserva {
   return {
     itens: [{ servicoId: S1, profissionalId: PROF, inicio: new Date('2026-12-01T13:00:00.000Z') }],
-    cliente: { nome: 'Ana Souza', telefone: '(11) 91234-5678' },
+    cliente: { nome: 'Ana Souza', telefone: '(11) 91234-5678', email: 'ana@x.com' },
     aceites: { mensagensReserva: true },
     agora: new Date('2026-11-21T12:00:00.000Z'),
     ...sobre,

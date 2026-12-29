@@ -14,6 +14,7 @@ const entrada = (sobre: Partial<EntradaReservaEquipe> = {}): EntradaReservaEquip
   itens: [linha(ESCOVA.id, ANA_DEMO.id, '09:00'), linha(HIDRATACAO.id, BIA_DEMO.id, '10:00'), linha(MANICURE.id, CARLA_DEMO.id, '15:00')],
   nome: 'Maria Souza',
   telefone: '(11) 91234-5678',
+  email: '',
   aceites: { mensagensReserva: 'on' },
   confirmarEncaixe: undefined,
   chaveRequisicao: null,
@@ -61,7 +62,7 @@ describe('demonstrarReservaManual', () => {
       'servico_indisponivel',
     );
     expect(demonstrarReservaManual(entrada({ itens: [linha(ESCOVA.id, 'x', '09:00')] }), AGORA)).toEqual({ resultado: 'profissional_indisponivel', itens: [0] });
-    const r = demonstrarReservaManual(entrada({ data: 'x', nome: '', telefone: '1', itens: [linha('', '', '')] }), AGORA);
-    expect(r.resultado === 'invalido' && Object.keys(r.erros).sort()).toEqual(['data', 'nome', 'porItem', 'telefone']);
+    const r = demonstrarReservaManual(entrada({ data: 'x', nome: '', telefone: '1', email: 'x', itens: [linha('', '', '')] }), AGORA);
+    expect(r.resultado === 'invalido' && Object.keys(r.erros).sort()).toEqual(['data', 'email', 'nome', 'porItem', 'telefone']);
   });
 });

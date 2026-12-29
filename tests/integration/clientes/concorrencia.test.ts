@@ -72,6 +72,21 @@ describe('CA-6: upserts paralelos do mesmo número', () => {
     TIMEOUT,
   );
 
+  it(
+    'D-057 CA-11: 10 em paralelo ×10, parte com e-mail e parte sem: uma cliente e o e-mail final é um dos informados, nunca nulo',
+    async () => {
+      for (let i = 0; i < VEZES; i += 1) {
+        const tel = telefone();
+        const emails = Array.from({ length: 10 }, (_, k) => (k % 2 === 0 ? `c${k}@x.com` : k % 3 === 0 ? '' : undefined));
+        await Promise.all(emails.map((email, k) => upsertCliente(ctxDoGestor(a), { telefone: tel, nome: `Nome ${k}`, email }))).then((rs) => rs.map(ok));
+        const { rows } = await c.query<{ email: string | null }>('SELECT email FROM cliente WHERE salao_id = $1 AND telefone_e164 = $2', [a.salaoId, tel]);
+        expect(rows).toHaveLength(1);
+        expect(emails.filter(Boolean)).toContain(rows[0].email);
+      }
+    },
+    TIMEOUT,
+  );
+
   it('o mesmo número em salões diferentes ×10: duas clientes, uma por salão', async () => {
     for (let i = 0; i < VEZES; i += 1) {
       const tel = telefone();

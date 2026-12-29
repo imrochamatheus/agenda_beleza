@@ -50,6 +50,17 @@ describe('demonstrarEdicaoAcao', () => {
   });
 });
 
+describe('demonstrarEdicaoAcao: e-mail (D-057)', () => {
+  const enviar = (sobre: Record<string, string>) => demonstrarEdicaoAcao(base, fd({ nome: 'Maria Souza', telefone: '11987654321', ...sobre }));
+  it('trocar ou apagar conta como alteração; ausente do POST mantém; inválido é erro do campo', async () => {
+    ligar();
+    expect(await enviar({ email: ' Nova@X.com ' })).toMatchObject({ sucesso: MENSAGENS_CLIENTE.salva, valores: { email: 'nova@x.com' } });
+    expect(await enviar({ email: '' })).toMatchObject({ sucesso: MENSAGENS_CLIENTE.salva, valores: { email: '' } });
+    expect(await enviar({})).toMatchObject({ sucesso: MENSAGENS_CLIENTE.semAlteracao, valores: { email: 'maria.souza@exemplo.example' } });
+    expect(await enviar({ email: 'x' })).toMatchObject({ sucesso: null, erros: { email: MENSAGENS_CLIENTE.email }, valores: { email: 'x' } });
+  });
+});
+
 describe('demonstrarExclusaoAcao', () => {
   it('ligada: redireciona (PRG) para a vista da cliente removida, sem gravar nada', async () => {
     ligar();

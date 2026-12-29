@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { ROTAS } from '@/config/navegacao';
+import { esquemaEmail } from '@/lib/email';
 import { siteConfig } from '@/lib/site';
 import { validarEnv } from '@/server/env';
 import type { MensagemEmail, PortaEmail } from '@/server/integrations/email/port';
@@ -15,7 +16,7 @@ import {
 import type { PerfilElegibilidade, ResultadoRedefinicaoRepo, TokenRecuperacao } from '@/server/repos/token-recuperacao';
 import { hashDoToken } from '@/server/tenant/sessao';
 
-import { FORMATO_TOKEN, enviarEmailDeConfirmacao, esquemaEmail } from './confirmacao-email';
+import { FORMATO_TOKEN, enviarEmailDeConfirmacao } from './confirmacao-email';
 import { chaveDeLogin, inicioDaJanela } from './login';
 import { gerarHashSenha } from './senha';
 import { gerarToken } from './sessao';

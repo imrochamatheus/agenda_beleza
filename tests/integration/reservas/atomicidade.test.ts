@@ -90,7 +90,7 @@ describe('CA-6: o nome da cliente existente só muda se a transação for confir
       await ocupar(cen, { inicio: sp(DIA, '10:00'), fim: sp(DIA, '10:30') });
     };
     const enfileirar = vi.fn();
-    const r = await criarReserva(cen.ctxSistema, entradaReserva(cen, { cliente: { nome: 'Ana Souza', telefone } }), { aposRevalidar, enfileirar });
+    const r = await criarReserva(cen.ctxSistema, entradaReserva(cen, { cliente: { nome: 'Ana Souza', telefone, email: 'cliente.teste@exemplo.example' } }), { aposRevalidar, enfileirar });
     expect(r).toEqual({ resultado: 'horario_indisponivel', causa: '23P01', itens: [] });
     const depois = await db().cliente.findUniqueOrThrow({ where: { id: ana.id } });
     expect(depois.nome).toBe('Ana');

@@ -6,7 +6,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { ROTAS } from '@/config/navegacao';
-import { MENSAGENS_CLIENTE } from '@/server/clientes/tipos';
+import { LIMITES_CLIENTE, MENSAGENS_CLIENTE } from '@/server/clientes/tipos';
 import type { CampoCliente } from '@/server/clientes/tipos';
 
 import estilos from './Clientes.module.css';
@@ -27,17 +27,18 @@ export type FormularioClienteProps = {
 
 const ID_RESUMO = 'cliente-resumo-erros';
 const ID_SUCESSO = 'cliente-sucesso';
-const ORDEM: readonly CampoCliente[] = ['nome', 'telefone'];
-const ROTULOS: Record<CampoCliente, string> = { nome: 'Nome', telefone: 'Telefone' };
+const ORDEM: readonly CampoCliente[] = ['nome', 'telefone', 'email'];
+const ROTULOS: Record<CampoCliente, string> = { nome: 'Nome', telefone: 'Telefone', email: 'E-mail (opcional)' };
 
 /**
- * Edição de nome e telefone (D-022 RN-10..RN-13, RN-19, CA-18). O resultado volta no estado (sem PRG):
+ * Edição de nome, telefone e e-mail opcional (D-022 RN-10..RN-13, RN-19, CA-18). O resultado volta no estado (sem PRG):
  * funciona sem JavaScript, preserva os valores digitados, e o resumo de erros (ou o sucesso) recebe o foco.
  */
 export function FormularioCliente({ acao, id, valoresIniciais, hrefExistente }: FormularioClienteProps) {
   const [estado, enviar, pendente] = useActionState(acao, estadoInicial(valoresIniciais));
   const resumo = useRef<HTMLDivElement>(null);
   const sucesso = useRef<HTMLDivElement>(null);
+  const email = estado.valores.email ?? valoresIniciais.email ?? '';
   const campos = ORDEM.filter((c) => estado.erros[c]);
 
   useEffect(() => {
@@ -95,6 +96,17 @@ export function FormularioCliente({ acao, id, valoresIniciais, hrefExistente }: 
         defaultValue={estado.valores.telefone}
         erro={estado.erros.telefone}
         key={`telefone-${estado.valores.telefone}-${estado.sucesso ?? ''}`}
+      />
+      <Field
+        id={idDoCampo('email')}
+        name="email"
+        tipo="email"
+        rotulo={ROTULOS.email}
+        autoComplete="off"
+        maxLength={LIMITES_CLIENTE.emailMax}
+        defaultValue={email}
+        erro={estado.erros.email}
+        key={`email-${email}-${estado.sucesso ?? ''}`}
       />
       <div className={estilos.acoes}>
         <Button type="submit" ocupado={pendente} rotuloOcupado="Salvando…">

@@ -36,7 +36,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'reservas',
         titulo: 'Reservas',
         paragrafos: [
-          'Você reserva um ou mais serviços em um horário disponível, informando seu nome e seu número de WhatsApp. Não é preciso criar conta.',
+          'Você reserva um ou mais serviços em um horário disponível, informando seu nome, seu número de WhatsApp e seu e-mail. Não é preciso criar conta.',
           'A reserva fica confirmada quando a tela de confirmação é exibida. O salão pode remarcar ou cancelar a reserva e você será avisada pelo WhatsApp.',
           'Os valores mostrados são os do momento da reserva e o pagamento é combinado diretamente com o salão, no atendimento.',
         ],
@@ -74,7 +74,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         id: 'dados-coletados',
         titulo: 'Quais dados coletamos',
         paragrafos: [
-          'Para a reserva, coletamos seu nome e seu número de WhatsApp. Guardamos também as reservas feitas, os serviços escolhidos e o registro do que você aceitou (finalidade, data, versão do texto e origem).',
+          'Para a reserva, coletamos seu nome, seu número de WhatsApp e seu e-mail. Guardamos também as reservas feitas, os serviços escolhidos e o registro do que você aceitou (finalidade, data, versão do texto e origem).',
           'Não pedimos nem guardamos dados de cartão. Não há conta de cliente.',
         ],
       },
@@ -83,6 +83,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Para que usamos os dados',
         paragrafos: [
           'Usamos seus dados para registrar e administrar sua reserva e para enviar por WhatsApp as mensagens de confirmação, remarcação e cancelamento.',
+          'O e-mail fica no seu cadastro do salão escolhido e serve para o salão entrar em contato com você.',
           `O salão escolhido decide a finalidade do atendimento e acessa os dados das reservas dele. O ${siteConfig.name} opera o sistema que guarda essas informações. Seus dados não são compartilhados com outros salões.`,
         ],
       },
@@ -101,7 +102,7 @@ export const DOCUMENTOS: { readonly termos: Documento; readonly privacidade: Doc
         titulo: 'Seus direitos e como pedir a anonimização ou a remoção',
         paragrafos: [
           `Você pode pedir acesso, correção, anonimização ou remoção dos seus dados. Peça pelo contato informado na página do salão ou pelo canal de contato do ${siteConfig.name}.`,
-          'A anonimização apaga seu nome e seu telefone e mantém o histórico das reservas sem identificar você. Você também pode pedir para deixar de receber o convite de avaliação.',
+          'A anonimização apaga seu nome, seu telefone e seu e-mail e mantém o histórico das reservas sem identificar você. Você também pode pedir para deixar de receber o convite de avaliação.',
         ],
       },
       {

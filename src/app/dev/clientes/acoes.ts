@@ -20,16 +20,19 @@ import { CLIENTE_DETALHE_DEMONSTRACAO, CLIENTE_EXISTENTE_DEMONSTRACAO, TELEFONE_
 export async function demonstrarEdicaoAcao(anterior: EstadoFormularioCliente, fd: FormData): Promise<EstadoFormularioCliente> {
   if (!vitrineHabilitada(process.env)) return anterior;
   const { entrada, valores } = lerFormularioCliente(fd);
-  const v = validarEntradaCliente(entrada);
+  const v = validarEntradaCliente(entrada, 'opcional');
   if (!v.ok) {
     return { ...estadoInicial(valores), erros: v.erros };
   }
   if (v.telefoneE164 === TELEFONE_EM_USO_DEMONSTRACAO) {
     return { ...estadoInicial(valores), erros: { telefone: MENSAGENS_CLIENTE.telefoneEmUso }, existente: CLIENTE_EXISTENTE_DEMONSTRACAO };
   }
-  const semAlteracao = v.nome === CLIENTE_DETALHE_DEMONSTRACAO.nome && v.telefoneE164 === CLIENTE_DETALHE_DEMONSTRACAO.telefone;
+  const atual = CLIENTE_DETALHE_DEMONSTRACAO;
+  // Campo ausente do POST mantém o e-mail, como no serviço real.
+  const email = entrada.email === undefined ? atual.email : v.email;
+  const semAlteracao = v.nome === atual.nome && v.telefoneE164 === atual.telefone && email === atual.email;
   return {
-    ...estadoInicial({ nome: v.nome, telefone: formatarTelefone(v.telefoneE164) }),
+    ...estadoInicial({ nome: v.nome, telefone: formatarTelefone(v.telefoneE164), email: email ?? '' }),
     sucesso: semAlteracao ? MENSAGENS_CLIENTE.semAlteracao : MENSAGENS_CLIENTE.salva,
   };
 }

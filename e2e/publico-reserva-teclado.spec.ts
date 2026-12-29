@@ -73,7 +73,7 @@ test('CA-12: o exemplo de 3 serviços em 3 profissionais, manhã e tarde, só co
   await expect(page.getByRole('navigation', { name: 'Filtrar por profissional' })).toHaveCount(0);
   await escolherPeloTeclado(page, 'Duda', '15:00', false);
 
-  // 4. Dados: a ordem de Tab é "Alterar" (por horário) → "Alterar serviços" → Nome → Telefone → consentimentos →
+  // 4. Dados: a ordem de Tab é "Alterar" (por horário) → "Alterar serviços" → Nome → Telefone → E-mail → consentimentos →
   // verificação → "Confirmar reserva" (critério 14). Digita e marca nas paradas, sem clicar.
   await expect(page.getByRole('heading', { level: 2, name: 'Seus dados' })).toBeVisible();
   await verificarTela(page, 'passo dados');
@@ -85,6 +85,7 @@ test('CA-12: o exemplo de 3 serviços em 3 profissionais, manhã e tarde, só co
     ordem.push(atual);
     if (atual === 'text:nome') await page.keyboard.type('Teclado Teste');
     if (atual === 'tel:telefone') await page.keyboard.type(telefone.digitado);
+    if (atual === 'email:email') await page.keyboard.type('teclado@exemplo.example');
     if (atual === 'checkbox:consentimento_mensagens') await page.keyboard.press('Space');
   }
   const esperada = [
@@ -94,11 +95,12 @@ test('CA-12: o exemplo de 3 serviços em 3 profissionais, manhã e tarde, só co
     'link:Alterar serviços',
     'text:nome',
     'tel:telefone',
+    'email:email',
   ];
   expect(ordem.slice(0, esperada.length)).toEqual(esperada);
   const caixas = ordem.filter((o) => o.startsWith('checkbox:'));
   expect(caixas).toEqual(['checkbox:consentimento_mensagens', 'checkbox:consentimento_convite']);
-  expect(ordem.indexOf(caixas[0]!)).toBeGreaterThan(ordem.indexOf('tel:telefone'));
+  expect(ordem.indexOf(caixas[0]!)).toBeGreaterThan(ordem.indexOf('email:email'));
   expect(ordem.findIndex((o) => o.startsWith('select:'))).toBeGreaterThan(ordem.indexOf(caixas.at(-1)!));
   expect(ordem.at(-1)).toBe('button:Confirmar reserva');
   await expect(page.getByRole('checkbox', { name: /mensagens da minha reserva/ })).toBeChecked();

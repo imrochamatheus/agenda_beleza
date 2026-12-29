@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { MENSAGENS_PROFISSIONAL } from './tipos';
-import { LIMITES_PROFISSIONAL, normalizarEmailOpcional, validarDadosProfissional } from './validacao';
+import { normalizarEmailOpcional } from '@/lib/email';
+
+import { LIMITES_PROFISSIONAL, validarDadosProfissional } from './validacao';
 
 // D-013 CA-12 (RN-9): validação pura dos dados do profissional.
 

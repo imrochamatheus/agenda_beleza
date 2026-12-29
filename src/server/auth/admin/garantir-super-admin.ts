@@ -1,5 +1,4 @@
-import { z } from 'zod';
-
+import { esquemaEmail } from '@/lib/email';
 import { inserirSuperAdmin, papelDoEmail } from '@/server/repos/admin';
 
 import { gerarHashSenha } from '../senha';
@@ -28,8 +27,6 @@ export class ErroContaNaoAdmin extends Error {
     this.name = 'ErroContaNaoAdmin';
   }
 }
-
-const esquemaEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 export type DepsGarantir = {
   agora?: Date;
