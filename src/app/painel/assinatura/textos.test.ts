@@ -10,13 +10,13 @@ const DATA = new Date('2027-06-21T02:30:00Z'); // 20/06 23:30 em São Paulo, 21/
 const SP = 'America/Sao_Paulo';
 
 describe('textosDoEstado', () => {
-  it('o valor vem do plano: R$ 79,00/mês (espaço sem quebra) e 30 dias de teste', () => {
-    expect(precoPorMes()).toBe('R$ 79,00/mês');
+  it('o valor vem do plano: R$ 39,99/mês (espaço sem quebra) e 30 dias de teste', () => {
+    expect(precoPorMes()).toBe('R$ 39,99/mês');
     const t = textosDoEstado('sem_assinatura', {}, SP);
     expect(t).toEqual({
       frase: 'Você ainda não assinou.',
-      apoio: 'Teste por 30 dias e depois R$ 79,00/mês.',
-      linhas: [{ rotulo: 'Plano', valor: 'R$ 79,00/mês', destaque: false }],
+      apoio: 'Teste por 30 dias e depois R$ 39,99/mês.',
+      linhas: [{ rotulo: 'Plano', valor: 'R$ 39,99/mês', destaque: false }],
     });
   });
 

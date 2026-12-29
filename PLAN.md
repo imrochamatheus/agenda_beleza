@@ -72,7 +72,7 @@ Incluir páginas de Termos de Uso e Política de Privacidade (texto provisório)
 
 ### Assinatura
 
-Cobrar **R$ 79 mensais por salão**, sem limite de profissionais, com **30 dias grátis**. O gestor informa o meio de pagamento ao iniciar o teste. Integrar a [API de Assinaturas do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/overview), que documenta cobranças recorrentes e período gratuito em [planos de assinatura](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-management).
+Cobrar **R$ 39,99 mensais por salão** (promoção de inauguração: R$ 19,99 por mês durante 12 meses para quem assinar até 28/02/2027), sem limite de profissionais, com **30 dias grátis**. O gestor informa o meio de pagamento ao iniciar o teste. Integrar a [API de Assinaturas do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/overview), que documenta cobranças recorrentes e período gratuito em [planos de assinatura](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-management).
 
 O cadastro pode criar uma conta provisória, mas o teste só começa quando a autorização da assinatura for confirmada pelo Mercado Pago. Nunca considerar o retorno do navegador como prova de pagamento: consultar o provedor e processar webhooks com validação de origem e idempotência (registro de cada evento recebido). Vincular cada assinatura de forma inequívoca ao salão.
 

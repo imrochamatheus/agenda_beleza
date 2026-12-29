@@ -390,61 +390,6 @@
   border-block-start: 1px solid var(--cor-inicio-suave);
 }
 
-.roteiro {
-  margin-block-start: 1.5rem;
-}
-
-.roteiro li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr);
-  gap: 2rem;
-  padding-block-end: 1.5rem;
-}
-
-.roteiro li:last-child {
-  padding-block-end: 0;
-}
-
-/* Trilho e pontos: só decoração. */
-.roteiro li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 0.8125rem;
-  bottom: -0.8125rem;
-  left: 4.5625rem;
-  border-inline-start: 2px solid var(--cor-inicio-suave);
-}
-
-.roteiro li::before {
-  content: '';
-  position: absolute;
-  top: 0.4375rem;
-  left: 4.25rem;
-  z-index: 1;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: var(--cor-inicio-principal);
-  color: var(--cor-inicio-sobre-principal);
-}
-
-.roteiro strong,
-.roteiro div span {
-  display: block;
-}
-
-.roteiro strong,
-.horaDoRoteiro {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.horaDoRoteiro {
-  white-space: nowrap;
-}
-
 .pedidos {
   display: grid;
   gap: 0.75rem;
