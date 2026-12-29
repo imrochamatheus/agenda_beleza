@@ -106,12 +106,12 @@ const SOMENTE_SHARP = [
   },
 ];
 
-// D-034: qrcode-generator só em src/server/auth/admin/qr.ts.
-const QR_ARQUIVO = ['src/server/auth/admin/qr.ts'];
+// D-034: qrcode-generator só em src/server/qr.ts.
+const QR_ARQUIVO = ['src/server/qr.ts'];
 const QR_RESTRITO = [
   {
     regex: '^qrcode-generator(/|$)',
-    message: 'D-034: gere o QR pelo módulo src/server/auth/admin/qr.ts (qrcode-generator só ali).',
+    message: 'D-034: gere o QR pelo módulo src/server/qr.ts (qrcode-generator só ali).',
   },
 ];
 

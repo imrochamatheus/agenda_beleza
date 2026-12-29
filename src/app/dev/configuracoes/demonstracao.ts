@@ -9,3 +9,7 @@ export const SLUG_ATUAL_DEMONSTRACAO = 'studio-exemplo';
 export const SLUG_ANTERIOR_DEMONSTRACAO = 'studio-antigo';
 /** Simula o slug de outro salão. */
 export const SLUG_EM_USO_DEMONSTRACAO = 'em-uso';
+/** `?slug=longo` (D-052): o maior slug permitido, 60 caracteres. */
+export const SLUG_LONGO_DEMONSTRACAO = 'espaco-de-beleza-e-bem-estar-da-ana-paula-vila-madalena-2026';
+
+export const slugDaDemonstracao = (slug: unknown): string => (slug === 'longo' ? SLUG_LONGO_DEMONSTRACAO : SLUG_ATUAL_DEMONSTRACAO);
