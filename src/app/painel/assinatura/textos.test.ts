@@ -21,13 +21,13 @@ describe('textosDoEstado', () => {
   });
 
   it.each<[SituacaoOperacional, Parameters<typeof textosDoEstado>[1], string, string | null, string[]]>([
-    ['pendente', {}, 'Assinatura pendente de autorização.', 'Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá.', []],
+    ['pendente', {}, 'Assinatura pendente de autorização.', 'Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá. Os primeiros 30 dias são grátis.', []],
     ['em_teste', { testeFimEm: DATA }, 'Período de teste até 20/06/2027', 'A primeira cobrança é nesse dia.', ['Primeira cobrança: 20/06/2027']],
     ['ativa', { periodoPagoAte: DATA }, 'Assinatura ativa.', 'Próxima cobrança em 20/06/2027.', ['Próxima cobrança: 20/06/2027']],
     ['em_carencia', { carenciaAte: DATA }, 'Pagamento não confirmado.', 'Seu acesso continua até 20/06/2027.', ['Acesso até: 20/06/2027']],
     ['suspensa', {}, 'Assinatura suspensa por falta de pagamento.', 'Painel somente leitura.', []],
     ['cancelada', { acessoAte: DATA }, 'Assinatura cancelada.', 'Você pode usar o painel até 20/06/2027.', ['Acesso até: 20/06/2027']],
-    ['encerrada', {}, 'Assinatura encerrada.', 'Painel somente leitura.', []],
+    ['encerrada', {}, 'Assinatura encerrada.', 'Painel somente leitura. Ao assinar novamente, os primeiros 30 dias são grátis.', []],
     ['manual', {}, 'Salão suspenso pela administração.', 'Entre em contato com o suporte.', []],
   ])('%s', (estado, datas, frase, apoio, extras) => {
     const t = textosDoEstado(estado, datas, SP, PLANO);

@@ -23,7 +23,7 @@ export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, 
     case 'pendente':
       return {
         frase: 'Assinatura pendente de autorização.',
-        apoio: 'Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá.',
+        apoio: `Assinatura pendente de autorização no provedor. O agendamento fica indisponível até lá. Os primeiros ${DIAS_TESTE} dias são grátis.`,
         linhas: [plano],
       };
     case 'em_teste': {
@@ -61,7 +61,11 @@ export function textosDoEstado(estado: SituacaoOperacional, datas: DatasDaTela, 
       };
     }
     case 'encerrada':
-      return { frase: 'Assinatura encerrada.', apoio: 'Painel somente leitura.', linhas: [plano] };
+      return {
+        frase: 'Assinatura encerrada.',
+        apoio: `Painel somente leitura. Ao assinar novamente, os primeiros ${DIAS_TESTE} dias são grátis.`,
+        linhas: [plano],
+      };
     default:
       return {
         frase: 'Salão suspenso pela administração.',

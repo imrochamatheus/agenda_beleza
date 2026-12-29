@@ -78,3 +78,8 @@ Typecheck e lint verdes; `test:unit` 3725/3725; integração de assinatura, inte
 
 ## Gates
 Vitest dos afetados 794/794 (45 arquivos); build e `build:node` verdes; E2E de assinatura, aviso-plano e admin-saloes 83/83 (Chromium de `/opt/pw-browsers` por configuração temporária, removida); typecheck e lint. Cobertura e E2E completos ficam para o fechamento da demanda.
+
+## Correções da rodada 1 do tester
+- DEF-1: as duas migrações `20261229*` entraram em `harness/template.test.ts`. DEF-3: `pendente` e `encerrada` informam os 30 dias grátis (`textos.ts`, com teste unitário e E2E).
+- DEF-2 (decisão do líder): RN-22 e CA-30 passam a exigir os dados na seção do plano, não nas dúvidas. README: conferir `next_payment_date` na autorização (sandbox).
+- Só os testes afetados, typecheck e lint foram executados; o E2E ajustado não foi executado nesta rodada.

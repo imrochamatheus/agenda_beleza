@@ -1012,6 +1012,7 @@ PENDENTE DE VALIDAÇÃO NO SANDBOX (não confirmado na documentação oficial; o
 - Unidade do `ts` (aceitos segundos e milissegundos) e `data.id` em minúsculas (tentadas as duas formas).
 - `notification_url` no corpo da criação e `init_point` quando se cria sem plano.
 - Semântica de `date_created`, `last_modified` e `next_payment_date`.
+- `next_payment_date` preenchida já na autorização, durante o teste grátis: sem ela, o adaptador usa a data de criação do checkout como início do teste, e um checkout autorizado cerca de um mês depois de criado teria a 12ª cobrança já no valor novo.
 
 ### WhatsApp Business Platform (`WHATSAPP_ADAPTER=real`)
 

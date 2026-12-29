@@ -65,7 +65,7 @@ Origem: [D] demanda, [DL-n] decisão do líder, [P] `PLAN.md`, [A] precisão do 
 
 - RN-20 [DL-4]: a faixa do painel mostra valor novo e V, do aviso até V, só ao gestor e só em `ativa`. Nos demais estados prevalece a faixa atual do estado.
 - RN-21 [DL-7]: o admin usa a mesma regra da RN-19. Checkout simulado mostra o valor da própria assinatura e, se houver, o prazo da promoção.
-- RN-22 [A]: a `/` é estática. As dúvidas devem dizer a oferta com a data limite por extenso ("para quem assinar até 28/02/2027"), que continua verdadeira depois dela, e nunca depender do dia do build.
+- RN-22 [A]: a `/` é estática. A seção do plano deve dizer a oferta com os dois valores e a data limite por extenso ("para quem assinar até 28/02/2027"), que continua verdadeira depois dela, e nunca depender do dia do build. As dúvidas não precisam repetir o preço (decisão do líder, DEF-2; o texto delas é da D-053, PR 115).
 - RN-23 [DL-8]: a migração preenche as linhas existentes com 7900 sem promoção; nunca recebem aviso. O alerta de valor divergente compara com o valor da linha, e uma cobrança recusada sem valor usa o valor da linha. O alerta só registra, não bloqueia.
 
 ## 5. Critérios de aceitação
@@ -106,7 +106,7 @@ Origem: [D] demanda, [DL-n] decisão do líder, [P] `PLAN.md`, [A] precisão do 
 - CA-27: Dado aviso gravado, então o gestor vê a faixa até V, e o profissional não; em `em_carencia`, aparece só a faixa da carência. (integração)
 - CA-28: Dado o admin, então a linha "Plano" mostra o valor daquela assinatura; duas assinaturas com valores diferentes mostram valores diferentes. (integração)
 - CA-29: Dado o checkout simulado promocional, então mostra R$ 19,99, 12 meses, R$ 39,99 depois e 30 dias grátis; fora da promoção, só R$ 39,99 e o teste. (integração)
-- CA-30: Dada a `/`, então continua estática, não mostra R$ 79 e a dúvida sobre preço traz os dois valores e a data limite. (componente e build)
+- CA-30: Dada a `/`, então continua estática, não mostra R$ 79 e a seção do plano traz os dois valores e a data limite; a dúvida sobre preço não precisa repeti-los. (componente e build)
 - CA-31: Dada cobrança com valor igual ao da linha, então não há alerta; diferente, há alerta e o pagamento vale normalmente; recusada sem valor, grava o da linha. (integração)
 - CA-32: Dada uma base com assinaturas anteriores, quando migrada, então têm 7900 sem promoção; o seed novo cria linhas com a oferta atual. (integração)
 - CA-33: Dadas a tela, a faixa e as vitrines `/dev/assinatura` e `/dev/aviso-plano`, então funcionam sem JavaScript, por teclado, sem rolagem horizontal a 375 px e sem violações no axe. (E2E)

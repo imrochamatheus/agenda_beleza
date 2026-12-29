@@ -79,6 +79,10 @@ for (const [busca, plano] of PLANOS) {
 test('antes de assinar, a tela informa os 30 dias grátis', async ({ page }) => {
   await abrir(page, '');
   await expect(page.getByRole('main')).toContainText('Os primeiros 30 dias são grátis. Se cancelar nesse período, nada é cobrado.');
+  await abrir(page, '?situacao=pendente');
+  await expect(page.getByRole('main')).toContainText('Os primeiros 30 dias são grátis.');
+  await abrir(page, '?situacao=encerrada');
+  await expect(page.getByRole('main')).toContainText('Ao assinar novamente, os primeiros 30 dias são grátis.');
 });
 
 test('histórico com 12 pagamentos e vazio: sem rolagem horizontal e axe, com e sem a etapa 2', async ({ page }) => {
