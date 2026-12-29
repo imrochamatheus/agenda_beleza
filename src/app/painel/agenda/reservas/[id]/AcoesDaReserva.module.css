@@ -21,14 +21,9 @@
   text-underline-offset: 0.15em;
 }
 
-.linkAcao:focus-visible,
-.linkBotao:focus-visible {
+.linkAcao:focus-visible {
   outline: var(--foco-largura) solid var(--cor-foco);
   outline-offset: var(--foco-afastamento);
-}
-
-.linkBotao {
-  text-decoration: none;
 }
 
 /* Painel aberto sob a parada (formulário de remarcar ou confirmação): ocupa a linha inteira. */

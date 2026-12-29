@@ -8,16 +8,17 @@ import { estadoSlugInicial, lerFormularioSlug } from './estado';
 import type { EstadoSlug } from './estado';
 import { FormularioSlug } from './FormularioSlug';
 
-// D-017 T-7: endereço atual e anteriores como texto (D-16), erro ligado ao campo, resumo e sucesso focados.
+// D-017 T-7: anteriores como texto (D-16), erro ligado ao campo, resumo e sucesso focados.
 
 const semAcao = async (e: EstadoSlug) => e;
 const campo = () => document.getElementById('config-slug') as HTMLInputElement;
 const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Trocar endereço' }));
 
 describe('FormularioSlug: estrutura', () => {
-  it('endereço atual e anteriores como texto (sem links); campo rotulado com ajuda', () => {
-    render(<FormularioSlug acao={semAcao} slugAtual="studio-bela" anteriores={['studio-antigo', 'outro-antigo']} />);
-    expect(screen.getByText('/studio-bela').tagName).toBe('STRONG');
+  it('anteriores como texto (sem links); campo rotulado com ajuda; botão secundário', () => {
+    render(<FormularioSlug acao={semAcao} anteriores={['studio-antigo', 'outro-antigo']} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Trocar endereço' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Trocar endereço' }).className).toContain('secundaria');
     expect(document.querySelectorAll('a')).toHaveLength(0);
     const lista = screen.getByRole('region', { name: 'Endereços anteriores' });
     expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['/studio-antigo', '/outro-antigo']);
@@ -29,7 +30,7 @@ describe('FormularioSlug: estrutura', () => {
   });
 
   it('sem anteriores → texto "Nenhum endereço anterior."', () => {
-    render(<FormularioSlug acao={semAcao} slugAtual="x" anteriores={[]} />);
+    render(<FormularioSlug acao={semAcao} anteriores={[]} />);
     const lista = screen.getByRole('region', { name: 'Endereços anteriores' });
     expect(within(lista).queryByRole('list')).toBeNull();
     expect(within(lista).getByText(M.semAnteriores)).toBeTruthy();
@@ -43,7 +44,7 @@ describe('FormularioSlug: envio', () => {
       valor: lerFormularioSlug(fd).valor,
       erros: { slug: M.slugReservado },
     }));
-    render(<FormularioSlug acao={acao} slugAtual="studio-bela" anteriores={[]} />);
+    render(<FormularioSlug acao={acao} anteriores={[]} />);
     fireEvent.change(campo(), { target: { value: 'painel' } });
     enviar();
     const resumo = await screen.findByRole('alert');
@@ -62,7 +63,7 @@ describe('FormularioSlug: envio', () => {
       chamada += 1;
       return chamada === 1 ? { ...estadoSlugInicial(), sucesso: M.slugTrocado } : { ...estadoSlugInicial(), mensagem: M.acessoNegado, valor: 'abc' };
     };
-    render(<FormularioSlug acao={acao} slugAtual="studio-bela" anteriores={[]} />);
+    render(<FormularioSlug acao={acao} anteriores={[]} />);
     fireEvent.change(campo(), { target: { value: 'bela-studio' } });
     enviar();
     expect((await screen.findByRole('status')).textContent).toContain(M.slugTrocado);

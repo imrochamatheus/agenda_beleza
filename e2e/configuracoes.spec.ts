@@ -114,7 +114,7 @@ test.describe('CA-19: configurações só com o teclado (viewport 375×812)', ()
 
   test('slug reservado → erro focado e ligado ao campo; bela-studio → sucesso focado e campo vazio', async ({ page }) => {
     await abrir(page);
-    await expect(page.getByText('/studio-exemplo', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: /\/studio-exemplo$/ })).toBeVisible();
     await tabAte(page, (f) => f.id === 'config-slug');
     await digitar(page, 'painel');
     await page.keyboard.press('Enter');
@@ -165,5 +165,102 @@ test.describe('CA-19: axe 4.14.0 sem violações e sem rolagem horizontal', () =
     await expect(page.locator('#config-slug-sucesso')).toContainText('Este já é o endereço público do salão.');
     await analisarComAxe(page, '/dev/configuracoes (sucesso)');
     await semRolagemHorizontal(page, '/dev/configuracoes (sucesso)');
+  });
+});
+
+// D-052: link e QR code de divulgação (CA-21, CA-23, CA-26; web-design V-8 a V-16).
+test.describe('Endereço público: divulgação', () => {
+  const link = (page: Page) => page.locator('#config-link');
+  const copiar = (page: Page) => page.getByRole('button', { name: 'Copiar link' });
+
+  test('copiar põe o texto exato na área de transferência e anuncia, com o foco no botão, também no 2º clique', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await abrir(page);
+    const url = (await link(page).textContent())!;
+    expect(url).toBe(await link(page).getAttribute('href'));
+    expect(new URL(url).pathname).toBe('/studio-exemplo');
+    const anuncio = page.locator('#config-link + div').getByRole('status');
+    await expect(anuncio).toBeEmpty();
+    for (let i = 0; i < 2; i += 1) {
+      await page.evaluate(() => navigator.clipboard.writeText('outro'));
+      await copiar(page).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+      await expect(anuncio).toHaveText('Link copiado.');
+      await expect(copiar(page)).toBeFocused();
+    }
+  });
+
+  test('cópia negada: orienta e seleciona o link inteiro', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('negado')) } });
+    });
+    await abrir(page);
+    await copiar(page).click();
+    await expect(page.getByText('Não foi possível copiar. Selecione o link acima e copie.')).toBeVisible();
+    expect(await page.evaluate(() => getSelection()!.toString())).toBe(await link(page).textContent());
+    await analisarComAxe(page, '/dev/configuracoes (cópia negada)');
+  });
+
+  test('tabulação: avisos, link, copiar, PNG, SVG, novo endereço e trocar', async ({ page }) => {
+    await abrir(page, '?agendamento=indisponivel');
+    await tabAte(page, (f) => f.texto === 'assinatura');
+    const textos: string[] = [];
+    for (let i = 0; i < 7; i += 1) {
+      await page.keyboard.press('Tab');
+      const f = await focado(page);
+      expect(f.outline).toBeGreaterThan(0);
+      textos.push(f.id || f.texto);
+    }
+    expect(textos).toEqual([
+      'serviço ativo com profissional',
+      'config-link',
+      'Copiar link',
+      'Baixar PNG do QR code',
+      'Baixar SVG do QR code',
+      'config-slug',
+      'Trocar endereço',
+    ]);
+  });
+
+  for (const largura of [375, 768, 1280]) {
+    test(`${largura}px com slug de 60 caracteres: URL inteira, QR de 192px, alvos de toque, axe e sem rolagem`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 812 });
+      for (const busca of ['?slug=longo', '?slug=longo&agendamento=indisponivel']) {
+        await abrir(page, busca);
+        await semRolagemHorizontal(page, `/dev/configuracoes${busca} em ${largura}`);
+        await analisarComAxe(page, `/dev/configuracoes${busca} em ${largura}`);
+      }
+      const secao = page.getByRole('region', { name: 'Endereço público' });
+      expect(await link(page).evaluate((e) => [e.scrollWidth <= e.clientWidth, getComputedStyle(e).textOverflow])).toEqual([true, 'clip']);
+      const caixa = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
+      const qr = await caixa(secao.getByRole('img', { name: 'QR code do link da sua página' }));
+      expect([Math.round(qr.width), Math.round(qr.height)]).toEqual([192, 192]);
+      const titulo = await caixa(secao.getByRole('heading', { name: 'QR code' }));
+      const texto = await caixa(secao.getByText('Abre o mesmo link.'));
+      if (largura < 768) {
+        expect(titulo.y).toBeLessThan(qr.y);
+        expect(texto.y).toBeGreaterThan(qr.y + qr.height - 1);
+      } else {
+        expect(titulo.x).toBeGreaterThan(qr.x + qr.width);
+        expect(texto.x).toBeGreaterThan(qr.x + qr.width);
+        expect(Math.abs(titulo.y - qr.y)).toBeLessThan(12);
+      }
+      for (const alvo of [copiar(page), secao.getByRole('link', { name: 'Baixar PNG do QR code' }), secao.getByRole('button', { name: 'Trocar endereço' })]) {
+        expect((await caixa(alvo)).height).toBeGreaterThanOrEqual(44);
+      }
+      const y = async (nome: string) => (await caixa(page.getByRole('heading', { name: nome, exact: true }))).y;
+      expect(await y('Endereço público')).toBeLessThan(await y('Dados e regras de horário'));
+      expect(await y('QR code')).toBeLessThan(await y('Trocar endereço'));
+    });
+  }
+
+  test('V-11: "Copiar link" é o único botão primário da seção', async ({ page }) => {
+    await abrir(page);
+    const secao = page.getByRole('region', { name: 'Endereço público' });
+    const cor = (l: ReturnType<Page['locator']>) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const primaria = await cor(copiar(page));
+    for (const l of [secao.getByRole('button', { name: 'Trocar endereço' }), ...(await secao.getByRole('link', { name: /Baixar/ }).all())]) {
+      expect(await cor(l)).not.toBe(primaria);
+    }
   });
 });

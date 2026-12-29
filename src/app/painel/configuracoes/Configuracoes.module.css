@@ -127,13 +127,9 @@
   min-width: 0;
 }
 
-.enderecoAtual {
+.subtitulo {
   margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.endereco {
-  font-weight: 600;
+  font-size: var(--texto-lg);
 }
 
 .prefixado {
@@ -152,11 +148,6 @@
 .anteriores {
   display: grid;
   gap: var(--espaco-2);
-}
-
-.anteriores h3 {
-  margin: 0;
-  font-size: var(--texto-lg);
 }
 
 .listaAnteriores {

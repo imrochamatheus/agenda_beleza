@@ -8,7 +8,6 @@ import type { DatasDaTela, PagamentoDaTela, TelaAssinatura } from '@/server/assi
 
 import { ConteudoDaAssinatura } from './ConteudoDaAssinatura';
 import type { AcoesDaTela, EstadoAcaoAssinatura } from './estado';
-import { LinkBotao } from './LinkBotao';
 
 // D-042: a tela por estado (CA-1, CA-5, CA-11, CA-12, critérios visuais 1, 2, 7, 8, 9, 10 do web-design).
 
@@ -183,11 +182,3 @@ describe('ConteudoDaAssinatura por estado', () => {
   });
 });
 
-describe('LinkBotao', () => {
-  it('é um <a> com as classes de botão e o href informado', () => {
-    render(<LinkBotao href="/a?b=1">Ir</LinkBotao>);
-    const a = screen.getByRole('link', { name: 'Ir' });
-    expect(a.getAttribute('href')).toBe('/a?b=1');
-    expect(a.className).not.toBe('');
-  });
-});
