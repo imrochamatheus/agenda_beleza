@@ -180,9 +180,9 @@ describe('remarcar (critério 22)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remarcar serviço' }));
     await waitFor(() => expect(acaoRemarcar).toHaveBeenCalled());
     expect(enviado(acaoRemarcar).get('profissionalId')).toBe('');
-    const depois = (await screen.findByRole('combobox', { name: /Profissional/ })) as HTMLSelectElement;
-    expect(depois.value).toBe('');
-    expect(depois.getAttribute('aria-invalid')).toBe('true');
+    // O campo já existia antes do envio: espera o estado da resposta, não só a presença dele.
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Profissional/ }).getAttribute('aria-invalid')).toBe('true'));
+    expect((screen.getByRole('combobox', { name: /Profissional/ }) as HTMLSelectElement).value).toBe('');
     expect(within(parada('i1')).getAllByText('Escolha a profissional.').length).toBeGreaterThan(0);
   });
 
