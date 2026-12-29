@@ -20,6 +20,7 @@ async function ateOsDados(page: Page) {
 async function preencher(page: Page) {
   await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
   await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
+  await page.getByRole('textbox', { name: /^E-mail/ }).fill('maria@exemplo.example');
   await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
 }
 
@@ -43,6 +44,7 @@ test.describe('Turnstile simulado na etapa de dados', () => {
       await expect(page.getByText(MENSAGEM_HUMANO)).toBeVisible();
       await expect(page.getByText('Reserva confirmada!')).toHaveCount(0);
       await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria da Silva');
+      await expect(page.getByRole('textbox', { name: /^E-mail/ })).toHaveValue('maria@exemplo.example');
     }
     await page.getByLabel(/Verificação simulada/).selectOption({ label: 'Token válido' });
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();

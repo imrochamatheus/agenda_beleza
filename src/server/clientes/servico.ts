@@ -4,13 +4,14 @@ import { repos } from '@/server/repos';
 import { ehUuid } from '@/server/repos/ids';
 import { emTransacao } from '@/server/repos/transacao';
 import type { Repos } from '@/server/repos';
-import type { ClienteDTO, ReservaHistoricoDTO } from '@/server/repos/tipos';
+import type { ClienteCadastroDTO, ClienteDTO, ReservaHistoricoDTO } from '@/server/repos/tipos';
 import type { ContextoEscopado, TenantContext } from '@/server/tenant/context';
 import { NaoEncontrado } from '@/server/tenant/erros';
 
 import { ehViolacaoDeTelefoneUnico } from './erros-banco';
 import { LIMITES_CLIENTE, ROTULO_STATUS } from './tipos';
 import type {
+  ClienteDetalhe,
   ClienteVisao,
   DetalheCliente,
   EntradaEditarCliente,
@@ -23,8 +24,8 @@ import type {
 import { lerBusca, lerPagina, validarEntradaCliente } from './validacao';
 
 // Serviço de domínio das clientes (D-022 §3.4; RN-1..RN-16). Sem next/*: as ações, as páginas e as
-// E3.x/E4.2 o chamam. Só usa o salão do contexto. Log estruturado só com ids (nome e telefone NÃO vão
-// para o log).
+// E3.x/E4.2 o chamam. Só usa o salão do contexto. Log estruturado só com ids (nome, telefone e e-mail NÃO
+// vão para o log).
 
 function registrar(evento: string, dados: Record<string, unknown>): void {
   console.info(JSON.stringify({ evento, ...dados }));
@@ -41,21 +42,32 @@ export function paraVisao(c: ClienteDTO): ClienteVisao {
   };
 }
 
+/** Visão do cadastro (só gestor): a única que leva o e-mail (D-057 §2.5). */
+function paraDetalhe(c: ClienteCadastroDTO): ClienteDetalhe {
+  const visao = paraVisao(c);
+  return { ...visao, email: visao.anonimizada ? null : c.email };
+}
+
 /**
  * ÚNICO ponto de criação de cliente (RN-6). Valida e normaliza ANTES de tocar o banco. Sem `r`, usa
  * `repos()` (um comando isolado, já atômico); com `r` (da `emTransacao` do chamador) grava na transação
- * da reserva. Nunca lança por duplicidade: o INSERT … ON CONFLICT se une à linha existente.
+ * da reserva. E-mail (D-057): informado substitui o guardado; ausente ou vazio o mantém; a exigência do
+ * e-mail na página pública é de `validarEntradaReserva`. Nunca lança por duplicidade: o INSERT … ON CONFLICT se une à linha existente.
  */
 export async function upsertCliente(
   ctx: ContextoEscopado,
   entrada: EntradaUpsertCliente,
   r?: Repos,
 ): Promise<ResultadoUpsertCliente> {
-  const v = validarEntradaCliente({ nome: entrada?.nome, telefone: entrada?.telefone });
+  const v = validarEntradaCliente({ nome: entrada?.nome, telefone: entrada?.telefone, email: entrada?.email }, 'opcional');
   if (!v.ok) {
     return { resultado: 'invalido', erros: v.erros };
   }
-  const { cliente, criada } = await (r ?? repos()).clientes.upsert(ctx, { nome: v.nome, telefoneE164: v.telefoneE164 });
+  const { cliente, criada } = await (r ?? repos()).clientes.upsert(ctx, {
+    nome: v.nome,
+    telefoneE164: v.telefoneE164,
+    email: v.email,
+  });
   registrar('cliente.upsert', { clienteId: cliente.id, criada });
   return { resultado: 'ok', cliente, criada };
 }
@@ -106,7 +118,7 @@ export async function obter(ctx: TenantContext, id: unknown): Promise<DetalheCli
     r.clientes.historico(ctx, id, LIMITES_CLIENTE.historicoMax),
     r.bloqueios.fusoDoSalao(ctx),
   ]);
-  return { cliente: paraVisao(c), historico: hist.reservas.map((x) => paraItemHistorico(x, fuso)), totalReservas: hist.total };
+  return { cliente: paraDetalhe(c), historico: hist.reservas.map((x) => paraItemHistorico(x, fuso)), totalReservas: hist.total };
 }
 
 /**
@@ -120,19 +132,21 @@ export async function editar(ctx: TenantContext, entrada: EntradaEditarCliente):
   if (!ehUuid(id)) {
     throw new NaoEncontrado();
   }
-  const v = validarEntradaCliente({ nome: entrada.nome, telefone: entrada.telefone });
+  const v = validarEntradaCliente({ nome: entrada.nome, telefone: entrada.telefone, email: entrada.email }, 'opcional');
   if (!v.ok) {
     return { resultado: 'invalido', erros: v.erros };
   }
+  // Campo ausente do POST (formulário aberto antes do deploy) mantém o e-mail; vazio apaga (D-057).
+  const email = entrada.email === undefined ? undefined : v.email;
   try {
     return await emTransacao(async (t): Promise<ResultadoEditarCliente> => {
       await t.saloes.travar(ctx);
-      const g = await t.clientes.atualizar(ctx, id, { nome: v.nome, telefoneE164: v.telefoneE164 });
+      const g = await t.clientes.atualizar(ctx, id, { nome: v.nome, telefoneE164: v.telefoneE164, email });
       if (g.resultado === 'em_uso') {
         return { resultado: 'recusado', motivo: 'telefone_em_uso', existente: g.existente };
       }
       registrar('cliente.editar', { clienteId: id, alterada: g.alterada });
-      return { resultado: 'ok', cliente: paraVisao(g.cliente), alterada: g.alterada };
+      return { resultado: 'ok', cliente: paraDetalhe(g.cliente), alterada: g.alterada };
     });
   } catch (e) {
     if (!ehViolacaoDeTelefoneUnico(e)) throw e;

@@ -1,3 +1,4 @@
+import { normalizarEmailOpcional } from '@/lib/email';
 import { normalizarNome } from '@/lib/texto';
 import { normalizarTelefoneBr } from '@/lib/telefone';
 
@@ -18,17 +19,29 @@ export function validarTelefoneCliente(v: unknown): { ok: true; valor: string } 
   return valor === null ? { ok: false, erro: MENSAGENS_CLIENTE.telefone } : { ok: true, valor };
 }
 
-/** RN-1/RN-2: todos os erros juntos. */
-export function validarEntradaCliente(e: {
-  nome: unknown;
-  telefone: unknown;
-}): { ok: true; nome: string; telefoneE164: string } | { ok: false; erros: ErrosCliente } {
+/** D-057 RN-4/RN-11: a página pública exige o e-mail; a equipe e a edição, não. */
+export type ExigenciaDeEmail = 'obrigatorio' | 'opcional';
+
+/**
+ * RN-1/RN-2: todos os erros juntos. `exigencia` não tem valor padrão de propósito: cada chamador decide
+ * (o compilador cobra). E-mail vazio com `opcional` → null.
+ */
+export function validarEntradaCliente(
+  e: { nome: unknown; telefone: unknown; email?: unknown },
+  exigencia: ExigenciaDeEmail,
+): { ok: true; nome: string; telefoneE164: string; email: string | null } | { ok: false; erros: ErrosCliente } {
   const n = validarNomeCliente(e?.nome);
   const t = validarTelefoneCliente(e?.telefone);
-  if (n.ok && t.ok) return { ok: true, nome: n.valor, telefoneE164: t.valor };
+  const email = normalizarEmailOpcional(e?.email);
+  const faltaEmail = email === null && exigencia === 'obrigatorio';
+  if (n.ok && t.ok && email !== undefined && !faltaEmail) {
+    return { ok: true, nome: n.valor, telefoneE164: t.valor, email };
+  }
   const erros: ErrosCliente = {};
   if (!t.ok) erros.telefone = t.erro;
   if (!n.ok) erros.nome = n.erro;
+  if (faltaEmail) erros.email = MENSAGENS_CLIENTE.emailObrigatorio;
+  else if (email === undefined) erros.email = MENSAGENS_CLIENTE.email;
   return { ok: false, erros };
 }
 

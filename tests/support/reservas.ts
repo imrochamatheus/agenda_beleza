@@ -134,7 +134,7 @@ export async function definirFuncionamento(salaoId: string, porDia: Partial<Reco
  */
 export type EntradaReservaDeTeste = {
   itens: { servicoId: string; profissionalId: string; inicio: Date }[];
-  cliente: { nome: unknown; telefone: unknown };
+  cliente: { nome: unknown; telefone: unknown; email: unknown };
   aceites: unknown;
   chaveRequisicao?: string | null;
   modo?: 'normal' | 'encaixe';
@@ -145,7 +145,7 @@ export type EntradaReservaDeTeste = {
 export function entradaReserva(c: CenarioReserva, sobre: Partial<EntradaReservaDeTeste> = {}): EntradaReservaDeTeste {
   return {
     itens: [{ servicoId: c.A, profissionalId: c.ana, inicio: sp(DIA, '10:00') }],
-    cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo() },
+    cliente: { nome: 'Cliente de Teste', telefone: telefoneNovo(), email: 'cliente.teste@exemplo.example' },
     aceites: { mensagensReserva: true },
     agora: AGORA,
     ...sobre,

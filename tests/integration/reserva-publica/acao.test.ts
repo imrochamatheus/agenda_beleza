@@ -42,7 +42,7 @@ afterAll(() => {
 const CHAVE = randomUUID();
 /**
  * Contrato do POST da casca (D-050 T-10 → T-11): `slug`, `s` (repetido, ordem de escolha), `data`, `h<k>`
- * (`<profissionalId>_<isoUTC>`), `chave`, `nome`, `telefone`, os aceites, `cf-turnstile-response` e, no
+ * (`<profissionalId>_<isoUTC>`), `chave`, `nome`, `telefone`, `email`, os aceites, `cf-turnstile-response` e, no
  * reenvio da reescolha, `reabrir` (repetido: índices dos itens que estavam abertos).
  */
 function formulario(
@@ -60,6 +60,7 @@ function formulario(
     chave: CHAVE,
     nome: 'Maria da Silva',
     telefone: telefoneNovo(),
+    email: 'maria.silva@exemplo.example',
     consentimento_mensagens: 'on',
     'cf-turnstile-response': 'XXXX.DUMMY.TOKEN.XXXX',
     ...sobre,
@@ -106,10 +107,20 @@ describe('reservarAcao', () => {
   it('campos inválidos: erros por campo e valores preservados, sem gravar', async () => {
     const c = await criarCenarioReserva();
     const antes = await contarLinhas(c.s.salaoId);
-    const e = await reservarAcao(estadoInicialReserva(CHAVE), formulario(c, { nome: 'A', telefone: '123', consentimento_mensagens: '' }));
+    const e = await reservarAcao(estadoInicialReserva(CHAVE), formulario(c, { nome: 'A', telefone: '123', email: 'maria@', consentimento_mensagens: '' }));
     expect(e.status).toBe('editando');
-    expect(Object.keys(e.erros).sort()).toEqual(['mensagensReserva', 'nome', 'telefone']);
-    expect(e.valores).toMatchObject({ nome: 'A', telefone: '123', mensagensReserva: false });
+    expect(Object.keys(e.erros).sort()).toEqual(['email', 'mensagensReserva', 'nome', 'telefone']);
+    expect(e.valores).toMatchObject({ nome: 'A', telefone: '123', email: 'maria@', mensagensReserva: false });
+    expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
+  });
+
+  it('D-057: formulário antigo, sem o campo de e-mail, recebe o erro do campo e nada é gravado', async () => {
+    const c = await criarCenarioReserva();
+    const antes = await contarLinhas(c.s.salaoId);
+    const f = formulario(c);
+    f.delete('email');
+    const e = await reservarAcao(estadoInicialReserva(CHAVE), f);
+    expect(e).toMatchObject({ status: 'editando', erros: { email: 'Informe o e-mail.' }, valores: { nome: 'Maria da Silva', email: '' } });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });
 
@@ -125,10 +136,10 @@ describe('reservarAcao', () => {
     const c = await criarCenarioReserva();
     await reservarAcao(estadoInicialReserva(CHAVE), formulario(c));
     const antes = await contarLinhas(c.s.salaoId);
-    const f = formulario(c, { chave: randomUUID(), nome: 'Maria Atrasada', telefone: '(11) 98765-4321', consentimento_convite: 'on' });
+    const f = formulario(c, { chave: randomUUID(), nome: 'Maria Atrasada', telefone: '(11) 98765-4321', email: 'atrasada@x.com', consentimento_convite: 'on' });
     const e = await reservarAcao(estadoInicialReserva(randomUUID()), f);
     expect(e.status).toBe('horario_indisponivel');
-    expect(e.valores).toMatchObject({ nome: 'Maria Atrasada', telefone: '(11) 98765-4321', mensagensReserva: true, conviteAvaliacao: true });
+    expect(e.valores).toMatchObject({ nome: 'Maria Atrasada', telefone: '(11) 98765-4321', email: 'atrasada@x.com', mensagensReserva: true, conviteAvaliacao: true });
     const tomado = sp(DIA, '10:00').toISOString();
     expect(e.reescolha).toMatchObject({ resultado: 'reescolher', fuso: 'America/Sao_Paulo', itens: [{ indice: 0, caiu: true, horarioAnteriorIso: tomado }] });
     const ana = e.reescolha?.resultado === 'reescolher' ? e.reescolha.itens[0].profissionais.find((p) => p.id === c.ana)! : null;
@@ -183,7 +194,7 @@ describe('reservarAcao: proteção (D-027 CA-5, CA-13)', () => {
     expect(e).toMatchObject({
       status: 'editando',
       mensagem: 'Não foi possível confirmar que você é uma pessoa. Tente novamente.',
-      valores: { nome: 'Maria da Silva' },
+      valores: { nome: 'Maria da Silva', email: 'maria.silva@exemplo.example' },
     });
     expect(await contarLinhas(c.s.salaoId)).toEqual(antes);
   });

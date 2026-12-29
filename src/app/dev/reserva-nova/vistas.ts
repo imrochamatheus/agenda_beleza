@@ -21,6 +21,7 @@ function tresLinhas(valores: ValoresReservaManual, proprio: boolean): ValoresRes
     ...valores,
     nome: 'Maria Souza',
     telefone: '(11) 91234-5678',
+    email: 'maria.souza@exemplo.example',
     itens: [
       { servicoId: ESCOVA.id, profissionalId: prof(ANA_DEMO.id), hora: '09:00' },
       { servicoId: HIDRATACAO.id, profissionalId: prof(BIA_DEMO.id), hora: '19:00' },

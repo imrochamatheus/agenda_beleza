@@ -149,6 +149,6 @@ describe('RN-6, RN-7: contexto de sistema, transação do chamador, sem efeito c
   });
 
   it('o repositório recusa telefone fora do E.164 brasileiro antes de consultar', async () => {
-    await expect(repos().clientes.upsert(ctxDoGestor(a), { nome: 'X', telefoneE164: '11987654321' })).rejects.toThrow(RangeError);
+    await expect(repos().clientes.upsert(ctxDoGestor(a), { nome: 'X', telefoneE164: '11987654321', email: null })).rejects.toThrow(RangeError);
   });
 });

@@ -8,6 +8,10 @@ export const TEXTO_CLIENTE_REMOVIDA = 'cliente removida';
 export const LIMITES_CLIENTE = {
   nomeMin: 2,
   nomeMax: 100,
+  /** Igual a EMAIL_MAX de `src/lib/email.ts` (teste): aqui sem levar o zod ao navegador. */
+  emailMax: 254,
+  /** Eco do e-mail depois de um erro: maior que o teto, para o corte nunca tornar válido um endereço longo demais. */
+  emailEco: 320,
   buscaMax: 80,
   porPagina: 20,
   historicoMax: 50,
@@ -17,6 +21,8 @@ export const MENSAGENS_CLIENTE = {
   telefone: 'Informe um telefone brasileiro com DDD, por exemplo (11) 98765-4321.',
   nomeObrigatorio: 'Informe o nome da cliente.',
   nomeTamanho: 'O nome deve ter de 2 a 100 caracteres, em uma linha.',
+  emailObrigatorio: 'Informe o e-mail.',
+  email: 'Informe um e-mail válido, por exemplo nome@exemplo.com.',
   telefoneEmUso: 'Este telefone já pertence a outra cliente do salão.',
   resumoErros: 'Corrija os campos indicados para salvar.',
   salva: 'Cliente atualizada.',
@@ -28,15 +34,17 @@ export const MENSAGENS_CLIENTE = {
   removida: 'Cliente removida',
 } as const;
 
-export type ErrosCliente = { telefone?: string; nome?: string };
+export type ErrosCliente = { telefone?: string; nome?: string; email?: string };
 export type CampoCliente = keyof ErrosCliente;
 
-export type EntradaUpsertCliente = { telefone: unknown; nome: unknown };
+/** D-057: `email` ausente ou vazio mantém o e-mail guardado; o resultado nunca devolve o e-mail. */
+export type EntradaUpsertCliente = { telefone: unknown; nome: unknown; email?: unknown };
 export type ResultadoUpsertCliente =
   | { resultado: 'ok'; cliente: { id: string; nome: string; telefoneE164: string }; criada: boolean }
   | { resultado: 'invalido'; erros: ErrosCliente };
 
-export type EntradaEditarCliente = { id: unknown; nome: unknown; telefone: unknown };
+/** D-057: `email` `undefined` (campo ausente do POST) mantém o guardado; vazio apaga. */
+export type EntradaEditarCliente = { id: unknown; nome: unknown; telefone: unknown; email?: unknown };
 
 /** nome/telefone nulos = cliente anonimizada (a UI mostra TEXTO_CLIENTE_REMOVIDA). */
 export type ClienteVisao = {
@@ -48,8 +56,11 @@ export type ClienteVisao = {
   anonimizada: boolean;
 };
 
+/** Só o cadastro (gestor) leva o e-mail (D-057 RN-13/RN-14): a lista, a busca e o contato usam `ClienteVisao`. */
+export type ClienteDetalhe = ClienteVisao & { email: string | null };
+
 export type ResultadoEditarCliente =
-  | { resultado: 'ok'; cliente: ClienteVisao; alterada: boolean }
+  | { resultado: 'ok'; cliente: ClienteDetalhe; alterada: boolean }
   | { resultado: 'invalido'; erros: ErrosCliente }
   | { resultado: 'recusado'; motivo: 'telefone_em_uso'; existente: { id: string; nome: string } };
 
@@ -89,14 +100,14 @@ export type ItemHistorico = {
 };
 
 export type ListaClientes = { itens: ClienteVisao[]; total: number; pagina: number; porPagina: number; q: string };
-export type DetalheCliente = { cliente: ClienteVisao; historico: ItemHistorico[]; totalReservas: number };
+export type DetalheCliente = { cliente: ClienteDetalhe; historico: ItemHistorico[]; totalReservas: number };
 export type ContatoCliente = { id: string; nome: string | null; telefoneE164: string | null; anonimizada: boolean };
 
 /** D-031: anonimização (exclusão LGPD) da cliente. Textos únicos da confirmação e dos avisos. */
 export const TEXTO_CONFIRMACAO_EXCLUSAO = {
   titulo: 'Excluir cliente',
   oQueAcontece: [
-    'O nome e o telefone da cliente serão apagados e não poderão ser recuperados.',
+    'O nome, o telefone e o e-mail da cliente serão apagados e não poderão ser recuperados.',
     'Os agendamentos e o histórico serão mantidos, identificados como "cliente removida".',
     'Esta ação é irreversível.',
     'A cliente não receberá mais avisos do salão: mensagens pendentes serão canceladas.',

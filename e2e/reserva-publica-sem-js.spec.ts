@@ -56,18 +56,22 @@ test.describe('CA-12: reserva sem JavaScript', () => {
     ]);
     await semRolagemHorizontal(page, 'dados sem JS');
 
-    // Erro: telefone inválido e sem aceite; nome e telefone voltam preenchidos.
+    // Erro: telefone inválido e sem aceite; nome, telefone e e-mail voltam preenchidos.
     await page.getByRole('textbox', { name: /Nome/ }).fill('Maria da Silva');
     await page.getByRole('textbox', { name: /Telefone/ }).fill('123');
+    await page.getByRole('textbox', { name: /^E-mail/ }).fill('maria@exemplo');
     const envio = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();
     expect((await envio).status()).toBe(200);
     await expect(page.getByText('Erro:').first()).toBeVisible();
     await expect(page.getByRole('textbox', { name: /Nome/ })).toHaveValue('Maria da Silva');
     await expect(page.getByRole('textbox', { name: /Telefone/ })).toHaveValue('123');
+    await expect(page.getByRole('textbox', { name: /^E-mail/ })).toHaveValue('maria@exemplo');
+    await expect(page.getByRole('textbox', { name: /^E-mail/ })).toHaveAttribute('aria-invalid', 'true');
 
     // Corrige e confirma.
     await page.getByRole('textbox', { name: /Telefone/ }).fill('(11) 98765-4321');
+    await page.getByRole('textbox', { name: /^E-mail/ }).fill('maria@exemplo.example');
     await page.getByRole('checkbox', { name: /mensagens da minha reserva/ }).check();
     const envio2 = page.waitForResponse((r) => r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Confirmar reserva' }).click();

@@ -77,6 +77,8 @@ test('TESTER: exemplo do usuário só com teclado e sem JS em 375×812 (itens ad
   await page.keyboard.type('Tester Teclado');
   await tabAte(page, page.getByRole('textbox', { name: /Telefone/ }));
   await page.keyboard.type(telefone.digitado);
+  await tabAte(page, page.getByRole('textbox', { name: /^E-mail/ }));
+  await page.keyboard.type('tester@exemplo.example');
   const msg = page.getByRole('checkbox', { name: /mensagens da minha reserva/ });
   await tabAte(page, msg);
   await page.keyboard.press('Space');

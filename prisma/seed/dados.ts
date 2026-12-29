@@ -23,6 +23,9 @@ export function idDemo(espaco: string, chave: string): string {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
 }
 
+/** E-mail fictício da cliente identificada (D-057): domínio reservado `.example`, nunca entregue. */
+export const emailDemo = (chave: string): string => `${chave}@exemplo.example`;
+
 /** Celular brasileiro fictício, já em E.164 (lança se a regra de telefone mudar e o formato deixar de valer). */
 export function telefoneDemo(ddd: string, n: number): string {
   const e164 = normalizarTelefoneBr(`(${ddd}) 9 8800-${String(n).padStart(4, '0')}`);

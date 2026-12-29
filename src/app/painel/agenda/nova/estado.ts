@@ -5,16 +5,17 @@
 //
 // FormData: `data`, `itens` (quantidade de linhas), `item-<n>-servico|profissional|hora` (n 1-based, como
 // "Serviço n" na tela), `linha` (`adicionar` | `remover:<n>`; presente = só mexe nas linhas, sem gravar),
-// `nome`, `telefone`, consentimento, `confirmarEncaixe`, `chave`.
+// `nome`, `telefone`, `email` (opcional), consentimento, `confirmarEncaixe`, `chave`.
 import { hrefAgenda } from '@/app/painel/agenda/_componentes/links';
 import { CAMPOS_CONSENTIMENTO } from '@/config/termos';
+import { LIMITES_CLIENTE } from '@/server/clientes/tipos';
 import type { ResultadoReservaEquipe } from '@/server/reservas/reserva-equipe';
 import type { EntradaReservaEquipe, MotivoEncaixe, MotivosDoItem } from '@/server/reservas/tipos';
 
 /** Máximo de linhas (RN-2). Igual a `MAXIMO_ITENS_EQUIPE` do servidor (que não é client-safe). */
 export const MAXIMO_LINHAS = 10;
 
-export type CampoGeral = 'data' | 'itens' | 'nome' | 'telefone';
+export type CampoGeral = 'data' | 'itens' | 'nome' | 'telefone' | 'email';
 export type CampoDaLinha = 'servico' | 'profissional' | 'hora';
 
 export type ValoresDaLinha = { servicoId: string; profissionalId: string; /** HH:MM */ hora: string };
@@ -26,6 +27,8 @@ export type ValoresReservaManual = {
   itens: ValoresDaLinha[];
   nome: string;
   telefone: string;
+  /** Só o que a equipe digitou nesta tela: nunca o e-mail guardado (D-057 RN-11). */
+  email: string;
   /** A cliente declarou o consentimento das mensagens da reserva. */
   mensagens: boolean;
   confirmarEncaixe: boolean;
@@ -59,7 +62,7 @@ export type EstadoReservaManual = {
   foco: number | null;
 };
 
-export const LIMITES_FORMULARIO = Object.freeze({ nome: 100, telefone: 30 });
+export const LIMITES_FORMULARIO = Object.freeze({ nome: 100, telefone: 30, email: LIMITES_CLIENTE.emailEco });
 
 export const MENSAGENS_FORMULARIO_RESERVA = Object.freeze({
   resumoErros: 'Corrija os campos indicados para registrar a reserva.',
@@ -101,6 +104,7 @@ export const valoresVazios = (extra: Partial<ValoresReservaManual> = {}): Valore
   itens: [linhaVazia()],
   nome: '',
   telefone: '',
+  email: '',
   mensagens: false,
   confirmarEncaixe: false,
   ...extra,
@@ -149,6 +153,7 @@ export function lerFormularioReservaManual(fd: FormData): {
   }));
   const nome = texto(fd.get('nome'));
   const telefone = texto(fd.get('telefone'));
+  const email = texto(fd.get('email'));
   const mensagens = fd.get(CAMPOS_CONSENTIMENTO.mensagensReserva);
   const confirmar = fd.get('confirmarEncaixe');
   const chave = texto(fd.get('chave'));
@@ -161,6 +166,7 @@ export function lerFormularioReservaManual(fd: FormData): {
       itens: linhas,
       nome,
       telefone,
+      email,
       aceites: { mensagensReserva: mensagens },
       confirmarEncaixe: confirmar,
       chaveRequisicao: chave === '' ? null : chave,
@@ -170,6 +176,7 @@ export function lerFormularioReservaManual(fd: FormData): {
       itens: linhas.map((l) => ({ servicoId: l.servicoId.slice(0, 40), profissionalId: l.profissionalId.slice(0, 40), hora: l.hora.slice(0, 5) })),
       nome: nome.slice(0, LIMITES_FORMULARIO.nome),
       telefone: telefone.slice(0, LIMITES_FORMULARIO.telefone),
+      email: email.slice(0, LIMITES_FORMULARIO.email),
       mensagens: mensagens === 'on',
       confirmarEncaixe: confirmar === 'on',
     },
@@ -248,12 +255,13 @@ export function paraEstado(
         ? { ...base, errosPorLinha: erroNasLinhas(r.itens, 'profissional', MENSAGENS_FORMULARIO_RESERVA.profissionalIndisponivel) }
         : { ...base, mensagem: MENSAGENS_FORMULARIO_RESERVA.profissionalIndisponivel };
     case 'invalido': {
-      const { data, itens, nome, telefone, chave, porItem } = r.erros;
+      const { data, itens, nome, telefone, email, chave, porItem } = r.erros;
       const erros: EstadoReservaManual['erros'] = {
         ...(data && { data }),
         ...(itens && { itens }),
         ...(nome && { nome }),
         ...(telefone && { telefone }),
+        ...(email && { email }),
       };
       const errosPorLinha: EstadoReservaManual['errosPorLinha'] = {};
       for (const [k, e] of Object.entries(porItem ?? {})) {

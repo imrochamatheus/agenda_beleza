@@ -27,6 +27,8 @@ export function entradaEquipe(c: CenarioReserva, sobre: Partial<EntradaReservaEq
     itens: [linha(c.A, c.ana, '10:00')],
     nome: 'Cliente de Balcão',
     telefone: telefoneNovo(),
+    // Padrão da equipe: sem e-mail (opcional, D-057 RN-11).
+    email: '',
     aceites: { mensagensReserva: true },
     confirmarEncaixe: undefined,
     chaveRequisicao: null,

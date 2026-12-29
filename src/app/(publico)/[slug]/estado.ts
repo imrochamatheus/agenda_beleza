@@ -7,8 +7,8 @@ export type ReescolhaNoEstado = Extract<ReescolhaDosItens, { resultado: 'reescol
 export type EstadoReserva = {
   status: 'editando' | 'confirmada' | 'indisponivel' | 'horario_indisponivel';
   mensagem: string | null;
-  erros: { nome?: string; telefone?: string; mensagensReserva?: string };
-  valores: { nome: string; telefone: string; mensagensReserva: boolean; conviteAvaliacao: boolean };
+  erros: { nome?: string; telefone?: string; email?: string; mensagensReserva?: string };
+  valores: { nome: string; telefone: string; email: string; mensagensReserva: boolean; conviteAvaliacao: boolean };
   /** Mesma chave de idempotência em todas as respostas: o reenvio reaproveita a reserva. */
   chave: string;
   resumo: ResumoConfirmacao | null;
@@ -25,7 +25,7 @@ export function estadoInicialReserva(chave: string): EstadoReserva {
     status: 'editando',
     mensagem: null,
     erros: {},
-    valores: { nome: '', telefone: '', mensagensReserva: false, conviteAvaliacao: false },
+    valores: { nome: '', telefone: '', email: '', mensagensReserva: false, conviteAvaliacao: false },
     chave,
     resumo: null,
     repetida: false,

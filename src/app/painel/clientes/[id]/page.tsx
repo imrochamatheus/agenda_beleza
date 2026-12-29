@@ -71,7 +71,11 @@ export default async function PaginaCliente({ params, searchParams }: Props) {
             <FormularioCliente
               acao={editarClienteAcao}
               id={cliente.id}
-              valoresIniciais={{ nome: cliente.nome ?? '', telefone: cliente.telefoneFormatado ?? '' }}
+              valoresIniciais={{
+                nome: cliente.nome ?? '',
+                telefone: cliente.telefoneFormatado ?? '',
+                email: cliente.email ?? '',
+              }}
             />
             <p>
               <a href={ROTAS.excluirCliente(cliente.id)} className={estilos.link}>

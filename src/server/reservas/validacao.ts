@@ -15,6 +15,7 @@ export type EntradaValidada = {
   itens: ItemPedido[];
   nome: string;
   telefoneE164: string;
+  email: string | null;
   chave: string | null;
   modo: ModoReserva;
   /**
@@ -50,7 +51,11 @@ export function validarEntradaReserva(
   }
 
   const erros: ErrosReserva = {};
-  const cliente = validarEntradaCliente({ nome: e.cliente?.nome, telefone: e.cliente?.telefone });
+  // D-057 RN-4/RN-11: a exigência sai do tipo do contexto; quem não é equipe nunca reserva sem e-mail.
+  const cliente = validarEntradaCliente(
+    { nome: e.cliente?.nome, telefone: e.cliente?.telefone, email: e.cliente?.email },
+    ctx.tipo === 'tenant' ? 'opcional' : 'obrigatorio',
+  );
   if (!cliente.ok) {
     Object.assign(erros, cliente.erros);
   }
@@ -89,6 +94,7 @@ export function validarEntradaReserva(
     itens,
     nome: cliente.nome,
     telefoneE164: cliente.telefoneE164,
+    email: cliente.email,
     chave: bruta === null ? null : bruta.toLowerCase(),
     modo,
     malformados: {

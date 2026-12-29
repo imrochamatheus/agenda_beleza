@@ -160,6 +160,16 @@ describe('CA-5: perfil, funcionamento, fotos e avaliações', () => {
     expect(porSalao.size).toBe(2);
   });
 
+  it('D-057 CA-26: toda cliente identificada tem e-mail .example próprio do seed; as removidas, nenhum', async () => {
+    const r = await c.query<{ email: string | null; removida: boolean }>('SELECT email, anonimizada_em IS NOT NULL AS removida FROM cliente');
+    expect(r.rows.filter((x) => x.removida).length).toBeGreaterThanOrEqual(2);
+    for (const x of r.rows) {
+      if (x.removida) expect(x.email).toBeNull();
+      else expect(x.email).toMatch(/^[a-z0-9]+@exemplo\.example$/);
+    }
+    expect(r.rows.map((x) => x.email)).toContain('ana@exemplo.example');
+  });
+
   it('inclui uma cliente anonimizada com reserva e avaliação sem nome nem comentário', async () => {
     const r = await c.query(`
       SELECT a.nome_exibicao, a.comentario FROM avaliacao a JOIN cliente cl ON cl.id = a.cliente_id WHERE cl.anonimizada_em IS NOT NULL`);

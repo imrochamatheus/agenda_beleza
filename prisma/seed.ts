@@ -18,7 +18,7 @@ import type { PortaArmazenamento } from '@/server/integrations/armazenamento/por
 import { integracoes } from '@/server/integrations/registry';
 import { encerrarPrisma, obterPrisma } from '@/server/repos/db';
 
-import { CREDENCIAIS_DEMO, type SalaoSpec } from './seed/dados';
+import { CREDENCIAIS_DEMO, emailDemo, type SalaoSpec } from './seed/dados';
 import { ALT_DA_FOTO, chaveDaFotoDeDemonstracao, gerarPngDeDemonstracao } from './seed/fotos';
 import { SALAO_A } from './seed/salao-a';
 import { SALAO_B } from './seed/salao-b';
@@ -200,6 +200,7 @@ async function inserirSalao(
           salaoId: id.salao,
           nome: c.nome,
           telefoneE164: c.telefone,
+          email: c.nome === null ? null : emailDemo(c.chave),
           anonimizadaEm: c.nome === null ? agora : null,
           criadoEm: agora,
         })),

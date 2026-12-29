@@ -68,28 +68,41 @@ describe('validarNomeCliente (CA-3)', () => {
 });
 
 describe('validarEntradaCliente (CA-2, CA-18)', () => {
-  it('ok normaliza os dois', () => {
-    expect(validarEntradaCliente({ nome: ' Ana  Lima ', telefone: '(21) 91234-5678' })).toEqual({
+  it('ok normaliza os três', () => {
+    expect(validarEntradaCliente({ nome: ' Ana  Lima ', telefone: '(21) 91234-5678', email: ' Ana@X.com ' }, 'obrigatorio')).toEqual({
       ok: true,
       nome: 'Ana Lima',
       telefoneE164: '+5521912345678',
+      email: 'ana@x.com',
     });
   });
 
   it('todos os erros juntos', () => {
-    expect(validarEntradaCliente({ nome: 'A', telefone: 'abc' })).toEqual({
+    expect(validarEntradaCliente({ nome: 'A', telefone: 'abc', email: 'x' }, 'opcional')).toEqual({
       ok: false,
-      erros: { telefone: MENSAGENS_CLIENTE.telefone, nome: MENSAGENS_CLIENTE.nomeTamanho },
+      erros: { telefone: MENSAGENS_CLIENTE.telefone, nome: MENSAGENS_CLIENTE.nomeTamanho, email: MENSAGENS_CLIENTE.email },
     });
   });
 
   it('só um campo inválido', () => {
-    expect(validarEntradaCliente({ nome: 'Ana', telefone: '1' })).toEqual({ ok: false, erros: { telefone: MENSAGENS_CLIENTE.telefone } });
-    expect(validarEntradaCliente({ nome: '', telefone: '11987654321' })).toEqual({ ok: false, erros: { nome: MENSAGENS_CLIENTE.nomeObrigatorio } });
+    expect(validarEntradaCliente({ nome: 'Ana', telefone: '1' }, 'opcional')).toEqual({ ok: false, erros: { telefone: MENSAGENS_CLIENTE.telefone } });
+    expect(validarEntradaCliente({ nome: '', telefone: '11987654321' }, 'opcional')).toEqual({ ok: false, erros: { nome: MENSAGENS_CLIENTE.nomeObrigatorio } });
+  });
+
+  it.each([undefined, null, '', '   '])('D-057: e-mail %j é nulo quando opcional e "Informe o e-mail." quando obrigatório', (email) => {
+    const e = { nome: 'Ana', telefone: '11987654321', email };
+    expect(validarEntradaCliente(e, 'opcional')).toMatchObject({ ok: true, email: null });
+    expect(validarEntradaCliente(e, 'obrigatorio')).toEqual({ ok: false, erros: { email: 'Informe o e-mail.' } });
+  });
+
+  it.each(['sem-arroba', `${'a'.repeat(250)}@x.com`, 7])('D-057: e-mail %j é inválido nas duas exigências', (email) => {
+    const erros = { email: 'Informe um e-mail válido, por exemplo nome@exemplo.com.' };
+    expect(validarEntradaCliente({ nome: 'Ana', telefone: '11987654321', email }, 'opcional')).toEqual({ ok: false, erros });
+    expect(validarEntradaCliente({ nome: 'Ana', telefone: '11987654321', email }, 'obrigatorio')).toEqual({ ok: false, erros });
   });
 
   it('entrada não objeto não lança', () => {
-    expect(validarEntradaCliente(undefined as never)).toMatchObject({ ok: false });
+    expect(validarEntradaCliente(undefined as never, 'opcional')).toMatchObject({ ok: false });
   });
 });
 

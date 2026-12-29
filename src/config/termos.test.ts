@@ -16,6 +16,7 @@ import { FINALIDADES, TEXTOS_CONSENTIMENTO, VERSAO_TERMOS, VIGENCIA_TERMOS } fro
 const HASHES_POR_VERSAO: Record<string, string> = {
   '2026-11-21-provisorio': 'cc355434d3fdeaf007111c69e513cb766c7d45d4bf5b04f13394e20cbce97a0a',
   '2026-12-29-provisorio': 'ea18b08c36b6444d67805945610e50349cbcb2f430c59625abe6bb15c8d44ecc',
+  '2026-12-30-provisorio': '7417c0179dc9d92655d780e1c92c36836ef03c080d479d35e0163922d8316261',
 };
 
 function canonico(v: unknown): unknown {
@@ -81,6 +82,19 @@ describe('textos das finalidades', () => {
     expect(links).toEqual(['termos', 'privacidade']);
     const texto = partes.map((p) => (typeof p === 'string' ? p : p.texto)).join('');
     for (const termo of ['WhatsApp', 'confirmação', 'remarcação', 'cancelamento']) expect(texto).toContain(termo);
+  });
+});
+
+describe('D-057 RN-17: os documentos dizem que o e-mail é coletado', () => {
+  const secao = (doc: 'termos' | 'privacidade', id: string) => DOCUMENTOS[doc].secoes.find((s) => s.id === id)!.paragrafos.join(' ');
+  it('coleta, finalidade e anonimização; sem prometer mensagem por e-mail nem conta', () => {
+    expect(secao('termos', 'reservas')).toContain('seu nome, seu número de WhatsApp e seu e-mail. Não é preciso criar conta.');
+    expect(secao('privacidade', 'dados-coletados')).toContain('coletamos seu nome, seu número de WhatsApp e seu e-mail.');
+    expect(secao('privacidade', 'dados-coletados')).toContain('Não há conta de cliente.');
+    expect(secao('privacidade', 'finalidades')).toContain('serve para o salão entrar em contato com você');
+    expect(secao('privacidade', 'seus-direitos')).toContain('apaga seu nome, seu telefone e seu e-mail');
+    expect(JSON.stringify(DOCUMENTOS)).not.toMatch(/por e-mail/i);
+    expect(VIGENCIA_TERMOS).toBe('2026-12-30');
   });
 });
 

@@ -73,7 +73,7 @@ describe('CA-26: log sem dado pessoal', () => {
     const chaveRequisicao = '9a1c2a3e-8c1d-4b7a-9d11-0a1b2c3d4e5f';
     const nome = 'Fulana Exclusiva Silva';
     const telefone = '(11) 97777-6655';
-    const entrada = entradaReserva(c, { chaveRequisicao, cliente: { nome, telefone }, aceites: { mensagensReserva: true, conviteAvaliacao: true } });
+    const entrada = entradaReserva(c, { chaveRequisicao, cliente: { nome, telefone, email: 'Fulana.Exclusiva@exemplo.example' }, aceites: { mensagensReserva: true, conviteAvaliacao: true } });
     await criarReserva(c.ctxSistema, entrada, { enfileirar });
     await criarReserva(c.ctxSistema, entrada, { enfileirar });
     await criarReserva(c.ctxSistema, { ...entrada, chaveRequisicao: undefined }, { enfileirar });
@@ -87,6 +87,7 @@ describe('CA-26: log sem dado pessoal', () => {
     for (const l of linhas) {
       expect(l).not.toContain('Exclusiva');
       expect(l).not.toContain('97777');
+      expect(l.toLowerCase()).not.toContain('exclusiva@');
       expect(l).not.toContain(chaveRequisicao);
       expect(l).not.toMatch(/conviteAvaliacao|mensagensReserva/);
     }

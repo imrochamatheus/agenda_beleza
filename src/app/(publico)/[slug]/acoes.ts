@@ -35,7 +35,7 @@ export async function reservarAcao(anterior: EstadoReserva, formData: FormData):
   const reabrir = lerReabrir(formData);
   const resultado = await reservarPelaPagina(entrada, agora);
 
-  // Horário de algum item tomado (CA-10): NÃO redireciona (nome e telefone não vão para a URL). A resposta
+  // Horário de algum item tomado (CA-10): NÃO redireciona (nome, telefone e e-mail não vão para a URL). A resposta
   // aponta o item que caiu, com os horários atualizados dele, e preserva os demais itens e os valores
   // digitados (vale sem JavaScript: o estado da ação assume a página).
   if (resultado.resultado === 'reescolher') {

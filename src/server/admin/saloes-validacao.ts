@@ -1,5 +1,5 @@
 import { normalizarNome } from '@/lib/texto';
-import { esquemaEmail } from '@/server/auth/confirmacao-email';
+import { esquemaEmail } from '@/lib/email';
 import { chaveDeBusca, lerBusca, lerPagina } from '@/server/clientes/validacao';
 import { MENSAGENS_CONFIGURACOES } from '@/server/salao/tipos';
 import type { RegrasSalao } from '@/server/salao/tipos';

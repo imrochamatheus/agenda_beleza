@@ -102,6 +102,8 @@ describe('CA-13: página de confirmação (GET não altera nada)', () => {
     const html = await excluir(id);
     expect(html).toContain('Maria da Confirmação');
     for (const t of TEXTO_CONFIRMACAO_EXCLUSAO.oQueAcontece) expect(html).toContain(t.replace(/"/g, '&quot;'));
+    // D-057 CA-20: a confirmação avisa que o e-mail também some.
+    expect(html).toContain('O nome, o telefone e o e-mail da cliente serão apagados');
     expect(html).toContain('name="clienteId"');
     expect(html).toContain(TEXTO_CONFIRMACAO_EXCLUSAO.confirmar);
     expect(html).toMatch(new RegExp(`href="${ROTAS.cliente(id)}"[^>]*>${TEXTO_CONFIRMACAO_EXCLUSAO.cancelar}`));

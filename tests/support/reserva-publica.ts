@@ -53,6 +53,7 @@ export function entradaPublica(c: CenarioReserva, sobre: SobreEntradaPublica = {
     servicoIds: Array.isArray(itens) ? itens.map((i) => i.servicoId) : [],
     nome: 'Maria da Silva',
     telefone: telefoneNovo(),
+    email: 'maria.silva@exemplo.example',
     aceites: { mensagensReserva: true, conviteAvaliacao: false },
     chaveRequisicao: randomUUID(),
     // IP novo por entrada: os limites por IP não vazam entre os casos (D-027).

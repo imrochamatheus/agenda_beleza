@@ -94,7 +94,7 @@ describe('limite de futuras (CA-1, CA-2, CA-16)', () => {
     const c = await criarCenarioReserva();
     const telefone = telefoneNovo();
     await tresFuturas(c, telefone);
-    await db().cliente.updateMany({ where: { salaoId: c.s.salaoId }, data: { nome: null, telefoneE164: null, anonimizadaEm: AGORA } });
+    await db().cliente.updateMany({ where: { salaoId: c.s.salaoId }, data: { nome: null, telefoneE164: null, email: null, anonimizadaEm: AGORA } });
     expect((await reservar(entradaPublica(c, { telefone, inicio: hora(13) }))).resultado).toBe('confirmada');
   });
 });

@@ -129,7 +129,7 @@ describe('A-4: ordem de espera, determinística', () => {
         (e: Error) => e.name,
       );
       await aguardarEsperando('FOR KEY SHARE', 1);
-      await trava.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
+      await trava.query('UPDATE cliente SET nome = NULL, telefone_e164 = NULL, email = NULL, anonimizada_em = now() WHERE id = $1', [clienteId]);
       await trava.query('COMMIT');
       expect(await desfecho).toBe('NaoEncontrado');
       expect(await linhasDe(c, clienteId)).toEqual([]);

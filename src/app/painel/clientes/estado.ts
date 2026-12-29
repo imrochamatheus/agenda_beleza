@@ -1,8 +1,10 @@
 // Estado e leitura do formulário de edição da cliente (D-022 §3.6). Só tipos e constantes de
 // @/server/clientes/tipos (sem imports de servidor de runtime): é importado por componentes cliente.
+import { LIMITES_CLIENTE } from '@/server/clientes/tipos';
 import type { CampoCliente, ErrosCliente } from '@/server/clientes/tipos';
 
-export type ValoresCliente = { nome: string; telefone: string };
+/** `email` ausente = o POST não trouxe o campo (formulário aberto antes do D-057): a tela mostra o inicial. */
+export type ValoresCliente = { nome: string; telefone: string; email?: string };
 
 export type EstadoFormularioCliente = {
   /** Erro geral (acesso negado, não encontrada). */
@@ -31,14 +33,23 @@ const ECO_MAX = 200;
 
 /**
  * Lê só os nomes conhecidos (salaoId e outros extras, e arquivos, são ignorados). `entrada` vai inteira
- * para a validação do servidor; `valores` volta aos campos cortado em ECO_MAX caracteres.
+ * para a validação do servidor; `valores` volta aos campos cortado (ECO_MAX; e-mail em `emailEco`).
+ * `email` ausente do POST fica `undefined` (mantém o guardado); presente e vazio apaga (D-057).
  */
 export function lerFormularioCliente(fd: FormData): {
-  entrada: { id: string; nome: string; telefone: string };
+  entrada: { id: string; nome: string; telefone: string; email?: string };
   valores: ValoresCliente;
 } {
-  const entrada = { id: texto(fd.get('id')), nome: texto(fd.get('nome')), telefone: texto(fd.get('telefone')) };
-  return { entrada, valores: { nome: entrada.nome.slice(0, ECO_MAX), telefone: entrada.telefone.slice(0, ECO_MAX) } };
+  const email = fd.has('email') ? texto(fd.get('email')) : undefined;
+  const entrada = { id: texto(fd.get('id')), nome: texto(fd.get('nome')), telefone: texto(fd.get('telefone')), email };
+  return {
+    entrada,
+    valores: {
+      nome: entrada.nome.slice(0, ECO_MAX),
+      telefone: entrada.telefone.slice(0, ECO_MAX),
+      email: email?.slice(0, LIMITES_CLIENTE.emailEco),
+    },
+  };
 }
 
 /** Endereço da lista com busca e página (só o que difere do padrão entra na consulta). */

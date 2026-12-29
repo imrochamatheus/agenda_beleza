@@ -197,3 +197,16 @@ describe('FormularioReservaManual', () => {
     expect(vi.mocked(acao).mock.calls[1][1].get('linha')).toBe('adicionar');
   });
 });
+
+describe('FormularioReservaManual: e-mail opcional (D-057)', () => {
+  it('campo depois do telefone, sem autocomplete nem obrigatoriedade; erro no campo e no resumo, com o valor digitado', () => {
+    montar({ ...estadoInicial('k', { ...tres, email: 'maria@' }), erros: { email: 'E-mail inválido.' } });
+    const e = document.getElementById('reserva-email') as HTMLInputElement;
+    expect([e.name, e.type, e.autocomplete, e.required, e.maxLength, e.value]).toEqual(['email', 'email', 'off', false, 254, 'maria@']);
+    expect(e.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('E-mail da cliente (opcional)')).toBe(e);
+    const nomes = [...document.querySelectorAll('input')].map((i) => i.name);
+    expect(nomes.indexOf('email')).toBe(nomes.indexOf('telefone') + 1);
+    expect(screen.getByRole('link', { name: 'E-mail da cliente (opcional): E-mail inválido.' }).getAttribute('href')).toBe('#reserva-email');
+  });
+});

@@ -76,7 +76,7 @@ describe('CA-10: fila de moderação', () => {
     const s = await salaoNovo();
     const a = await criarAvaliacao(c, s);
     await semearPendentes(c, s, a.avaliacaoId, 1);
-    await c.query('UPDATE cliente SET anonimizada_em = now(), nome = NULL, telefone_e164 = NULL WHERE id = $1', [a.clienteId]);
+    await c.query('UPDATE cliente SET anonimizada_em = now(), nome = NULL, telefone_e164 = NULL, email = NULL WHERE id = $1', [a.clienteId]);
     await c.query('UPDATE avaliacao SET nome_exibicao = NULL, comentario = NULL WHERE id = $1', [a.avaliacaoId]);
     const fila = await listarFilaModeracao(ctx, filtro({ salao: s.salaoId, estado: 'com_denuncia_pendente' }));
     expect(fila.itens[0]).toMatchObject({ id: a.avaliacaoId, naoPublicada: true, nome: null, comentario: null, pendentes: 1 });

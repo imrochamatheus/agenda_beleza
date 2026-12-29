@@ -138,7 +138,7 @@ describe('CA-12: mensagem de confirmação e fila depois do commit', () => {
       });
       return { criado: true as const, id: 'job' };
     });
-    const r = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone } }), { enfileirar });
+    const r = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }), { enfileirar });
     expect(r.resultado).toBe('criada');
     if (r.resultado !== 'criada') return;
     expect(visto).toEqual([{ reservas: 1, mensagens: 1 }]);
@@ -160,8 +160,8 @@ describe('CA-12: mensagem de confirmação e fila depois do commit', () => {
   it('cliente com consentimento anterior e nova reserva: nova mensagem (revisão 0 de outra reserva)', async () => {
     const c = await criarCenarioReserva();
     const telefone = telefoneNovo();
-    const a = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone } }));
-    const b = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone }, ...um(c, sp(DIA, '12:00')) }));
+    const a = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' } }));
+    const b = await criarReserva(c.ctxSistema, entradaReserva(c, { cliente: { nome: 'Ana', telefone, email: 'cliente.teste@exemplo.example' }, ...um(c, sp(DIA, '12:00')) }));
     expect([a.resultado, b.resultado]).toEqual(['criada', 'criada']);
     const m = await db().mensagem.findMany({ where: { salaoId: c.s.salaoId } });
     expect(m).toHaveLength(2);

@@ -90,7 +90,7 @@ test.describe('CA-17: busca, lista e paginação só com o teclado (viewport 375
 });
 
 test.describe('CA-17/CA-18: edição só com o teclado', () => {
-  test('dois erros: resumo focado com links por campo; o link leva ao campo; corrige e salva → sucesso focado', async ({ page }) => {
+  test('três erros: resumo focado com links por campo; o link leva ao campo; corrige e salva → sucesso focado', async ({ page }) => {
     await abrir(page, '?vista=detalhe');
     await semRolagemHorizontal(page, '/dev/clientes?vista=detalhe');
     await tabAte(page, (f) => f.id === 'cliente-nome');
@@ -98,12 +98,16 @@ test.describe('CA-17/CA-18: edição só com o teclado', () => {
     await page.keyboard.press('Tab');
     expect((await focado(page)).id).toBe('cliente-telefone');
     await digitar(page, 'abc');
+    await page.keyboard.press('Tab');
+    expect((await focado(page)).id).toBe('cliente-email');
+    await expect(page.locator('#cliente-email')).toHaveValue('maria.souza@exemplo.example');
+    await digitar(page, 'maria@');
     await page.keyboard.press('Enter');
 
     const resumo = page.locator('#cliente-resumo-erros');
     await expect(resumo).toBeFocused();
     await expect(resumo).toContainText('Corrija os campos indicados para salvar.');
-    await expect(resumo.getByRole('link')).toHaveCount(2);
+    await expect(resumo.getByRole('link')).toHaveCount(3);
     const f = await tabAte(page, (x) => x.tag === 'A');
     expect(f.texto).toContain('Nome:');
     await page.keyboard.press('Enter');
@@ -116,15 +120,23 @@ test.describe('CA-17/CA-18: edição só com o teclado', () => {
     await expect(page.locator('#cliente-telefone')).toHaveValue('abc');
     await expect(page.locator('#cliente-telefone-erro')).toContainText('Informe um telefone brasileiro com DDD');
 
+    const email = page.locator('#cliente-email');
+    await expect(email).toHaveValue('maria@');
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect((await email.getAttribute('aria-describedby'))!.split(' ')).toContain('cliente-email-erro');
+
     await digitar(page, 'Maria Lima');
     await page.keyboard.press('Tab');
     await digitar(page, '21 91234-5678');
+    await page.keyboard.press('Tab');
+    await digitar(page, 'Maria@Exemplo.example');
     await page.keyboard.press('Enter');
     const sucesso = page.locator('#cliente-sucesso');
     await expect(sucesso).toBeFocused();
     await expect(sucesso.getByRole('status')).toContainText('Cliente atualizada.');
     await expect(page.locator('#cliente-nome')).toHaveValue('Maria Lima');
     await expect(page.locator('#cliente-telefone')).toHaveValue('(21) 91234-5678');
+    await expect(email).toHaveValue('maria@exemplo.example');
   });
 
   test('telefone de outra cliente: erro no telefone com link para o cadastro dela', async ({ page }) => {

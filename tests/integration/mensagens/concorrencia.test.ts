@@ -89,7 +89,7 @@ describe('CA-25: registros concorrentes', () => {
     }
     // edição de telefone: UPDATE da coluna de chave (toma FOR UPDATE da linha), em transação curta
     acoes.push(db.$transaction(async (tx) => tx.$executeRaw`UPDATE cliente SET telefone_e164 = ${novoTelefone} WHERE id = ${s.clienteId}::uuid`));
-    acoes.push(repos().clientes.upsert(ctxDo(s), { nome: 'Mesma cliente', telefoneE164: s.telefone }));
+    acoes.push(repos().clientes.upsert(ctxDo(s), { nome: 'Mesma cliente', telefoneE164: s.telefone, email: null }));
     const reenvios = [1, 2].map(() => reenviarMensagem(ctxDo(s), falhou, new Date(), { enfileirar: p.enfileirar }));
     acoes.push(...reenvios);
     acoes.push(criarReconciliarMensagens({ enfileirar: p.enfileirar }).processar({}, ctxJob()));

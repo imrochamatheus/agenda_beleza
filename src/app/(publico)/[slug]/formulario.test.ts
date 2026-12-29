@@ -42,15 +42,16 @@ const COMPLETO = {
   chave: CHAVE,
   nome: 'Maria',
   telefone: '(11) 98765-4321',
+  email: 'maria@x.com',
   consentimento_mensagens: 'on',
 };
-const VALORES = { nome: 'Maria', telefone: '(11) 98765-4321', mensagensReserva: true, conviteAvaliacao: false };
+const VALORES = { nome: 'Maria', telefone: '(11) 98765-4321', email: 'maria@x.com', mensagensReserva: true, conviteAvaliacao: false };
 const enc = encodeURIComponent;
 
 describe('lerFormulario (CA-10, D-050 §3.10)', () => {
   it('lê os serviços na ordem, um item por serviço de h<k>, a chave e o consentimento estrito', () => {
     const { entrada, valores } = lerFormulario(fd(COMPLETO), '203.0.113.9');
-    expect(entrada).toMatchObject({ slug: 'bela', servicoIds: [A, B], chaveRequisicao: CHAVE, nome: 'Maria', ip: '203.0.113.9' });
+    expect(entrada).toMatchObject({ slug: 'bela', servicoIds: [A, B], chaveRequisicao: CHAVE, nome: 'Maria', email: 'maria@x.com', ip: '203.0.113.9' });
     expect(entrada.itens).toEqual([
       { servicoId: A, profissionalId: ANA, inicio: H0 },
       { servicoId: B, profissionalId: BIA, inicio: H1 },
@@ -62,13 +63,16 @@ describe('lerFormulario (CA-10, D-050 §3.10)', () => {
   it('h<k> ausente ou malformado vira item vazio (o serviço o recusa); ausentes viram texto vazio; eco cortado', () => {
     const { entrada } = lerFormulario(fd({ ...COMPLETO, h1: 'lixo' }), 'x');
     expect(entrada.itens[1]).toEqual({ servicoId: B, profissionalId: '', inicio: '' });
-    const vazio = lerFormulario(fd({ nome: 'x'.repeat(500), telefone: '9'.repeat(500) }), 'x');
+    const vazio = lerFormulario(fd({ nome: 'x'.repeat(500), telefone: '9'.repeat(500), email: 'e'.repeat(500) }), 'x');
     expect(vazio.entrada.servicoIds).toEqual([]);
     expect(vazio.entrada.itens).toEqual([]);
     expect(vazio.entrada.slug).toBe('');
     expect(vazio.entrada.tokenHumano).toBeNull();
     expect(vazio.valores.nome).toHaveLength(100);
     expect(vazio.valores.telefone).toHaveLength(30);
+    // 320 > 254: um e-mail longo demais continua longo demais no reenvio.
+    expect(vazio.valores.email).toHaveLength(320);
+    expect(vazio.entrada.email).toHaveLength(500);
   });
 
   it('arquivos no lugar de texto são ignorados', () => {
@@ -158,8 +162,8 @@ describe('paraEstado', () => {
   });
 
   it('inválido: erros por campo e valores preservados; erro geral (itens/chave) só sem erro de campo', () => {
-    const e = paraEstado({ resultado: 'invalido', erros: { nome: 'N', telefone: 'T', mensagensReserva: 'C' } }, VALORES, CHAVE);
-    expect(e).toMatchObject({ status: 'editando', erros: { nome: 'N', telefone: 'T', mensagensReserva: 'C' }, valores: VALORES, mensagem: null });
+    const e = paraEstado({ resultado: 'invalido', erros: { nome: 'N', telefone: 'T', email: 'E', mensagensReserva: 'C' } }, VALORES, CHAVE);
+    expect(e).toMatchObject({ status: 'editando', erros: { nome: 'N', telefone: 'T', email: 'E', mensagensReserva: 'C' }, valores: VALORES, mensagem: null });
     expect(paraEstado({ resultado: 'invalido', erros: { itens: 'I', porItem: { 0: { inicio: 'x' } } } }, VALORES, CHAVE).mensagem).toBe('I');
     expect(paraEstado({ resultado: 'invalido', erros: { chave: 'K' } }, VALORES, CHAVE).mensagem).toBe('K');
     expect(paraEstado({ resultado: 'invalido', erros: {} }, VALORES, CHAVE).mensagem).toBe(MENSAGENS_RESERVA_PUBLICA.generico);

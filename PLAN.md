@@ -14,7 +14,7 @@ Idioma da interface: pt-BR. Moeda: BRL.
 
 - **Gestor:** cria o salão, contrata a assinatura, configura serviços, profissionais, jornadas e bloqueios; consulta clientes e administra todos os agendamentos. Há **um gestor por salão** nesta versão. O gestor pode também atender: nesse caso, possui um perfil de profissional vinculado, com agenda própria.
 - **Profissional:** recebe convite por e-mail e define a própria senha. Vê sua agenda, cria reservas manuais na própria agenda e pode remarcar, cancelar e marcar o status dos próprios atendimentos. Gerencia **apenas os próprios bloqueios** (folga, compromisso pessoal); a jornada semanal só o gestor edita.
-- **Cliente:** agenda sem criar conta, pela página pública do salão. Informa nome e número de WhatsApp.
+- **Cliente:** agenda sem criar conta, pela página pública do salão. Informa nome, número de WhatsApp e e-mail.
 - **Administrador da plataforma (super admin):** opera a plataforma por um painel interno. Não se cadastra pelo fluxo público; a conta é criada por seed ou variável de ambiente e exige segundo fator (TOTP).
 
 Gestor, profissional e super admin entram com **e-mail e senha**, com sessões seguras (cookie httpOnly) e permissões por perfil. O gestor confirma o e-mail no cadastro. Recuperação de senha e convite de profissional usam e-mail transacional.
@@ -38,7 +38,7 @@ Cada salão possui uma URL pública identificada por um slug, gerado a partir do
 - O gestor define a jornada semanal de cada profissional, com pausas.
 - O horário de funcionamento do salão limita a disponibilidade pública **em conjunto** com a jornada: o atendimento inteiro precisa caber nos dois. Salão sem funcionamento cadastrado não tem esse limite. Fechamentos de data (feriado) usam o bloqueio de salão.
 - Bloqueios existem em dois níveis: por profissional e para o salão inteiro (feriado, reforma).
-- Fluxo público, nesta ordem: a cliente escolhe **um ou mais serviços**; depois escolhe o dia; depois, **para cada serviço**, escolhe o profissional e o horário, entre os profissionais ativos que executam **aquele** serviço; por fim informa nome, WhatsApp e consentimento. Todos os serviços da reserva ficam na **mesma data** (no fuso do salão), cada um com seu profissional e horário, e os serviços da mesma reserva nunca se sobrepõem entre si. Só são oferecidos horários em que o serviço cabe na disponibilidade do profissional escolhido, já descontados os serviços escolhidos antes. O total soma os preços de cada serviço. (Revisado pela D-050, issue #111, por decisão do usuário: substitui a regra anterior de um único profissional que executasse todos os serviços em sequência.)
+- Fluxo público, nesta ordem: a cliente escolhe **um ou mais serviços**; depois escolhe o dia; depois, **para cada serviço**, escolhe o profissional e o horário, entre os profissionais ativos que executam **aquele** serviço; por fim informa nome, WhatsApp, e-mail e consentimento. Todos os serviços da reserva ficam na **mesma data** (no fuso do salão), cada um com seu profissional e horário, e os serviços da mesma reserva nunca se sobrepõem entre si. Só são oferecidos horários em que o serviço cabe na disponibilidade do profissional escolhido, já descontados os serviços escolhidos antes. O total soma os preços de cada serviço. (Revisado pela D-050, issue #111, por decisão do usuário: substitui a regra anterior de um único profissional que executasse todos os serviços em sequência.)
 - Regras de horário configuráveis por salão, com estes valores iniciais: grade de 15 minutos, antecedência mínima de 2 horas, janela máxima de 60 dias e intervalo de 0 minuto entre atendimentos.
 - A reserva feita pela página pública entra **confirmada** imediatamente, ocupa o horário e dispara a confirmação por WhatsApp.
 - Um agendamento registra o preço e a duração vigentes de cada serviço no momento da reserva, preservando o histórico quando o cadastro do serviço mudar. Cada serviço da reserva tem também profissional, horário e status próprios: a equipe remarca, cancela ou marca o status de um serviço sem mexer nos outros, e o gestor pode cancelar todos de uma vez.
@@ -57,9 +57,9 @@ A página pública aceita qualquer número sem verificação. Para reduzir abuso
 
 ### Clientes e privacidade (LGPD)
 
-Manter cadastro básico por salão: nome, WhatsApp e histórico de agendamentos. Aceitar apenas números brasileiros, normalizados no formato E.164. A cliente é identificada pelo par salão + número; uma nova reserva com o mesmo número atualiza o nome. O mesmo número pode existir em salões diferentes sem compartilhar informações.
+Manter cadastro básico por salão: nome, WhatsApp, e-mail e histórico de agendamentos. O e-mail é obrigatório na página pública e opcional nas reservas criadas pela equipe; é só um dado de contato, e a plataforma não envia e-mail à cliente (D-057). Aceitar apenas números brasileiros, normalizados no formato E.164. A cliente é identificada pelo par salão + número; uma nova reserva com o mesmo número atualiza o nome e o e-mail informado. O mesmo número pode existir em salões diferentes sem compartilhar informações.
 
-O gestor pode corrigir dados de clientes. Excluir uma cliente significa **anonimizá-la**: nome e WhatsApp são removidos, e as reservas passam a exibir "cliente removida", preservando a agenda.
+O gestor pode corrigir dados de clientes. Excluir uma cliente significa **anonimizá-la**: nome, WhatsApp e e-mail são removidos, e as reservas passam a exibir "cliente removida", preservando a agenda.
 
 Incluir páginas de Termos de Uso e Política de Privacidade (texto provisório). Registrar o consentimento da cliente com data, versão do texto aceito e **finalidade**: mensagens da reserva (obrigatório) e convite para avaliar o atendimento (opcional, desmarcado por padrão).
 

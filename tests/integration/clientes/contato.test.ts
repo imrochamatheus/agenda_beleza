@@ -27,6 +27,9 @@ afterAll(async () => {
 
 describe('CA-14: lerContatoDaCliente', () => {
   it('P1 (com reserva da cliente, em qualquer status) recebe nome e telefone', async () => {
+    // D-057 RN-14: com e-mail gravado, o contato não o devolve (toEqual fixa as chaves), nem para o gestor.
+    await c.query("UPDATE cliente SET email = 'contato@x.com' WHERE id = $1", [a.clientes.ativaId]);
+    expect(Object.keys(await lerContatoDaCliente(ctxDoGestor(a), a.clientes.ativaId)).sort()).toEqual(['anonimizada', 'id', 'nome', 'telefoneE164']);
     const r = await lerContatoDaCliente(ctxDoProfissional(a), a.clientes.ativaId);
     expect(r).toEqual({ id: a.clientes.ativaId, nome: a.clientes.nomeAtiva, telefoneE164: a.clientes.telefoneAtiva, anonimizada: false });
 

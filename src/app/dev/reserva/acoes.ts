@@ -22,7 +22,7 @@ export async function demonstrarReservaAcao(anterior: EstadoReserva, formData: F
     return paraEstado({ resultado: 'recusado', mensagem: MENSAGENS_PROTECAO.humano }, valores, anterior.chave);
   }
   const r = demonstrarReserva(entrada, {
-    cliente: validarEntradaCliente({ nome: entrada.nome, telefone: entrada.telefone }),
+    cliente: validarEntradaCliente({ nome: entrada.nome, telefone: entrada.telefone, email: entrada.email }, 'obrigatorio'),
     aceites: validarConsentimentoDaReserva(entrada.aceites),
   });
   return paraEstado(r, valores, anterior.chave);

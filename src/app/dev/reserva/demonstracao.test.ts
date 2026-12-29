@@ -18,6 +18,7 @@ const ENTRADA: EntradaReservaPublica = {
   ],
   nome: 'Maria',
   telefone: '11987654321',
+  email: 'maria@x.com',
   aceites: {},
   chaveRequisicao: 'x',
   ip: 'desconhecido',
